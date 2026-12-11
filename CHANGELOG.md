@@ -5,6 +5,8 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-11
+
 ### Added
 
 - The diagram package, moved from DocForge with its Git history (`DG-DEC-001`, phase D2): the
