@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from typing import Tuple
 from xml.etree import ElementTree
 from xml.sax.saxutils import escape
@@ -47,6 +48,72 @@ from diagramforge.host import builtin_data
 FONT_FAMILY = builtin_data()["type"]["text_family"] + ", Arial, Helvetica, sans-serif"
 ARROW_LENGTH = 8.0
 ARROW_HALF_WIDTH = 4.0
+
+
+# Stable ids for animation (DG phase D3). Off by default, so every published SVG
+# stays byte for byte what it was; a caller that animates a diagram, such as
+# MediaForge, asks for them with a prefix that keeps two inline SVGs apart.
+_ID_UNSAFE = re.compile(r"[^A-Za-z0-9_-]+")
+
+
+def _safe_id(value: str) -> str:
+    """An XML-safe id fragment: anything but letters, digits, ``_`` and ``-`` becomes ``_``."""
+    return _ID_UNSAFE.sub("_", value).strip("_") or "x"
+
+
+def node_id(prefix: str, box_id: str) -> str:
+    """The ``id`` of an element's group in an SVG drawn with ``ids``."""
+    return f"{prefix}node-{_safe_id(box_id)}"
+
+
+def frame_id(prefix: str, frame_id_: str) -> str:
+    """The ``id`` of a boundary's group in an SVG drawn with ``ids``."""
+    return f"{prefix}group-{_safe_id(frame_id_)}"
+
+
+def edge_ids(prefix: str, lines) -> list[str]:
+    """The ``id`` of each relation's group, in scene order.
+
+    A relation is named by its ends, ``edge-<source>-<target>``; a second
+    relation between the same two elements gets ``-2``, and so on, in relation
+    order. A segment without ends (a sequence message) is ``edge-<n>``, its
+    1-based position among the scene's lines.
+    """
+    seen: dict[str, int] = {}
+    result: list[str] = []
+    for index, line in enumerate(lines, start=1):
+        if line.source and line.target:
+            base = f"{prefix}edge-{_safe_id(line.source)}-{_safe_id(line.target)}"
+        else:
+            base = f"{prefix}edge-{index}"
+        count = seen.get(base, 0) + 1
+        seen[base] = count
+        result.append(base if count == 1 else f"{base}-{count}")
+    return result
+
+
+def _open_group(role: str, ident: str, **data: str) -> str:
+    attributes = "".join(
+        f' data-df-{name}="{escape(value, {chr(34): "&quot;"})}"'
+        for name, value in data.items()
+        if value
+    )
+    return f'<g id="{ident}" class="df-{role}"{attributes}>'
+
+
+def _part_group(kind: str, owner: str) -> str:
+    """A group drawn apart from its owner (a label over every shape), tied by ``data-df-for``."""
+    return f'<g class="df-{kind}" data-df-for="{owner}">'
+
+
+def _owner_box(boxes, x: float, y: float, above: float = 0.0):
+    """The smallest box that holds the point, allowing ``above`` points over its top."""
+    best = None
+    for box in boxes:
+        if box.x <= x <= box.x + box.w and box.y - above <= y <= box.y + box.h:
+            if best is None or box.w * box.h < best.w * best.h:
+                best = box
+    return best
 
 
 def _n(value: float) -> str:
@@ -577,8 +644,19 @@ def scene_description(scene: Scene) -> str:
     return f"{elements}. {relations}."
 
 
-def scene_to_svg(scene: Scene) -> str:
-    """Render one scene as an inline SVG document."""
+def scene_to_svg(scene: Scene, ids: str | None = None) -> str:
+    """Render one scene as an inline SVG document.
+
+    With ``ids`` (a prefix, possibly empty) every boundary, relation and element
+    is drawn inside its own ``<g>`` with a stable ``id``: ``<prefix>group-<id>``,
+    ``<prefix>edge-<source>-<target>`` and ``<prefix>node-<id>``, with classes
+    ``df-group``, ``df-edge`` and ``df-node``. Labels drawn above every shape keep
+    their place in the stacking order and point to their owner with
+    ``data-df-for``. Without ``ids`` the output is byte for byte the same as
+    before, so a published diagram does not change.
+    """
+    grouped = ids is not None
+    prefix = ids or ""
     title = scene.caption or "Diagram"
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {_n(scene.width)} {_n(scene.height)}" '
@@ -588,17 +666,77 @@ def scene_to_svg(scene: Scene) -> str:
         f'<g font-family="{escape(scene.font_family or FONT_FAMILY)}">',
     ]
 
-    for frame in scene.frames:
-        parts.extend(_frame_shape(frame))
+    def wrapped(opening: str, body: list[str]) -> list[str]:
+        if not grouped or not body:
+            return body
+        return [opening, *body, "</g>"]
 
-    for line in scene.lines:
-        parts.extend(_line_segment(line))
+    line_ids = edge_ids(prefix, scene.lines) if grouped else []
+    edge_by_ends: dict[tuple[str, str], str] = {}
+    for line, ident in zip(scene.lines, line_ids):
+        if line.source and line.target:
+            edge_by_ends.setdefault((line.source, line.target), ident)
+
+    for frame in scene.frames:
+        parts.extend(
+            wrapped(
+                _open_group("group", frame_id(prefix, frame.id), id=frame.id),
+                _frame_shape(frame),
+            )
+        )
+
+    for index, line in enumerate(scene.lines):
+        opening = (
+            _open_group(
+                "edge", line_ids[index], source=line.source, target=line.target
+            )
+            if grouped
+            else ""
+        )
+        parts.extend(wrapped(opening, _line_segment(line)))
+
+    # A person's head and an element's icon are drawn apart from the box;
+    # with ids they join the group of the box that holds them.
+    heads: dict[str, list[str]] = {}
+    loose_circles: list[str] = []
+    for circle in scene.circles:
+        markup = (
+            f'<circle cx="{_n(circle.cx)}" cy="{_n(circle.cy)}" r="{_n(circle.r)}" '
+            f'fill="{circle.fill}" stroke="{circle.stroke}" '
+            f'stroke-width="{_width(circle.stroke_width)}"/>'
+        )
+        owner = (
+            _owner_box(scene.boxes, circle.cx, circle.cy, above=circle.r * 2 + 4)
+            if grouped
+            else None
+        )
+        if owner is None:
+            loose_circles.append(markup)
+        else:
+            heads.setdefault(owner.id, []).append(markup)
+
+    icons: dict[str, list[str]] = {}
+    loose_icons: list[str] = []
+    for number, icon in enumerate(scene.icons, start=1):
+        markup = _prefixed_svg(icon, number)
+        if not markup:
+            continue
+        owner = (
+            _owner_box(
+                scene.boxes, icon.x + icon.width / 2, icon.y + icon.height / 2
+            )
+            if grouped
+            else None
+        )
+        if owner is None:
+            loose_icons.append(markup)
+        else:
+            icons.setdefault(owner.id, []).append(markup)
 
     for box in scene.boxes:
-        parts.extend(_shape(box))
-        parts.extend(_decorations(box))
+        body = _shape(box) + _decorations(box)
         if box.label_below:
-            parts.extend(
+            body.extend(
                 _stacked_lines_from(
                     box.text,
                     box.x + box.w / 2,
@@ -609,7 +747,7 @@ def scene_to_svg(scene: Scene) -> str:
             )
         else:
             block_height = sum(line.size * LINE_HEIGHT for line in box.text)
-            parts.extend(
+            body.extend(
                 _stacked_lines(
                     box.text,
                     box.x + box.w / 2,
@@ -618,32 +756,53 @@ def scene_to_svg(scene: Scene) -> str:
                     box_text_color(box),
                 )
             )
-
-    for circle in scene.circles:
-        parts.append(
-            f'<circle cx="{_n(circle.cx)}" cy="{_n(circle.cy)}" r="{_n(circle.r)}" '
-            f'fill="{circle.fill}" stroke="{circle.stroke}" '
-            f'stroke-width="{_width(circle.stroke_width)}"/>'
+        if grouped:
+            body.extend(heads.get(box.id, []))
+            body.extend(icons.get(box.id, []))
+        parts.extend(
+            wrapped(
+                _open_group(
+                    "node",
+                    node_id(prefix, box.id),
+                    id=box.id,
+                    kind=box.kind,
+                ),
+                body,
+            )
         )
 
-    for number, icon in enumerate(scene.icons, start=1):
-        markup = _prefixed_svg(icon, number)
-        if markup:
-            parts.append(markup)
+    parts.extend(loose_circles)
+    parts.extend(loose_icons)
 
     # Relation and frame labels go last so no box can cover them.
     for pill in scene.pills:
-        parts.extend(_pill(pill))
+        owner = edge_by_ends.get((pill.source, pill.target), "")
+        parts.extend(
+            wrapped(_part_group("edge-label", owner), _pill(pill))
+            if owner
+            else _pill(pill)
+        )
 
-    for line in scene.lines:
-        parts.extend(_line_label(line))
-        parts.extend(_line_marker(line))
+    for index, line in enumerate(scene.lines):
+        body = _line_label(line) + _line_marker(line)
+        opening = _part_group("edge-label", line_ids[index]) if grouped else ""
+        parts.extend(wrapped(opening, body))
 
     for frame in scene.frames:
-        parts.extend(_frame_label(frame))
+        parts.extend(
+            wrapped(
+                _part_group("group-label", frame_id(prefix, frame.id)),
+                _frame_label(frame),
+            )
+        )
 
     for label in scene.labels:
-        parts.extend(_scene_label(label))
+        parts.extend(
+            wrapped(
+                _open_group("label", f"{prefix}label-{_safe_id(label.id)}", id=label.id),
+                _scene_label(label),
+            )
+        )
 
     if scene.key is not None:
         parts.append('<g class="diagram-key">')
