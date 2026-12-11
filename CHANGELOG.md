@@ -5,6 +5,18 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
+### Added
+
+- `diagramforge.graphviz` (`DG-DEC-002`, phase D3): the books' Graphviz renderer, replacing the
+  three copies of `scripts/render_diagrams.py`. Render, selective render, manifest and `--check`
+  without Graphviz, as before. Two house styles:
+  - `transparent`, the default for a new book: a PNG with an alpha channel; text only on light,
+    opaque shapes (nodes, cluster panels, a box behind each edge label); middle-grey lines.
+  - `classic`: byte-identical to the old script, so the existing manifests of the Solutions,
+    Software and Enterprise Architecture handbooks stay valid.
+
 ### Changed
 
 - Shared stack: CoreForge 0.13.0 and DesignForge 0.5.0 (no CoreForge commit of its own,
