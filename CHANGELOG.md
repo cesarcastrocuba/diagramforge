@@ -5,6 +5,13 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- Shared stack (CoreForge `CF-DEC-008`, `CF-DEC-009`): Python 3.14, CoreForge 0.12.1 and the
+  forge releases of CoreForge's registry; `CONTRIBUTING.md` carries the generated stack block
+  (`coreforge stack-docs --write`) that the hygiene check verifies; Dependabot leaves forge pins
+  to the alignment pull requests.
+
 ### Added
 
 - The documentation site, <https://cesarcastrocuba.github.io/diagramforge/>: `site.toml` and the
