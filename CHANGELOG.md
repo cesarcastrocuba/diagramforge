@@ -5,6 +5,14 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- The documentation site, <https://cesarcastrocuba.github.io/diagramforge/>: `site.toml` and the
+  `pages` workflow. They build the site with CoreForge `0.8.0`'s docs-site generator and the
+  DesignForge `0.4.0` site theme, with the same header and footer as the other forges' sites.
+- `diagramforge.sitepages`: copies the guides and draws every complete YAML example above its
+  source, as an SVG data URL.
+
 ## [0.1.0] - 2026-12-11
 
 ### Added
