@@ -17,10 +17,12 @@ jobs:
   code:
     permissions:
       contents: read
-    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-code.yml@3af830b01d5aad9caff9a50a026d723b8d0b5948 # v0.6.0
+    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-code.yml@a8d5c9485108c8bdeadc16af3aa26fd62b7f601f # v0.11.0
     with:
       enforce: true
       install: python -m pip install -e ".[dev]"
+      # Installs on the stack's minimum Python (3.11) and runs this; see CoreForge sdlc/README.md.
+      minimum-python-command: python -m compileall -q src && python -c "import diagramforge"
       ruff-select: E4,E7,E9,F
       ruff-paths: src tests scripts
       ruff-format: false
