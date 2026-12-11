@@ -22,7 +22,7 @@ from typing import Dict, List, Literal, Optional, Set, Tuple
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from docforge.diagrams.model import (
+from diagramforge.model import (
     ELEMENT_ID_PATTERN,
     ICON_FIELD_PATTERN,
     DiagramError,
@@ -753,7 +753,7 @@ def reference_cells(data: dict) -> Dict[str, Tuple[int, int]]:
     # and an edited or different model never reuses another one's.
     key = (hashlib.sha256(source.encode("utf-8")).hexdigest(), _reference_key(data))
     if key not in _REFERENCES:
-        from docforge.diagrams.model import parse_diagram
+        from diagramforge.model import parse_diagram
 
         reference = {k: v for k, v in data.items() if k not in ("view",)}
         view = dict(data.get("view") or {})
@@ -808,8 +808,8 @@ def stable_view(diagram, data: dict):
         return diagram
     if getattr(diagram, "layout", None) != "grid" or not getattr(diagram, "_room", False):
         return diagram
-    from docforge.diagrams.model import DiagramError, element_span
-    from docforge.diagrams.placement import layout_cost, complete_grid
+    from diagramforge.model import DiagramError, element_span
+    from diagramforge.placement import layout_cost, complete_grid
 
     try:
         reference = reference_cells(data)

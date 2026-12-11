@@ -8,15 +8,17 @@ from Mermaid and D2.
 
 from __future__ import annotations
 
-from docforge.diagrams.autolayout import auto_positions, place_diagram
-from docforge.diagrams.capability import (
+__version__ = "0.1.0"
+
+from diagramforge.autolayout import auto_positions, place_diagram
+from diagramforge.capability import (
     Capability,
     CapabilityDiagram,
     build_capability_scene,
     check_capability_map,
 )
-from docforge.diagrams.dataflow import DataflowDiagram, DataflowElement
-from docforge.diagrams.deployment import (
+from diagramforge.dataflow import DataflowDiagram, DataflowElement
+from diagramforge.deployment import (
     DeploymentDiagram,
     DeploymentNode,
     build_deployment_scene,
@@ -24,22 +26,22 @@ from docforge.diagrams.deployment import (
     deployment_positions,
     place_deployment,
 )
-from docforge.diagrams.drawio import scene_to_drawio
-from docforge.diagrams.importers import (
+from diagramforge.drawio import scene_to_drawio
+from diagramforge.importers import (
     DiagramImportError,
     ImportedDiagram,
     import_d2,
     import_file,
     import_mermaid,
 )
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     Scene,
     build_scene,
     diagram_page_orientation,
     outline_point,
     scene_min_font_size,
 )
-from docforge.diagrams.page import (
+from diagramforge.page import (
     DEFAULT_GEOMETRY,
     DiagramFit,
     PaperGeometry,
@@ -48,7 +50,7 @@ from docforge.diagrams.page import (
     page_geometry_for_template,
     resolve_orientation,
 )
-from docforge.diagrams.model import (
+from diagramforge.model import (
     Diagram,
     DiagramBlock,
     DiagramError,
@@ -64,7 +66,7 @@ from docforge.diagrams.model import (
     parse_diagram,
     strip_diagram_blocks,
 )
-from docforge.diagrams.sequence import (
+from diagramforge.sequence import (
     Fragment,
     Message,
     Participant,
@@ -72,9 +74,9 @@ from docforge.diagrams.sequence import (
     build_sequence_scene,
     check_sequence,
 )
-from docforge.diagrams.svg import scene_to_svg
-from docforge.diagrams.swimlane import SwimlaneDiagram, SwimlaneFlow, SwimlaneLane, SwimlaneStep
-from docforge.diagrams.validate import (
+from diagramforge.svg import scene_to_svg
+from diagramforge.swimlane import SwimlaneDiagram, SwimlaneFlow, SwimlaneLane, SwimlaneStep
+from diagramforge.validate import (
     DiagramProblem,
     bidirectional_problems,
     check_diagram,

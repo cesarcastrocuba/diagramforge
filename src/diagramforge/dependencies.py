@@ -30,7 +30,7 @@ from typing import Dict, List, Literal, Optional, Set, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     CAPTION_HEIGHT,
     MARGIN,
     Scene,
@@ -42,7 +42,7 @@ from docforge.diagrams.layout import (
     text_width,
     wrap_text,
 )
-from docforge.diagrams.model import (
+from diagramforge.model import (
     ELEMENT_ID_PATTERN,
     Diagram,
     DiagramError,
@@ -242,7 +242,7 @@ def _module_box(module: Module, x: float, y: float, w: float, h: float, in_cycle
 
 
 def _graph_scene(diagram: DependencyDiagram, region) -> Scene:
-    from docforge.diagrams.layout import build_scene
+    from diagramforge.layout import build_scene
 
     mapped = to_c4_diagram(diagram)
     scene = build_scene(mapped, caption=False, region=region)
@@ -346,7 +346,7 @@ def place_dependencies(
 ) -> DependencyDiagram:
     if diagram.view == "dsm":
         return diagram
-    from docforge.diagrams.autolayout import place_diagram
+    from diagramforge.autolayout import place_diagram
 
     placed = place_diagram(to_c4_diagram(diagram), region=region)
     return from_c4_diagram(placed, diagram)
@@ -358,7 +358,7 @@ def check_dependencies(
     region: Optional[Tuple[float, float]] = None,
 ):
     """Unknown, repeated and self dependencies, cycles and upward layer dependencies."""
-    from docforge.diagrams.validate import check_diagram
+    from diagramforge.validate import check_diagram
 
     rule = "diagram_dependency_rule"
     problems = []
@@ -427,7 +427,7 @@ def dependencies_visible_text(diagram: DependencyDiagram) -> List[str]:
 
 
 def dependencies_to_yaml(diagram: DependencyDiagram, include_layout: bool = True) -> str:
-    from docforge.diagrams.extended5 import dump_extended
+    from diagramforge.extended5 import dump_extended
 
     data: Dict[str, object] = {"type": "module-dependencies"}
     if diagram.title:
@@ -467,6 +467,6 @@ def dependencies_to_yaml(diagram: DependencyDiagram, include_layout: bool = True
 
 
 def _problem(rule: str, message: str, severity: str = "error"):
-    from docforge.diagrams.validate import DiagramProblem
+    from diagramforge.validate import DiagramProblem
 
     return DiagramProblem(rule, message, severity=severity)

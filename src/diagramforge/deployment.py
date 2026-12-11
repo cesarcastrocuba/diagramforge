@@ -15,9 +15,9 @@ from typing import Dict, List, Literal, Optional, Tuple, Union
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator
 
-from docforge.diagrams.icon_ids import ICON_FIELD_PATTERN
+from diagramforge.icon_ids import ICON_FIELD_PATTERN
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     BOUNDARY_PAD,
     CAPTION_HEIGHT,
     CELL_W,
@@ -56,7 +56,7 @@ from docforge.diagrams.layout import (
     with_icons,
     wrap_text,
 )
-from docforge.diagrams.model import (
+from diagramforge.model import (
     ELEMENT_ID_PATTERN,
     ELEMENT_TYPE_NAMES,
     Boundary,
@@ -96,14 +96,14 @@ LANDSCAPE_ROW_SCALE = 0.55
 def deployment_available_width(diagram) -> float:
     """The width a row of root blocks may fill, from the diagram's orientation.
 
-    The numbers are the page text widths :mod:`docforge.diagrams.page` uses for
+    The numbers are the page text widths :mod:`diagramforge.page` uses for
     the fit check, so a landscape diagram packs its roots across the landscape
     page instead of the portrait one. The figure may be printed at
     :data:`LANDSCAPE_ROW_SCALE`, so the row uses the width at that scale: the
     roots share the page while every label keeps its readable size.
     """
     if getattr(diagram, "orientation", "auto") == "landscape":
-        from docforge.diagrams.page import DEFAULT_GEOMETRY
+        from diagramforge.page import DEFAULT_GEOMETRY
 
         return DEFAULT_GEOMETRY.landscape_text_width / LANDSCAPE_ROW_SCALE
     return DEPLOYMENT_ROW_WIDTH
@@ -469,7 +469,7 @@ def _arrange(
     root frames share it instead of each being paired with a small one.
     ``flow`` ignores the width and follows the reading direction instead.
     """
-    from docforge.diagrams.autolayout import auto_positions, placement_score
+    from diagramforge.autolayout import auto_positions, placement_score
 
     if flow:
         return _flow_offsets(blocks, links)
@@ -1136,7 +1136,7 @@ def _node_rects(
     A node that declares ``columns:``/``rows:`` covers those whole grid tracks
     instead of only its members (phase 15 R6).
     """
-    from docforge.diagrams.layout import (
+    from diagramforge.layout import (
         frame_covers_tracks,
         frame_track_rect,
         track_block_edges,
@@ -1262,7 +1262,7 @@ def build_deployment_scene(
                 sublabel=sublabel,
             )
         )
-    from docforge.diagrams.layout import align_root_frame_tops
+    from diagramforge.layout import align_root_frame_tops
 
     frames = align_root_frame_tops(frames, diagram)
 
@@ -1307,14 +1307,14 @@ def build_deployment_scene(
                 )
             )
 
-    from docforge.diagrams.layout import (
+    from diagramforge.layout import (
         label_obstacle_boxes,
         long_diagonal_pairs,
         with_frame_icons,
         route_box_lines,
         separate_parallel_lines,
     )
-    from docforge.diagrams.routing import route_frame_lines
+    from diagramforge.routing import route_frame_lines
 
     frames_with_icons = with_frame_icons(frames, diagram)
     lines = relation_lines(translated, headers, boxes=boxes_by_id)
@@ -1408,8 +1408,8 @@ def build_deployment_scene(
         circles=circles,
         caption=caption_text,
     )
-    from docforge.diagrams.layout import with_pills
-    from docforge.diagrams.legend import with_legend
+    from diagramforge.layout import with_pills
+    from diagramforge.legend import with_legend
 
     scene = with_pills(scene, diagram)
     return with_legend(with_icons(scene, diagram), diagram)
@@ -1497,7 +1497,7 @@ def structural_problems(diagram: DeploymentDiagram) -> List[DeploymentProblem]:
                 )
             parent_of[member] = node.id
 
-    from docforge.diagrams.validate import bidirectional_problems
+    from diagramforge.validate import bidirectional_problems
 
     problems.extend(
         DeploymentProblem(problem.rule, problem.message, problem.severity, problem.ids)
@@ -1569,7 +1569,7 @@ def _geometry_problems(
     # the drawn scene, which names the style it measured.
 
     scene = build_deployment_scene(diagram, caption=False, region=region)
-    from docforge.diagrams.validate import (
+    from diagramforge.validate import (
         frame_label_box_problems,
         frame_overlap_problems,
         line_crossing_problems,
@@ -1620,7 +1620,7 @@ def _geometry_problems(
 
 def icon_problems_for(diagram) -> List[DeploymentProblem]:
     """Icon references in a deployment diagram, with their own severity."""
-    from docforge.diagrams.icons import diagram_icon_problems
+    from diagramforge.icons import diagram_icon_problems
 
     return [
         DeploymentProblem(problem.code, problem.message, problem.severity)
@@ -1641,7 +1641,7 @@ def check_deployment(
             DeploymentProblem("diagram_layout_mixed", layout_mixed_message(diagram))
         ] + icons
     if getattr(diagram, "style", None) == "cloud":
-        from docforge.diagrams.cloud import check_cloud_deployment
+        from diagramforge.cloud import check_cloud_deployment
 
         return check_cloud_deployment(diagram, region=region)
     problems = structural_problems(diagram)

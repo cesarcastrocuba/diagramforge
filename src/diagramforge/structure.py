@@ -31,7 +31,7 @@ from typing import Dict, List, Literal, Optional, Sequence, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     CAPTION_HEIGHT,
     MARGIN,
     RELATION_SIZE,
@@ -43,7 +43,7 @@ from docforge.diagrams.layout import (
     place_line_labels,
     text_width,
 )
-from docforge.diagrams.model import (
+from diagramforge.model import (
     ELEMENT_ID_PATTERN,
     DiagramError,
     describe_validation_errors,
@@ -657,7 +657,7 @@ def structure_visible_text(diagram) -> List[str]:
 
 
 def structure_to_yaml(diagram, include_layout: bool = True) -> str:
-    from docforge.diagrams.extended5 import dump_extended
+    from diagramforge.extended5 import dump_extended
 
     data: Dict[str, object] = {"type": diagram.type}
     if diagram.title:
@@ -702,7 +702,7 @@ def structure_to_yaml(diagram, include_layout: bool = True) -> str:
 
 
 def _problem(rule: str, message: str, severity: str = "error"):
-    from docforge.diagrams.validate import DiagramProblem
+    from diagramforge.validate import DiagramProblem
 
     return DiagramProblem(rule, message, severity=severity)
 

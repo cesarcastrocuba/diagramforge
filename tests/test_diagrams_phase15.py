@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from docforge.diagrams.layout import SceneLine, build_scene, line_points
-from docforge.diagrams.model import parse_diagram
-from docforge.diagrams.routing import (
+from diagramforge.layout import SceneLine, build_scene, line_points
+from diagramforge.model import parse_diagram
+from diagramforge.routing import (
     line_crossing_count,
     line_crossing_pairs,
     lines_cross,
 )
-from docforge.diagrams.validate import check_diagram, check_diagram_source
+from diagramforge.validate import check_diagram, check_diagram_source
 
 FIXTURES = Path(__file__).parent / "fixtures" / "diagrams"
 PHASE13 = FIXTURES / "phase13"
@@ -194,7 +194,7 @@ def test_r9_attachments_on_one_side_follow_the_other_ends():
 
 
 def test_r9_no_two_lines_share_a_corridor():
-    from docforge.diagrams.layout import lines_share_corridor
+    from diagramforge.layout import lines_share_corridor
 
     scene, _ = _hub_lines()
 
@@ -207,7 +207,7 @@ def test_r9_no_two_lines_share_a_corridor():
 
 
 def test_r9_an_alternative_side_avoids_a_crossing():
-    from docforge.diagrams.routing import reduce_line_crossings
+    from diagramforge.routing import reduce_line_crossings
 
     crossing = _line("hub", "a", (0.0, 10.0), (100.0, 10.0))
     blocker = _line("hub", "b", (50.0, 0.0), (50.0, 100.0))
@@ -223,7 +223,7 @@ def test_r9_an_alternative_side_avoids_a_crossing():
 
 
 def test_r9_a_long_detour_is_refused():
-    from docforge.diagrams.routing import reduce_line_crossings
+    from diagramforge.routing import reduce_line_crossings
 
     crossing = _line("hub", "a", (0.0, 10.0), (100.0, 10.0))
     blocker = _line("hub", "b", (50.0, 0.0), (50.0, 100.0))
@@ -239,7 +239,7 @@ def test_r9_a_long_detour_is_refused():
 
 
 def test_r9_a_corridor_another_line_draws_is_refused():
-    from docforge.diagrams.routing import reduce_line_crossings
+    from diagramforge.routing import reduce_line_crossings
 
     crossing = _line("hub", "a", (0.0, 10.0), (100.0, 10.0))
     blocker = _line("hub", "b", (50.0, 0.0), (50.0, 100.0))
@@ -267,7 +267,7 @@ def _hub_side_lines(*extra: SceneLine) -> list[SceneLine]:
 
 
 def test_r9_ordering_without_a_crossing_does_not_route():
-    from docforge.diagrams.routing import order_side_attachments
+    from diagramforge.routing import order_side_attachments
 
     asked: list[int] = []
 
@@ -287,7 +287,7 @@ def test_r9_ordering_without_a_crossing_does_not_route():
 
 
 def test_r9_ordering_with_a_crossing_still_asks_the_router():
-    from docforge.diagrams.routing import order_side_attachments
+    from diagramforge.routing import order_side_attachments
 
     asked: list[int] = []
 

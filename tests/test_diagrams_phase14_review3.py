@@ -16,15 +16,15 @@ from pathlib import Path
 import pytest
 import yaml
 
-from docforge.diagrams import parse_diagram
-from docforge.diagrams.layout import (
+from diagramforge import parse_diagram
+from diagramforge.layout import (
     build_scene,
     frame_label_rect,
     line_points,
     uses_new_layout,
 )
-from docforge.diagrams.model import DiagramError
-from docforge.diagrams.validate import check_diagram, check_diagram_source
+from diagramforge.model import DiagramError
+from diagramforge.validate import check_diagram, check_diagram_source
 
 PHASE13 = Path(__file__).parent / "fixtures" / "diagrams" / "phase13"
 PHASE14 = Path(__file__).parent / "fixtures" / "diagrams" / "phase14"

@@ -14,7 +14,7 @@ from typing import Dict, List, Literal, Optional, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     CAPTION_HEIGHT,
     CELL_H,
     CELL_W,
@@ -34,7 +34,7 @@ from docforge.diagrams.layout import (
     shift_frame,
     wrap_text,
 )
-from docforge.diagrams.model import (
+from diagramforge.model import (
     ELEMENT_ID_PATTERN,
     Boundary,
     Diagram,
@@ -45,7 +45,7 @@ from docforge.diagrams.model import (
     diagram_caption,
 )
 
-from docforge.diagrams.host import current_tokens, load_tokens
+from diagramforge.host import current_tokens, load_tokens
 
 DATAFLOW_KINDS = frozenset({"external", "process", "store"})
 DATAFLOW_KIND_TO_C4 = {
@@ -291,7 +291,7 @@ def build_dataflow_scene(
 ) -> Scene:
     """Draw the reused C4 scene with the data flow shapes and trust boundaries."""
     # A local import: layout imports this module lazily for the same reason.
-    from docforge.diagrams.layout import build_scene
+    from diagramforge.layout import build_scene
 
     mapped = to_c4_diagram(diagram)
     scene = build_scene(mapped, caption=False, region=region)
@@ -338,7 +338,7 @@ def build_dataflow_scene(
     if caption:
         scene.caption = diagram_caption(diagram)
         scene.height += CAPTION_HEIGHT
-    from docforge.diagrams.legend import with_legend
+    from diagramforge.legend import with_legend
 
     return with_legend(scene, diagram)
 
@@ -349,7 +349,7 @@ def place_dataflow(
     region: Optional[Tuple[float, float]] = None,
 ) -> DataflowDiagram:
     """Place an automatic data flow diagram, ready to freeze by hand."""
-    from docforge.diagrams.autolayout import place_diagram
+    from diagramforge.autolayout import place_diagram
 
     placed = place_diagram(to_c4_diagram(diagram), region=region)
     return from_c4_diagram(placed, diagram)
@@ -361,7 +361,7 @@ def check_dataflow(
     region: Optional[Tuple[float, float]] = None,
 ):
     """The C4 rules plus the two data flow rules."""
-    from docforge.diagrams.validate import check_diagram
+    from diagramforge.validate import check_diagram
 
     problems = []
     for element in diagram.elements:
@@ -396,7 +396,7 @@ def check_dataflow(
                 )
             )
 
-    from docforge.diagrams.validate import frame_label_box_problems
+    from diagramforge.validate import frame_label_box_problems
 
     problems.extend(
         _problem(problem.rule, problem.message)
@@ -423,6 +423,6 @@ def check_dataflow(
 
 
 def _problem(rule: str, message: str):
-    from docforge.diagrams.validate import DiagramProblem
+    from diagramforge.validate import DiagramProblem
 
     return DiagramProblem(rule, message)

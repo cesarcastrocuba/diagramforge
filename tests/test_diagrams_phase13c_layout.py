@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from docforge.diagrams import auto_positions, build_scene, check_diagram_source, parse_diagram
-from docforge.diagrams.autolayout import placement_score
+from diagramforge import auto_positions, build_scene, check_diagram_source, parse_diagram
+from diagramforge.autolayout import placement_score
 
 SMALL_BOUNDARIES = """
 type: c4-container

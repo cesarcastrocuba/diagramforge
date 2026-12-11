@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     KEY_TOP_GAP,
     MARGIN,
     build_scene,
@@ -14,8 +14,8 @@ from docforge.diagrams.layout import (
     line_points,
     scene_slide_font_size,
 )
-from docforge.diagrams.model import parse_diagram
-from docforge.diagrams.validate import check_diagram_source
+from diagramforge.model import parse_diagram
+from diagramforge.validate import check_diagram_source
 
 FIXTURES = Path(__file__).parent / "fixtures" / "diagrams" / "phase14"
 REGION = (864.0, 356.4)

@@ -26,7 +26,7 @@ from xml.etree import ElementTree
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from docforge.diagrams.icon_ids import ICON_ID_PATTERN
+from diagramforge.icon_ids import ICON_ID_PATTERN
 
 PACKS_DIR = Path(__file__).resolve().parent / "packs"
 """Where the committed pack data lives; tests point this at a temporary tree."""
@@ -868,8 +868,8 @@ def icons_used(
     nothing: the build reports its syntax error elsewhere. An ``icon_theme``
     default is applied to a diagram that does not name its own.
     """
-    from docforge.diagrams.icons.theme import resolve_diagram_icons
-    from docforge.diagrams.model import DiagramError, find_diagram_blocks, parse_diagram
+    from diagramforge.icons.theme import resolve_diagram_icons
+    from diagramforge.model import DiagramError, find_diagram_blocks, parse_diagram
 
     resolved: Dict[str, ResolvedIcon] = {}
     for block in find_diagram_blocks(markdown):

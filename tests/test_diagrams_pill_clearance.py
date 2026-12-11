@@ -8,13 +8,13 @@ the gap when no free spot is left. All content is invented.
 
 from __future__ import annotations
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     arrow_head_rects,
     build_scene,
     frame_border_rects,
     rects_intersect,
 )
-from docforge.diagrams.model import parse_diagram
+from diagramforge.model import parse_diagram
 
 BAKERY = """type: deployment
 title: Bakery orders
@@ -69,7 +69,7 @@ def test_the_gap_grows_only_as_much_as_the_pill_needs():
 
 
 def test_a_diagram_without_pills_gets_no_room_pass():
-    from docforge.diagrams.room import room_applies
+    from diagramforge.room import room_applies
 
     source = BAKERY.format(style="cloud").replace("relation_labels: technology\n", "")
     assert not room_applies(parse_diagram(source))
@@ -82,7 +82,7 @@ FIXTURES = __import__("pathlib").Path(__file__).parent / "fixtures" / "diagrams"
 
 
 def test_a_step_badge_joins_its_pill_when_apart_they_do_not_fit():
-    from docforge.diagrams.layout import MARKER_RADIUS, line_label_center
+    from diagramforge.layout import MARKER_RADIUS, line_label_center
 
     source = (FIXTURES / "phase15" / "r1-technology-steps.yaml").read_text()
     scene = build_scene(parse_diagram(source), region=(864.0, 356.4))
@@ -99,13 +99,13 @@ def test_a_step_badge_joins_its_pill_when_apart_they_do_not_fit():
 
 
 def _vertical_line(x=100.0, source="a", target="b"):
-    from docforge.diagrams.layout import SceneLine
+    from diagramforge.layout import SceneLine
 
     return SceneLine(x1=x, y1=0.0, x2=x, y2=60.0, source=source, target=target)
 
 
 def test_a_pill_goes_beside_a_line_it_cannot_sit_on():
-    from docforge.diagrams.layout import _beside_line
+    from diagramforge.layout import _beside_line
 
     line = _vertical_line()
     # Arrowhead-wide obstacles along the whole run: nowhere on the line.
@@ -117,7 +117,7 @@ def test_a_pill_goes_beside_a_line_it_cannot_sit_on():
 
 
 def test_a_pill_is_never_put_beside_where_it_could_belong_to_another_line():
-    from docforge.diagrams.layout import _beside_line
+    from diagramforge.layout import _beside_line
 
     line = _vertical_line()
     neighbours = [_vertical_line(x=140.0, source="c", target="d"), _vertical_line(x=60.0, source="e", target="f")]

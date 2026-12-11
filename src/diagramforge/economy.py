@@ -227,7 +227,7 @@ def _best_wrap(diagram, size: Callable[[object], float], target: float):
     Fewer level 1 columns per row make a wide map taller and narrower, which a
     landscape slide often prints larger. ``None`` when no wrap prints larger.
     """
-    from docforge.diagrams.capability import capability_columns
+    from diagramforge.capability import capability_columns
 
     count = len(capability_columns(diagram))
     best = None

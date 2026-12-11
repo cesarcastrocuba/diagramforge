@@ -7,15 +7,15 @@ from pathlib import Path
 
 import pytest
 
-from docforge.diagrams import (
+from diagramforge import (
     build_scene,
     check_diagram,
     check_diagram_source,
     find_diagram_blocks,
     parse_diagram,
 )
-from docforge.diagrams.cloud import CLOUD_ICON_GAP, CLOUD_ICON_SIZE
-from docforge.diagrams.layout import (
+from diagramforge.cloud import CLOUD_ICON_GAP, CLOUD_ICON_SIZE
+from diagramforge.layout import (
     LINE_HEIGHT,
     MARKER_RADIUS,
     SceneBox,
@@ -37,7 +37,7 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures" / "diagrams" / "phase10f
 @pytest.fixture(autouse=True)
 def _isolated_icon_cache(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Run deterministically without relying on synced vendor icon packs."""
-    from docforge.diagrams.icons import clear_caches
+    from diagramforge.icons import clear_caches
 
     monkeypatch.setenv("DOCFORGE_ICON_DIR", str(tmp_path / "empty-icons"))
     clear_caches()
@@ -237,7 +237,7 @@ relations:
     # Also test direct collision detection when a marker is forced onto a zero-length
     # segment, onto another marker, onto a relation label, onto an icon/label, or
     # onto a frame header.
-    from docforge.diagrams.cloud import cloud_marker_collision_problems
+    from diagramforge.cloud import cloud_marker_collision_problems
 
     zero_line = SceneLine(
         50.0, 50.0, 50.0, 50.0, marker=1, step=True, source="a", target="b"
@@ -375,7 +375,7 @@ def test_cloud_crossing_check_uses_icon_and_label_obstacle():
     # 2. When a cloud scene has a line crossing a foreign element's icon or
     #    label block (e.g. a boxed-in unroutable crossing or check_cloud_scene),
     #    diagram_line_crosses_element is reported as an error.
-    from docforge.diagrams.cloud import cloud_line_crossing_problems
+    from diagramforge.cloud import cloud_line_crossing_problems
 
     scene = build_scene(
         parse_diagram(

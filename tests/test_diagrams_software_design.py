@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from docforge.diagrams.layout import build_scene
-from docforge.diagrams.model import DiagramError, diagram_to_yaml, parse_diagram
-from docforge.diagrams.svg import scene_to_svg
-from docforge.diagrams.validate import check_diagram
+from diagramforge.layout import build_scene
+from diagramforge.model import DiagramError, diagram_to_yaml, parse_diagram
+from diagramforge.svg import scene_to_svg
+from diagramforge.validate import check_diagram
 
 CLASSES = """type: class-diagram
 title: Ordering
@@ -100,7 +100,7 @@ def test_er_rules():
 
 
 def test_pinned_grid_round_trips_and_checks_overlap():
-    from docforge.diagrams.extended5 import place_extended
+    from diagramforge.extended5 import place_extended
 
     placed = place_extended(parse_diagram(CLASSES))
     assert all(box.at is not None for box in placed.classes)
@@ -205,7 +205,7 @@ dependencies:
 
 
 def test_dependency_graph_marks_cycles_and_layer_violations():
-    from docforge.diagrams.dependencies import ALERT, cycles
+    from diagramforge.dependencies import ALERT, cycles
 
     diagram = parse_diagram(DEPENDENCIES)
     assert cycles(diagram) == [["ordering", "payment", "store"]]
@@ -244,7 +244,7 @@ def test_dependency_rules():
 
 
 def test_mermaid_exports_use_the_native_diagram_kinds():
-    from docforge.diagrams.mermaid_export import diagram_to_mermaid
+    from diagramforge.mermaid_export import diagram_to_mermaid
 
     classes = diagram_to_mermaid(parse_diagram(CLASSES))
     assert "classDiagram" in classes and 'order "1" *-- "1..*" line : lines' in classes

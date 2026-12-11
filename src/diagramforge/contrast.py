@@ -73,7 +73,7 @@ def with_contrast(scene, diagram):
     """Adjust every text and fill pair under WCAG AA (when ``contrast: aa``)."""
     if getattr(diagram, "contrast", None) != "aa":
         return scene
-    from docforge.diagrams.layout import box_text_color, frame_label_color
+    from diagramforge.layout import box_text_color, frame_label_color
 
     def ground(x: float, y: float) -> str:
         best = None

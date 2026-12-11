@@ -29,7 +29,7 @@ from typing import Dict, List, Optional, Tuple
 
 # The cell metrics are shared with the grid layout; importing them keeps both
 # layouts in points on the same arithmetic.
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     BOUNDARY_PAD,
     CELL_H,
     CELL_W,
@@ -47,7 +47,7 @@ from docforge.diagrams.layout import (
     segment_between,
     text_width,
 )
-from docforge.diagrams.model import (
+from diagramforge.model import (
     Diagram,
     DiagramError,
     layout_mixed_message,
@@ -122,9 +122,9 @@ def place_diagram(
     own layout (deployment, sequence, swimlane, dataflow) is delegated to that
     module.
     """
-    from docforge.diagrams.deployment import DeploymentDiagram, place_deployment
-    from docforge.diagrams.extended5 import EXTENDED_TYPES, place_extended
-    from docforge.diagrams.sequence import SequenceDiagram
+    from diagramforge.deployment import DeploymentDiagram, place_deployment
+    from diagramforge.extended5 import EXTENDED_TYPES, place_extended
+    from diagramforge.sequence import SequenceDiagram
 
     if isinstance(diagram, DeploymentDiagram):
         return place_deployment(diagram, region=region)
@@ -395,7 +395,7 @@ class _FlowGrid:
 
 def _flow_positions(diagram: Diagram) -> Dict[int, Tuple[int, int]]:
     """Place a C4 diagram by the flow convention, in LR coordinates."""
-    from docforge.diagrams.layout import boundary_element_ids
+    from diagramforge.layout import boundary_element_ids
 
     count = len(diagram.elements)
     pairs = _edges(diagram)
@@ -913,7 +913,7 @@ def _boundary_blocks(
     diagram: Diagram, ranks: List[int]
 ) -> Tuple[Dict[int, Optional[str]], Dict[str, range], Dict[str, int]]:
     """Boundary membership per node, the rank span of each, and its block width."""
-    from docforge.diagrams.layout import boundary_depths, boundary_element_ids
+    from diagramforge.layout import boundary_depths, boundary_element_ids
 
     membership: Dict[int, Optional[str]] = {node: None for node in range(len(diagram.elements))}
     index = {element.id: position for position, element in enumerate(diagram.elements)}

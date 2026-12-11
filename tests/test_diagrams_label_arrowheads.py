@@ -6,14 +6,14 @@ from dataclasses import replace
 
 from pathlib import Path
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     arrow_label_overlaps,
     build_scene,
     covers_own_head,
     line_label_rect,
 )
-from docforge.diagrams.model import parse_diagram
-from docforge.diagrams.validate import scene_label_problems
+from diagramforge.model import parse_diagram
+from diagramforge.validate import scene_label_problems
 
 CONTAINER = (Path(__file__).parent / "fixtures" / "diagrams" / "container.yaml").read_text(
     encoding="utf-8"

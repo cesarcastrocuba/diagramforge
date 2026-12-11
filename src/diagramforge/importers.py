@@ -14,15 +14,15 @@ from typing import Dict, List, Optional, Tuple
 
 from pydantic import ValidationError
 
-from docforge.diagrams.deployment import DeploymentDiagram
-from docforge.diagrams.model import (
+from diagramforge.deployment import DeploymentDiagram
+from diagramforge.model import (
     ELEMENT_ID_PATTERN,
     Boundary,
     Diagram,
     DiagramError,
     Relation,
 )
-from docforge.diagrams.sequence import Fragment, SequenceDiagram
+from diagramforge.sequence import Fragment, SequenceDiagram
 
 DEFAULT_TYPE = "c4-container"
 # Types a Mermaid C4 call or a D2 node can build: the other diagram types come
@@ -301,11 +301,11 @@ RASTER_STOP = (
 
 def _import_image(path: Path, suffix: str, diagram_type: Optional[str], recognise: bool = False) -> ImportedDiagram:
     """R13: exact from an embedded source, approximate from vector shapes."""
-    from docforge.diagrams.embed import read_source
+    from diagramforge.embed import read_source
 
     embedded = read_source(path) if suffix in (".svg", ".png") else None
     if embedded is not None and embedded.kind == "docforge":
-        from docforge.diagrams.model import parse_diagram
+        from diagramforge.model import parse_diagram
 
         try:
             diagram = parse_diagram(embedded.text)
@@ -319,22 +319,22 @@ def _import_image(path: Path, suffix: str, diagram_type: Optional[str], recognis
             diagram, ("exact import: the DocForge source embedded in the image",), embedded.text
         )
     if embedded is not None and embedded.kind == "drawio":
-        from docforge.diagrams.drawio_import import import_drawio
+        from diagramforge.drawio_import import import_drawio
 
         imported = import_drawio(embedded.text, diagram_type=diagram_type)
         return ImportedDiagram(
             imported.diagram, ("exact import: the draw.io diagram embedded in the image",) + imported.notes
         )
     if suffix == ".svg":
-        from docforge.diagrams.svg_import import import_svg
+        from diagramforge.svg_import import import_svg
 
         return import_svg(path.read_text(encoding="utf-8"), diagram_type)
     if suffix == ".pdf":
-        from docforge.diagrams.svg_import import import_pdf
+        from diagramforge.svg_import import import_pdf
 
         return import_pdf(path, diagram_type)
     if recognise:
-        from docforge.diagrams.recognise import recognise as read_picture
+        from diagramforge.recognise import recognise as read_picture
 
         return read_picture(path, diagram_type)
     raise DiagramImportError(RASTER_STOP.format(name=path.name))
@@ -346,11 +346,11 @@ def import_file(path: Path, diagram_type: Optional[str] = None, recognise: bool 
     if suffix in IMAGE_SUFFIXES:
         return _import_image(path, suffix, diagram_type, recognise)
     if suffix == ".drawio" or path.name.lower().endswith(".drawio.xml"):
-        from docforge.diagrams.drawio_import import import_drawio
+        from diagramforge.drawio_import import import_drawio
 
         return import_drawio(path.read_text(encoding="utf-8"), diagram_type=diagram_type)
     if suffix in (".puml", ".plantuml", ".pu", ".iuml"):
-        from docforge.diagrams.plantuml import import_plantuml
+        from diagramforge.plantuml import import_plantuml
 
         return import_plantuml(path.read_text(encoding="utf-8"), diagram_type=diagram_type)
     source = path.read_text(encoding="utf-8")
@@ -1036,7 +1036,7 @@ def _import_swimlane(
     lines: List[str], header_line: int, header: str
 ) -> ImportedDiagram:
     """Import a Mermaid flowchart whose subgraphs become swimlane bands."""
-    from docforge.diagrams.swimlane import (
+    from diagramforge.swimlane import (
         SwimlaneDiagram,
         SwimlaneFlow,
         SwimlaneLane,
@@ -1299,7 +1299,7 @@ def import_d2(source: str, diagram_type: Optional[str] = None) -> ImportedDiagra
             element_id = _d2_id(icon_line.group("id"), number)
             collector.node(element_id, number)
             url = icon_line.group("value").strip().strip('"').strip("'")
-            from docforge.diagrams.icons.theme import icon_url_id
+            from diagramforge.icons.theme import icon_url_id
 
             icon_id = icon_url_id(url)
             if icon_id is None:

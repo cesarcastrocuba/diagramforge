@@ -22,8 +22,8 @@ from typing import Dict, List, Literal, Optional, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from docforge.diagrams.host import current_tokens
-from docforge.diagrams.layout import (
+from diagramforge.host import current_tokens
+from diagramforge.layout import (
     CAPTION_HEIGHT,
     CELL_W,
     DESCRIPTION_SIZE,
@@ -38,7 +38,7 @@ from docforge.diagrams.layout import (
     relation_lines,
     wrap_text,
 )
-from docforge.diagrams.model import (
+from diagramforge.model import (
     ELEMENT_ID_PATTERN,
     Diagram,
     DiagramError,
@@ -280,7 +280,7 @@ def build_context_map_scene(
     region: Optional[Tuple[float, float]] = None,
 ) -> Scene:
     """Draw the reused C4 scene with context boxes and pattern labels."""
-    from docforge.diagrams.layout import build_scene
+    from diagramforge.layout import build_scene
 
     mapped = to_c4_diagram(diagram)
     scene = build_scene(mapped, caption=False, region=region)
@@ -329,7 +329,7 @@ def build_context_map_scene(
     if caption:
         scene.caption = diagram_caption(diagram)
         scene.height += CAPTION_HEIGHT
-    from docforge.diagrams.legend import with_legend
+    from diagramforge.legend import with_legend
 
     return with_legend(scene, diagram)
 
@@ -340,7 +340,7 @@ def place_context_map(
     region: Optional[Tuple[float, float]] = None,
 ) -> ContextMapDiagram:
     """Place an automatic context map, ready to freeze by hand."""
-    from docforge.diagrams.autolayout import place_diagram
+    from diagramforge.autolayout import place_diagram
 
     placed = place_diagram(to_c4_diagram(diagram), region=region)
     return from_c4_diagram(placed, diagram)
@@ -352,7 +352,7 @@ def check_context_map(
     region: Optional[Tuple[float, float]] = None,
 ):
     """Unknown or repeated contexts, self relations, missing and clashing patterns."""
-    from docforge.diagrams.validate import check_diagram
+    from diagramforge.validate import check_diagram
 
     problems = []
     seen: Dict[str, int] = {}
@@ -430,7 +430,7 @@ def context_map_visible_text(diagram: ContextMapDiagram) -> List[str]:
 
 
 def context_map_to_yaml(diagram: ContextMapDiagram, include_layout: bool = True) -> str:
-    from docforge.diagrams.extended5 import dump_extended
+    from diagramforge.extended5 import dump_extended
 
     data: Dict[str, object] = {"type": "context-map"}
     if diagram.title:
@@ -470,6 +470,6 @@ def context_map_to_yaml(diagram: ContextMapDiagram, include_layout: bool = True)
 
 
 def _problem(rule: str, message: str):
-    from docforge.diagrams.validate import DiagramProblem
+    from diagramforge.validate import DiagramProblem
 
     return DiagramProblem(rule, message)

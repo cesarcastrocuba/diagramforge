@@ -17,7 +17,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Optional, Tuple
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     Scene,
     SceneBox,
     SceneCircle,
@@ -28,7 +28,7 @@ from docforge.diagrams.layout import (
 )
 
 # The outline palette: stroke and text colour per kind, all on a white fill.
-from docforge.diagrams.host import current_tokens, load_tokens, platform_data
+from diagramforge.host import current_tokens, load_tokens, platform_data
 
 _DEFAULT_OUTLINE = load_tokens().diagram["outline"]
 OUTLINE_PALETTE = {k: v["stroke"] for k, v in _DEFAULT_OUTLINE.items()}

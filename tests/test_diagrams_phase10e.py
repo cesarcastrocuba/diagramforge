@@ -8,8 +8,8 @@ import pytest
 from pptx import Presentation
 from pptx.oxml.ns import qn
 
-from docforge.diagrams import build_scene, parse_diagram, scene_to_svg
-from docforge.diagrams.cloud import (
+from diagramforge import build_scene, parse_diagram, scene_to_svg
+from diagramforge.cloud import (
     CLOUD_CELL_H,
     CLOUD_CELL_W,
     CLOUD_ICON_GAP,
@@ -17,10 +17,10 @@ from docforge.diagrams.cloud import (
     _label_rect,
     build_cloud_scene,
 )
-from docforge.diagrams.docx import add_scene_paragraph
-from docforge.diagrams.icons import resolve_icon
-from docforge.diagrams.icons.catalog import load_pack
-from docforge.diagrams.layout import (
+from diagramforge.docx import add_scene_paragraph
+from diagramforge.icons import resolve_icon
+from diagramforge.icons.catalog import load_pack
+from diagramforge.layout import (
     CELL_H,
     CELL_W,
     MARGIN,
@@ -28,9 +28,9 @@ from docforge.diagrams.layout import (
     marker_rect,
     rects_intersect,
 )
-from docforge.diagrams.model import DiagramError
-from docforge.diagrams.pptx import draw_scene_on_slide
-from docforge.diagrams.validate import check_diagram_source
+from diagramforge.model import DiagramError
+from diagramforge.pptx import draw_scene_on_slide
+from diagramforge.validate import check_diagram_source
 from pptx.util import Emu
 
 DEPLOYMENT = """

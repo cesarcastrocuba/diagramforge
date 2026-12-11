@@ -9,9 +9,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Dict, List, Literal, Optional, Sequence, Set, Tuple
 
-from docforge.diagrams.autolayout import place_diagram
-from docforge.diagrams.infra import MIGRATION_KIND
-from docforge.diagrams.layout import (
+from diagramforge.autolayout import place_diagram
+from diagramforge.infra import MIGRATION_KIND
+from diagramforge.layout import (
     LINE_HEIGHT,
     MAX_DESCRIPTION_LINES,
     MAX_LABEL_LINES,
@@ -41,7 +41,7 @@ from docforge.diagrams.layout import (
     segment_crosses_rect,
     uses_new_layout,
 )
-from docforge.diagrams.model import (
+from diagramforge.model import (
     ELEMENT_SHAPES,
     Diagram,
     DiagramError,
@@ -189,7 +189,7 @@ def reference_problems(diagram: Diagram) -> List[DiagramProblem]:
 
 
 def _overlap_problems(diagram: Diagram) -> List[DiagramProblem]:
-    from docforge.diagrams.model import element_block, element_span
+    from diagramforge.model import element_block, element_span
 
     if any(element_span(element) != (1, 1) for element in diagram.elements):
         problems: List[DiagramProblem] = []
@@ -377,7 +377,7 @@ def scene_line_crossing_problems(scene: Scene, style: str) -> List[DiagramProble
     itself. Both styles run this same rule on their own geometry (phase 10f R5).
     """
     if style == "cloud":
-        from docforge.diagrams.cloud import cloud_line_crossing_problems
+        from diagramforge.cloud import cloud_line_crossing_problems
 
         return cloud_line_crossing_problems(scene)
     problems: List[DiagramProblem] = []
@@ -413,7 +413,7 @@ def scene_line_border_problems(
     border. A run parallel to a border it attaches to, within four points of it,
     is the defect; the perpendicular arrow stub into a side is not.
     """
-    from docforge.diagrams.layout import (
+    from diagramforge.layout import (
         BORDER_SHADOW_DISTANCE,
         line_hugs_box_border,
         line_points,
@@ -456,7 +456,7 @@ def scene_line_frame_gap_problems(
     clearance between them reads as a third border; the route must go outside
     the frames or through the ones it serves (phase 14 review 2).
     """
-    from docforge.diagrams.routing import narrow_frame_corridors
+    from diagramforge.routing import narrow_frame_corridors
 
     problems: List[DiagramProblem] = []
     for line in scene.lines:
@@ -558,7 +558,7 @@ def frame_overlap_problems(
     phase 13/14 half: a default diagram keeps the historical rule, which only
     reports two frames that overlap and neither contains the other.
     """
-    from docforge.diagrams.layout import SIBLING_FRAME_GAP
+    from diagramforge.layout import SIBLING_FRAME_GAP
 
     tolerance = 0.05
     problems: List[DiagramProblem] = []
@@ -768,7 +768,7 @@ def scene_label_problems(
     the placement already tried to avoid them, and the reader can still read the
     figure. Shared by C4 and deployment diagrams so both report the same way.
     """
-    from docforge.diagrams.layout import (
+    from diagramforge.layout import (
         frame_header_overlaps,
         frame_label_too_wide,
         marker_lines,
@@ -857,7 +857,7 @@ def scene_label_problems(
 
 def guidance_problems(diagram) -> List[DiagramProblem]:
     """The Azure Well-Architected diagram notices (see ``guidance.py``)."""
-    from docforge.diagrams.guidance import guidance_problems as found
+    from diagramforge.guidance import guidance_problems as found
 
     return found(diagram)
 
@@ -939,7 +939,7 @@ def line_kind_problems(diagram) -> List[DiagramProblem]:
     kinds = getattr(diagram, "lines", None) or {}
     if not kinds:
         return []
-    from docforge.diagrams.theme import default_line_style, line_tone_stroke
+    from diagramforge.theme import default_line_style, line_tone_stroke
 
     default_stroke, default_dashed = default_line_style(diagram)
     default_dash = "dashed" if default_dashed else "solid"
@@ -981,7 +981,7 @@ def line_crossing_problems(scene: Scene) -> List[DiagramProblem]:
     their endpoints; two lines that share a box meet there instead. The count
     is informational (the figure still reads), so it never fails a build.
     """
-    from docforge.diagrams.routing import line_crossing_pairs
+    from diagramforge.routing import line_crossing_pairs
 
     pairs = line_crossing_pairs(scene.lines)
     if not pairs:
@@ -1011,7 +1011,7 @@ def line_crossing_problems(scene: Scene) -> List[DiagramProblem]:
 
 def diagram_icon_problems(diagram: Diagram) -> List[DiagramProblem]:
     """Icon references are validated with the rest of the diagram."""
-    from docforge.diagrams.icons import diagram_icon_problems
+    from diagramforge.icons import diagram_icon_problems
 
     return [
         DiagramProblem(problem.code, problem.message, problem.severity)
@@ -1066,7 +1066,7 @@ def check_diagram(
     region: Optional[Tuple[float, float]] = None,
 ) -> List[DiagramProblem]:
     """Check a parsed diagram; return every problem it has."""
-    from docforge.diagrams.infra import InfraModel, model_problems
+    from diagramforge.infra import InfraModel, model_problems
 
     if isinstance(diagram, InfraModel):
         return [
@@ -1086,16 +1086,16 @@ def check_diagram(
     if getattr(diagram, "min_text", None) or getattr(diagram, "key", None) == "auto":
         settled, economy = _economy_problems(diagram, region)
         return check_diagram(settled, icon_theme, region=region) + economy
-    from docforge.diagrams.economy import effective_diagram
-    from docforge.diagrams.room import grown, room_applies
+    from diagramforge.economy import effective_diagram
+    from diagramforge.room import grown, room_applies
 
-    from docforge.diagrams.bundles import merged_reverse
+    from diagramforge.bundles import merged_reverse
 
     room = room_applies(diagram)
     diagram = merged_reverse(effective_diagram(diagram))
     if room and layout_mode(diagram) == "grid":
         # Check the gaps the render widens for pills and lengths (phase 16 R6).
-        from docforge.diagrams.layout import compose_scene, scene_slide_font_size
+        from diagramforge.layout import compose_scene, scene_slide_font_size
 
         diagram, _ = grown(
             diagram,
@@ -1104,17 +1104,17 @@ def check_diagram(
             printed=lambda scene: scene_slide_font_size(scene, region),
         )
     if getattr(diagram, "style", None) == "cloud":
-        from docforge.diagrams.cloud import check_cloud_diagram
+        from diagramforge.cloud import check_cloud_diagram
 
         # The cloud style has its own checks; the vendor guidance applies to it
         # too, since it is the style that draws vendor icons.
         return check_cloud_diagram(diagram, region=region) + guidance_problems(diagram)
-    from docforge.diagrams.deployment import (
+    from diagramforge.deployment import (
         DeploymentDiagram,
         check_deployment,
     )
-    from docforge.diagrams.extended5 import EXTENDED_TYPES, check_extended
-    from docforge.diagrams.sequence import SequenceDiagram, check_sequence
+    from diagramforge.extended5 import EXTENDED_TYPES, check_extended
+    from diagramforge.sequence import SequenceDiagram, check_sequence
 
     if isinstance(diagram, SequenceDiagram):
         return [
@@ -1235,8 +1235,8 @@ def _economy_problems(diagram, region):
     Phase 16 R3: every step taken is an info ``diagram_auto_adjusted``; a
     target still out of reach is a ``diagram_text_below_minimum`` warning.
     """
-    from docforge.diagrams.economy import economise, without_region
-    from docforge.diagrams.layout import scene_slide_font_size
+    from diagramforge.economy import economise, without_region
+    from diagramforge.layout import scene_slide_font_size
 
     if region is None:
         settled = without_region(diagram)
@@ -1295,7 +1295,7 @@ def check_diagram_source(
     except DiagramError as error:
         return [DiagramProblem("diagram_syntax", str(error))]
     problems = check_diagram(diagram, icon_theme=icon_theme, region=region)
-    from docforge.diagrams.guidance import public_address_problems, small_text_problems
+    from diagramforge.guidance import public_address_problems, small_text_problems
 
     problems.extend(public_address_problems(diagram))
     if region is not None and not any(p.severity == "error" for p in problems):

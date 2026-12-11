@@ -15,19 +15,19 @@ import math
 from dataclasses import dataclass, replace
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from docforge.diagrams.host import current_tokens
-from docforge.diagrams.deployment import (
+from diagramforge.host import current_tokens
+from diagramforge.deployment import (
     DeploymentDiagram,
     node_depths,
     place_deployment,
 )
-from docforge.diagrams.icons import (
+from diagramforge.icons import (
     ResolvedIcon,
     group_convention_for,
     resolve_diagram_icons,
     resolve_icon,
 )
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     BORDER_SHADOW_DISTANCE,
     CAPTION_HEIGHT,
     FRAME_HEADER_GAP,
@@ -91,15 +91,15 @@ from docforge.diagrams.layout import (
     with_pills,
     wrap_text,
 )
-from docforge.diagrams.legend import with_line_key, with_line_kind_legend
-from docforge.diagrams.model import (
+from diagramforge.legend import with_line_key, with_line_kind_legend
+from diagramforge.model import (
     DiagramError,
     diagram_caption,
     element_block,
     layout_mixed_message,
     layout_mode,
 )
-from docforge.diagrams.routing import (
+from diagramforge.routing import (
     ERROR_DEFECT_KINDS,
     line_defects,
     route_cloud_lines,
@@ -350,7 +350,7 @@ def _positions(
     if isinstance(diagram, DeploymentDiagram):
         placed = place_deployment(diagram, region=region)
         return {element.id: (element.at[0], element.at[1]) for element in placed.elements}
-    from docforge.diagrams.autolayout import place_diagram
+    from diagramforge.autolayout import place_diagram
 
     placed = place_diagram(diagram, region=region)
     return {element.id: (element.at[0], element.at[1]) for element in placed.elements}
@@ -397,7 +397,7 @@ def _member_spans(
 
 def _cloud_track_extra(diagram, axis: int, count: int) -> List[float]:
     """The room ``row_gaps``/``column_gaps`` ask for before each track (R5)."""
-    from docforge.diagrams.layout import track_gap_extra
+    from diagramforge.layout import track_gap_extra
 
     extra = track_gap_extra(diagram, axis)
     if not extra:
@@ -504,7 +504,7 @@ def _cells(
         # Phase 18 R3: start tight; the room pass widens what the pills need.
         base_gap_x, base_gap_y = 24.0 * spacing, 16.0 * spacing
     if relation_labels_technology(diagram) and not auto:
-        from docforge.diagrams.layout import technology_pill_room
+        from diagramforge.layout import technology_pill_room
 
         room_x, room_y = technology_pill_room(diagram)
         base_gap_x = max(base_gap_x, room_x)
@@ -512,7 +512,7 @@ def _cells(
     column_extra = _cloud_track_extra(diagram, 1, len(columns))
     row_extra = _cloud_track_extra(diagram, 0, len(rows))
 
-    from docforge.diagrams.layout import stroke_gap_minimums
+    from diagramforge.layout import stroke_gap_minimums
 
     clearance_targets = header_clearance_targets(diagram)
     if stroke_rows:
@@ -992,7 +992,7 @@ def _frame_rects(
     elif diagram is not None and any(
         group.columns or group.rows for group in groups
     ):
-        from docforge.diagrams.layout import track_block_edges
+        from diagramforge.layout import track_block_edges
 
         row_edges, column_edges = track_block_edges(
             diagram, margin=margin, pad=frame_pad
@@ -1352,7 +1352,7 @@ def _clear_hugging_runs(
     visibility search is slow; moving the offending run aside by a few points
     and fanning the junctions keeps the route attached and clear.
     """
-    from docforge.diagrams.layout import offset_run
+    from diagramforge.layout import offset_run
 
     by_id = {box.id: box for box in boxes}
     points = line_points(line)
@@ -1693,7 +1693,7 @@ def _cloud_line(line: SceneLine, relation, diagram, hidden: bool = False) -> Sce
     dashed = False
     dash = ""
     if kind is not None:
-        from docforge.diagrams.theme import line_tone_stroke
+        from diagramforge.theme import line_tone_stroke
 
         stroke = line_tone_stroke(diagram, kind.tone)
         dash = kind.line_dash
@@ -2102,7 +2102,7 @@ def _shift_box(box: SceneBox, dx: float, dy: float) -> SceneBox:
 
 
 def _shift_frame(frame: SceneFrame, dx: float, dy: float) -> SceneFrame:
-    from docforge.diagrams.layout import shift_frame
+    from diagramforge.layout import shift_frame
 
     return shift_frame(frame, dx, dy)
 
@@ -2136,7 +2136,7 @@ def build_cloud_scene(
     # an already placed grid is returned unchanged. The stroke rule only applies
     # to a grid the author drew: an automatic flow's own placement is not a
     # column of stacked boxes (phase 15 review 1).
-    from docforge.diagrams.autolayout import place_diagram
+    from diagramforge.autolayout import place_diagram
 
     grid_was_drawn = getattr(diagram, "layout", None) != "auto"
     diagram = place_diagram(diagram, region=region)
@@ -2422,7 +2422,7 @@ def build_cloud_scene(
         or any(line.marker for line in scene.lines),
     )
     # The cloud legend is only the numbered step key; the labels name the icons.
-    from docforge.diagrams.economy import key_notes
+    from diagramforge.economy import key_notes
 
     scene = with_line_key(scene, parentheses=True, notes=key_notes(diagram))
     return with_line_kind_legend(scene, diagram)
@@ -2430,7 +2430,7 @@ def build_cloud_scene(
 
 def cloud_text_problems(diagram) -> List:
     """Element labels that cannot fit the compact cloud cell."""
-    from docforge.diagrams.validate import DiagramProblem
+    from diagramforge.validate import DiagramProblem
 
     problems = []
     for element in diagram.elements:
@@ -2479,7 +2479,7 @@ def cloud_text_problems(diagram) -> List:
 
 def cloud_line_crossing_problems(scene: Scene) -> List:
     """Report any cloud relation segment that passes through a foreign element."""
-    from docforge.diagrams.validate import DiagramProblem
+    from diagramforge.validate import DiagramProblem
 
     problems = []
     obstacles = {box.id: cloud_element_obstacles(box) for box in scene.boxes}
@@ -2545,7 +2545,7 @@ def cloud_line_crossing_problems(scene: Scene) -> List:
 
 def cloud_marker_collision_problems(scene: Scene) -> List:
     """Warn when a step or fallback marker collides or has no visible segment."""
-    from docforge.diagrams.validate import DiagramProblem
+    from diagramforge.validate import DiagramProblem
 
     problems = []
     element_rects = [
@@ -2666,7 +2666,7 @@ def _scene_problems(
     *,
     region: Optional[Tuple[float, float]] = None,
 ) -> List:
-    from docforge.diagrams.validate import (
+    from diagramforge.validate import (
         MANUAL_HINT,
         MANUAL_RULES,
         DiagramProblem,
@@ -2748,8 +2748,8 @@ def check_cloud_diagram(
     diagram, *, region: Optional[Tuple[float, float]] = None
 ) -> List:
     """Validation for a C4 context or container diagram drawn in cloud style."""
-    from docforge.diagrams.deployment import DeploymentDiagram
-    from docforge.diagrams.validate import (
+    from diagramforge.deployment import DeploymentDiagram
+    from diagramforge.validate import (
         DiagramProblem,
         bidirectional_problems,
         diagram_icon_problems,
@@ -2769,7 +2769,7 @@ def check_cloud_diagram(
         return [
             DiagramProblem("diagram_layout_mixed", layout_mixed_message(diagram))
         ] + diagram_icon_problems(diagram)
-    from docforge.diagrams.autolayout import place_diagram
+    from diagramforge.autolayout import place_diagram
 
     automatic = mode == "auto"
     if automatic:
@@ -2794,8 +2794,8 @@ def check_cloud_deployment(
     diagram, *, region: Optional[Tuple[float, float]] = None
 ) -> List:
     """Validation for a deployment diagram drawn in cloud style."""
-    from docforge.diagrams.deployment import icon_problems_for, structural_problems
-    from docforge.diagrams.validate import DiagramProblem, notation_warnings, step_problems
+    from diagramforge.deployment import icon_problems_for, structural_problems
+    from diagramforge.validate import DiagramProblem, notation_warnings, step_problems
 
     problems = [
         DiagramProblem(problem.rule, problem.message, problem.severity, problem.ids)

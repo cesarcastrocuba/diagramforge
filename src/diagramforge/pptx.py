@@ -21,7 +21,7 @@ from pptx.oxml.shapes.picture import CT_Picture
 from pptx.parts.image import ImagePart
 from pptx.util import Emu, Pt
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     CAN_CAP_RY,
     can_radius,
     CHAR_WIDTH_FACTOR,

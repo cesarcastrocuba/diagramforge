@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional
 
-from docforge.diagrams.model import DiagramError
+from diagramforge.model import DiagramError
 
 HEADER = "%% Exported from a diagram model. Layout, icons and styles are not kept."
 
@@ -341,7 +341,7 @@ def mermaid_dropped(diagram) -> List[str]:
 
 def lossy_problem(diagram) -> Optional[object]:
     """The info ``diagram_export_lossy`` naming what the export dropped."""
-    from docforge.diagrams.validate import DiagramProblem
+    from diagramforge.validate import DiagramProblem
 
     dropped = mermaid_dropped(diagram)
     return DiagramProblem(

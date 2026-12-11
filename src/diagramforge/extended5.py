@@ -18,42 +18,42 @@ EXTENDED_TYPES = frozenset({"swimlane", "dataflow", "capability-map", "units", "
 def validate_extended(data: Dict[str, object]):
     """Build the model for a non-C4 type from parsed YAML."""
     if data.get("type") in ("class-diagram", "er-diagram"):
-        from docforge.diagrams.structure import validate_structure_data
+        from diagramforge.structure import validate_structure_data
 
         return validate_structure_data(data)
     if data.get("type") == "state-machine":
-        from docforge.diagrams.state_machine import validate_state_machine_data
+        from diagramforge.state_machine import validate_state_machine_data
 
         return validate_state_machine_data(data)
     if data.get("type") == "module-dependencies":
-        from docforge.diagrams.dependencies import validate_dependencies_data
+        from diagramforge.dependencies import validate_dependencies_data
 
         return validate_dependencies_data(data)
     if data.get("type") == "layered-view":
-        from docforge.diagrams.layered import validate_layered_data
+        from diagramforge.layered import validate_layered_data
 
         return validate_layered_data(data)
     if data.get("type") == "value-stream":
-        from docforge.diagrams.value_stream import validate_value_stream_data
+        from diagramforge.value_stream import validate_value_stream_data
 
         return validate_value_stream_data(data)
     if data.get("type") == "context-map":
-        from docforge.diagrams.context_map import validate_context_map_data
+        from diagramforge.context_map import validate_context_map_data
 
         return validate_context_map_data(data)
     if data.get("type") == "swimlane":
-        from docforge.diagrams.swimlane import validate_swimlane_data
+        from diagramforge.swimlane import validate_swimlane_data
 
         return validate_swimlane_data(data)
     if data.get("type") == "capability-map":
-        from docforge.diagrams.capability import validate_capability_data
+        from diagramforge.capability import validate_capability_data
 
         return validate_capability_data(data)
     if data.get("type") == "units":
-        from docforge.diagrams.units import validate_units_data
+        from diagramforge.units import validate_units_data
 
         return validate_units_data(data)
-    from docforge.diagrams.dataflow import validate_dataflow_data
+    from diagramforge.dataflow import validate_dataflow_data
 
     return validate_dataflow_data(data)
 
@@ -61,42 +61,42 @@ def validate_extended(data: Dict[str, object]):
 def check_extended(diagram, *, region=None):
     """Check one non-C4 diagram with its own rules."""
     if diagram.type in ("class-diagram", "er-diagram"):
-        from docforge.diagrams.structure import check_structure
+        from diagramforge.structure import check_structure
 
         return check_structure(diagram)
     if diagram.type == "state-machine":
-        from docforge.diagrams.state_machine import check_state_machine
+        from diagramforge.state_machine import check_state_machine
 
         return check_state_machine(diagram, region=region)
     if diagram.type == "module-dependencies":
-        from docforge.diagrams.dependencies import check_dependencies
+        from diagramforge.dependencies import check_dependencies
 
         return check_dependencies(diagram, region=region)
     if diagram.type == "layered-view":
-        from docforge.diagrams.layered import check_layered
+        from diagramforge.layered import check_layered
 
         return check_layered(diagram)
     if diagram.type == "value-stream":
-        from docforge.diagrams.value_stream import check_value_stream
+        from diagramforge.value_stream import check_value_stream
 
         return check_value_stream(diagram)
     if diagram.type == "context-map":
-        from docforge.diagrams.context_map import check_context_map
+        from diagramforge.context_map import check_context_map
 
         return check_context_map(diagram, region=region)
     if diagram.type == "swimlane":
-        from docforge.diagrams.swimlane import check_swimlane
+        from diagramforge.swimlane import check_swimlane
 
         return check_swimlane(diagram)
     if diagram.type == "capability-map":
-        from docforge.diagrams.capability import check_capability_map
+        from diagramforge.capability import check_capability_map
 
         return check_capability_map(diagram)
     if diagram.type == "units":
-        from docforge.diagrams.units import check_units
+        from diagramforge.units import check_units
 
         return check_units(diagram)
-    from docforge.diagrams.dataflow import check_dataflow
+    from diagramforge.dataflow import check_dataflow
 
     return check_dataflow(diagram, region=region)
 
@@ -104,42 +104,42 @@ def check_extended(diagram, *, region=None):
 def scene_for_extended(diagram, caption: bool, *, region=None):
     """Lay out one non-C4 diagram as the shared ``Scene``."""
     if diagram.type in ("class-diagram", "er-diagram"):
-        from docforge.diagrams.structure import build_structure_scene
+        from diagramforge.structure import build_structure_scene
 
         return build_structure_scene(diagram, caption)
     if diagram.type == "state-machine":
-        from docforge.diagrams.state_machine import build_state_machine_scene
+        from diagramforge.state_machine import build_state_machine_scene
 
         return build_state_machine_scene(diagram, caption, region=region)
     if diagram.type == "module-dependencies":
-        from docforge.diagrams.dependencies import build_dependencies_scene
+        from diagramforge.dependencies import build_dependencies_scene
 
         return build_dependencies_scene(diagram, caption, region=region)
     if diagram.type == "layered-view":
-        from docforge.diagrams.layered import build_layered_scene
+        from diagramforge.layered import build_layered_scene
 
         return build_layered_scene(diagram, caption)
     if diagram.type == "value-stream":
-        from docforge.diagrams.value_stream import build_value_stream_scene
+        from diagramforge.value_stream import build_value_stream_scene
 
         return build_value_stream_scene(diagram, caption)
     if diagram.type == "context-map":
-        from docforge.diagrams.context_map import build_context_map_scene
+        from diagramforge.context_map import build_context_map_scene
 
         return build_context_map_scene(diagram, caption, region=region)
     if diagram.type == "swimlane":
-        from docforge.diagrams.swimlane import build_swimlane_scene
+        from diagramforge.swimlane import build_swimlane_scene
 
         return build_swimlane_scene(diagram, caption)
     if diagram.type == "capability-map":
-        from docforge.diagrams.capability import build_capability_scene
+        from diagramforge.capability import build_capability_scene
 
         return build_capability_scene(diagram, caption)
     if diagram.type == "units":
-        from docforge.diagrams.units import build_units_scene
+        from diagramforge.units import build_units_scene
 
         return build_units_scene(diagram, caption, region=region)
-    from docforge.diagrams.dataflow import build_dataflow_scene
+    from diagramforge.dataflow import build_dataflow_scene
 
     return build_dataflow_scene(diagram, caption, region=region)
 
@@ -147,42 +147,42 @@ def scene_for_extended(diagram, caption: bool, *, region=None):
 def place_extended(diagram, *, region=None):
     """Fill in the computed coordinates of a non-C4 diagram."""
     if diagram.type in ("class-diagram", "er-diagram"):
-        from docforge.diagrams.structure import place_structure
+        from diagramforge.structure import place_structure
 
         return place_structure(diagram)
     if diagram.type == "state-machine":
-        from docforge.diagrams.state_machine import place_state_machine
+        from diagramforge.state_machine import place_state_machine
 
         return place_state_machine(diagram, region=region)
     if diagram.type == "module-dependencies":
-        from docforge.diagrams.dependencies import place_dependencies
+        from diagramforge.dependencies import place_dependencies
 
         return place_dependencies(diagram, region=region)
     if diagram.type == "layered-view":
-        from docforge.diagrams.layered import place_layered
+        from diagramforge.layered import place_layered
 
         return place_layered(diagram)
     if diagram.type == "value-stream":
-        from docforge.diagrams.value_stream import place_value_stream
+        from diagramforge.value_stream import place_value_stream
 
         return place_value_stream(diagram)
     if diagram.type == "context-map":
-        from docforge.diagrams.context_map import place_context_map
+        from diagramforge.context_map import place_context_map
 
         return place_context_map(diagram, region=region)
     if diagram.type == "swimlane":
-        from docforge.diagrams.swimlane import place_swimlane
+        from diagramforge.swimlane import place_swimlane
 
         return place_swimlane(diagram)
     if diagram.type == "capability-map":
-        from docforge.diagrams.capability import place_capability_map
+        from diagramforge.capability import place_capability_map
 
         return place_capability_map(diagram)
     if diagram.type == "units":
-        from docforge.diagrams.units import place_units
+        from diagramforge.units import place_units
 
         return place_units(diagram)
-    from docforge.diagrams.dataflow import place_dataflow
+    from diagramforge.dataflow import place_dataflow
 
     return place_dataflow(diagram, region=region)
 
@@ -190,31 +190,31 @@ def place_extended(diagram, *, region=None):
 def extended_visible_text(diagram) -> List[str]:
     """Everything a reader sees, for the evidence check."""
     if diagram.type in ("class-diagram", "er-diagram"):
-        from docforge.diagrams.structure import structure_visible_text
+        from diagramforge.structure import structure_visible_text
 
         return structure_visible_text(diagram)
     if diagram.type == "state-machine":
-        from docforge.diagrams.state_machine import state_machine_visible_text
+        from diagramforge.state_machine import state_machine_visible_text
 
         return state_machine_visible_text(diagram)
     if diagram.type == "module-dependencies":
-        from docforge.diagrams.dependencies import dependencies_visible_text
+        from diagramforge.dependencies import dependencies_visible_text
 
         return dependencies_visible_text(diagram)
     if diagram.type == "layered-view":
-        from docforge.diagrams.layered import layered_visible_text
+        from diagramforge.layered import layered_visible_text
 
         return layered_visible_text(diagram)
     if diagram.type == "value-stream":
-        from docforge.diagrams.value_stream import value_stream_visible_text
+        from diagramforge.value_stream import value_stream_visible_text
 
         return value_stream_visible_text(diagram)
     if diagram.type == "context-map":
-        from docforge.diagrams.context_map import context_map_visible_text
+        from diagramforge.context_map import context_map_visible_text
 
         return context_map_visible_text(diagram)
     if diagram.type == "units":
-        from docforge.diagrams.units import units_visible_text
+        from diagramforge.units import units_visible_text
 
         return units_visible_text(diagram)
     texts: List[str] = []
@@ -258,31 +258,31 @@ class _ExtendedDumper(yaml.SafeDumper):
 def extended_to_yaml(diagram, include_layout: bool = True) -> str:
     """Serialise a non-C4 diagram in a stable key order."""
     if diagram.type in ("class-diagram", "er-diagram"):
-        from docforge.diagrams.structure import structure_to_yaml
+        from diagramforge.structure import structure_to_yaml
 
         return structure_to_yaml(diagram, include_layout)
     if diagram.type == "state-machine":
-        from docforge.diagrams.state_machine import state_machine_to_yaml
+        from diagramforge.state_machine import state_machine_to_yaml
 
         return state_machine_to_yaml(diagram, include_layout)
     if diagram.type == "module-dependencies":
-        from docforge.diagrams.dependencies import dependencies_to_yaml
+        from diagramforge.dependencies import dependencies_to_yaml
 
         return dependencies_to_yaml(diagram, include_layout)
     if diagram.type == "layered-view":
-        from docforge.diagrams.layered import layered_to_yaml
+        from diagramforge.layered import layered_to_yaml
 
         return layered_to_yaml(diagram)
     if diagram.type == "value-stream":
-        from docforge.diagrams.value_stream import value_stream_to_yaml
+        from diagramforge.value_stream import value_stream_to_yaml
 
         return value_stream_to_yaml(diagram)
     if diagram.type == "context-map":
-        from docforge.diagrams.context_map import context_map_to_yaml
+        from diagramforge.context_map import context_map_to_yaml
 
         return context_map_to_yaml(diagram, include_layout)
     if diagram.type == "units":
-        from docforge.diagrams.units import units_to_yaml
+        from diagramforge.units import units_to_yaml
 
         return units_to_yaml(diagram)
     if diagram.type == "capability-map":

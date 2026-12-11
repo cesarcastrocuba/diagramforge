@@ -7,7 +7,7 @@ is not available (``icon_problems``).
 
 from __future__ import annotations
 
-from docforge.diagrams.icons.catalog import (
+from diagramforge.icons.catalog import (
     COMMITTED_PACK,
     DEFAULT_ICON_SIZE,
     ICON_ID_PATTERN,
@@ -44,8 +44,8 @@ from docforge.diagrams.icons.catalog import (
     terms_accepted,
     terms_path,
 )
-from docforge.diagrams.icons.sync import IconPackError, IconTermsError, sync_pack
-from docforge.diagrams.icons.theme import (
+from diagramforge.icons.sync import IconPackError, IconTermsError, sync_pack
+from diagramforge.icons.theme import (
     ICON_OPT_OUT,
     DiagramIcons,
     freeze_diagram_icons,

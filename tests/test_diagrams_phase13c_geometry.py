@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from docforge.diagrams import (
+from diagramforge import (
     build_scene,
     check_diagram_source,
     diagram_visible_text,
     parse_diagram,
 )
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     TEXT_PAD,
     SceneBox,
     SceneIcon,
@@ -19,7 +19,7 @@ from docforge.diagrams.layout import (
     can_radius,
     element_cells,
 )
-from docforge.diagrams.pptx import _shift_text_below_icon
+from diagramforge.pptx import _shift_text_below_icon
 
 
 # 1. A compact cap only applies to ``size: small``.

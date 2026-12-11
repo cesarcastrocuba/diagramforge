@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from docforge.diagrams.infra import register_model_source
-from docforge.diagrams.layout import build_scene
-from docforge.diagrams.legend import build_legend
-from docforge.diagrams.model import parse_diagram
-from docforge.diagrams.validate import check_diagram
+from diagramforge.infra import register_model_source
+from diagramforge.layout import build_scene
+from diagramforge.legend import build_legend
+from diagramforge.model import parse_diagram
+from diagramforge.validate import check_diagram
 
 MODEL = """
 type: infra-model

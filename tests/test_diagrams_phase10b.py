@@ -11,14 +11,14 @@ import time
 from pathlib import Path
 from typing import Dict, Tuple
 
-from docforge.diagrams import (
+from diagramforge import (
     build_scene,
     deployment_positions,
     parse_diagram,
     place_diagram,
     scene_to_svg,
 )
-from docforge.diagrams.autolayout import (
+from diagramforge.autolayout import (
     AREA_WEIGHT,
     BOX_HIT_WEIGHT,
     CROSSING_WEIGHT,
@@ -32,14 +32,14 @@ from docforge.diagrams.autolayout import (
     _segment_intersects_rect,
     auto_positions,
 )
-from docforge.diagrams.deployment import (
+from diagramforge.deployment import (
     DEPLOYMENT_ROW_WIDTH,
     _Block,
     _available_columns,
     _fill_rows,
     build_deployment_scene,
 )
-from docforge.diagrams.layout import frame_label_rect
+from diagramforge.layout import frame_label_rect
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "diagrams"
 PHASE10 = FIXTURES / "phase10"

@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from docforge.diagrams.layout import build_scene
-from docforge.diagrams.model import DiagramError, parse_diagram
-from docforge.diagrams.svg import scene_to_svg
+from diagramforge.layout import build_scene
+from diagramforge.model import DiagramError, parse_diagram
+from diagramforge.svg import scene_to_svg
 
 FIXTURES = Path(__file__).parent / "fixtures" / "diagrams"
 
@@ -28,8 +28,8 @@ def test_an_unknown_field_hint_never_names_the_same_field():
 
 
 def test_a_zone_drawn_as_one_box_takes_a_description(tmp_path):
-    from docforge.diagrams.infra import register_model_dir
-    from docforge.diagrams.validate import check_diagram_source
+    from diagramforge.infra import register_model_dir
+    from diagramforge.validate import check_diagram_source
 
     (tmp_path / "estate.yaml").write_text(
         "type: infra-model\nid: estate\ntitle: Invented estate\nzones:\n"

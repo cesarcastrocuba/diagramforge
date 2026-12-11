@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 from typing import Callable, Optional
 
-from docforge.diagrams.model import DiagramError
+from diagramforge.model import DiagramError
 
 HEIGHT = 900
 GAP = 40

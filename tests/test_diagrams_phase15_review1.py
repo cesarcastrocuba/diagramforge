@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     build_scene,
     frame_label_lines,
     frame_label_text_rect,
@@ -29,9 +29,9 @@ from docforge.diagrams.layout import (
     rects_intersect,
     segment_rect_interval,
 )
-from docforge.diagrams.model import parse_diagram
-from docforge.diagrams.preview import preview_html, preview_pdf
-from docforge.diagrams.validate import check_diagram
+from diagramforge.model import parse_diagram
+from diagramforge.preview import preview_html, preview_pdf
+from diagramforge.validate import check_diagram
 
 FIXTURES = Path(__file__).parent / "fixtures" / "diagrams"
 PHASE13 = FIXTURES / "phase13"

@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 from urllib.parse import unquote, urlparse
 
-from docforge.diagrams.icons.catalog import (
+from diagramforge.icons.catalog import (
     IndexEntry,
     ResolvedIcon,
     available_packs,

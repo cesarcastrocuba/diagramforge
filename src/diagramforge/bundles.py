@@ -23,7 +23,7 @@ OPPOSITE = {"down": "up", "up": "down", "left": "right", "right": "left"}
 def _extent(box, cloud: bool) -> Tuple[float, float, float, float]:
     """(left, top, right, bottom) a line must clear: the icon and label in cloud style."""
     if cloud:
-        from docforge.diagrams.cloud import cloud_element_obstacles
+        from diagramforge.cloud import cloud_element_obstacles
 
         rects = cloud_element_obstacles(box)
         return (
@@ -38,7 +38,7 @@ def _extent(box, cloud: bool) -> Tuple[float, float, float, float]:
 def _entry(box, cloud: bool) -> Tuple[float, float, float, float]:
     """(left, top, right, bottom) a line attaches to: the icon in cloud style."""
     if cloud:
-        from docforge.diagrams.cloud import cloud_element_obstacles
+        from diagramforge.cloud import cloud_element_obstacles
 
         x, y, w, h = cloud_element_obstacles(box)[0]
         return (x, y, x + w, y + h)
@@ -80,7 +80,7 @@ def bundle_lines(scene, diagram):
     }
     boxes = {box.id: box for box in scene.boxes}
     extents = {box_id: _extent(box, cloud) for box_id, box in boxes.items()}
-    from docforge.diagrams.layout import frame_label_rect
+    from diagramforge.layout import frame_label_rect
 
     # A trunk or branch may not run through a frame's header text either.
     headers = []
@@ -203,7 +203,7 @@ def bundle_lines(scene, diagram):
 
     if not junctions:
         return scene
-    from docforge.diagrams.layout import SceneCircle
+    from diagramforge.layout import SceneCircle
 
     scene.lines = lines
     scene.bundles = bundled
@@ -276,7 +276,7 @@ def shared_pill_diagram(scene, diagram):
     bundled = getattr(scene, "bundles", None)
     if not bundled or not hasattr(diagram, "relations"):
         return diagram
-    from docforge.diagrams.layout import relation_pill_text
+    from diagramforge.layout import relation_pill_text
 
     silenced = set()
     for pairs, keeper in bundled:

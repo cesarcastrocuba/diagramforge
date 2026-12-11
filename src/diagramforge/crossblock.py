@@ -27,7 +27,7 @@ def _data(source: str) -> Optional[dict]:
 
 def _drawn(source: str):
     """Labels by id and directed relation pairs of one block, or None."""
-    from docforge.diagrams.model import parse_diagram
+    from diagramforge.model import parse_diagram
 
     try:
         diagram = parse_diagram(source)
@@ -78,7 +78,7 @@ def _disagreements(first, second) -> List[str]:
 
 def document_problems(sources: Sequence[str]):
     """Problems that need every block of a document, as (block index, problem)."""
-    from docforge.diagrams.validate import DiagramProblem
+    from diagramforge.validate import DiagramProblem
 
     problems: List[Tuple[int, DiagramProblem]] = []
     datas = [_data(source) for source in sources]
@@ -99,7 +99,7 @@ def document_problems(sources: Sequence[str]):
             drawn[index] = _drawn(sources[index])
         return drawn[index]
 
-    from docforge.diagrams.infra import load_model, shown_ids
+    from diagramforge.infra import load_model, shown_ids
 
     for reference, indexes in views.items():
         try:

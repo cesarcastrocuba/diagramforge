@@ -13,7 +13,7 @@ embedded source and gives a **draft for review**:
   pills that interrupt them, each end extended to the tip of its arrowhead.
 
 The result goes through the same reading as an approximate SVG import
-(:func:`docforge.diagrams.svg_import.diagram_from_drawing`): texts to their
+(:func:`diagramforge.svg_import.diagram_from_drawing`): texts to their
 shapes, frames, relations, ``at`` cells and ``layout: grid``. Icons are not
 identified: an icon becomes ``icon: none`` with an ``import_icon_unknown``
 info. Same image and same tool versions give the same YAML.
@@ -33,7 +33,7 @@ from pathlib import Path
 from statistics import median
 from typing import Dict, List, Optional, Tuple
 
-from docforge.diagrams.importers import DiagramImportError, ImportedDiagram
+from diagramforge.importers import DiagramImportError, ImportedDiagram
 
 INK = 210  # grey levels darker than this are drawing, lighter are paper
 MIN_WIDTH = 1400
@@ -169,7 +169,7 @@ def recognise(path: Path, diagram_type: Optional[str] = None) -> ImportedDiagram
     import cv2
     import numpy as np
 
-    from docforge.diagrams.svg_import import Drawing, Line, Shape, Text, diagram_from_drawing
+    from diagramforge.svg_import import Drawing, Line, Shape, Text, diagram_from_drawing
 
     cv2.setNumThreads(1)
     image = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
@@ -587,7 +587,7 @@ def recognise(path: Path, diagram_type: Optional[str] = None) -> ImportedDiagram
 
     # A label written on a line hides most of it: drawing on both sides of the
     # label, along its middle, is the line itself.
-    from docforge.diagrams.svg_import import distance_to_line
+    from diagramforge.svg_import import distance_to_line
 
     bare = ink.copy()
     for x0, y0, x1, y1, _, _ in lines:

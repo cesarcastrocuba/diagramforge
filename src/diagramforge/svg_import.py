@@ -1,6 +1,6 @@
 """Approximate import of a box-and-arrow SVG or vector PDF (platform N R13).
 
-Used when the image carries no source (see :mod:`docforge.diagrams.embed`).
+Used when the image carries no source (see :mod:`diagramforge.embed`).
 What it reads:
 
 - rectangles, rounded rectangles, ellipses, circles and closed paths with text
@@ -34,7 +34,7 @@ from xml.etree import ElementTree
 
 from pydantic import ValidationError
 
-from docforge.diagrams.importers import DiagramImportError, ImportedDiagram
+from diagramforge.importers import DiagramImportError, ImportedDiagram
 
 SVG = "{http://www.w3.org/2000/svg}"
 UNMAPPED = "import_unmapped"
@@ -318,7 +318,7 @@ def distance_to_line(point: Tuple[float, float], line: Line) -> float:
 
 
 def _icon_for_title(title: str) -> Optional[str]:
-    from docforge.diagrams.icons.catalog import normalise, available_packs, load_index
+    from diagramforge.icons.catalog import normalise, available_packs, load_index
 
     wanted = normalise(title)
     if not wanted:
@@ -354,9 +354,9 @@ def drawing_from_svg(svg: str) -> Drawing:
 
 
 def diagram_from_drawing(drawing: Drawing, diagram_type: Optional[str] = None) -> ImportedDiagram:
-    from docforge.diagrams.deployment import DeploymentDiagram
-    from docforge.diagrams.drawio_import import snap
-    from docforge.diagrams.model import Diagram
+    from diagramforge.deployment import DeploymentDiagram
+    from diagramforge.drawio_import import snap
+    from diagramforge.model import Diagram
 
     notes = list(drawing.unmapped)
     slack, unit = drawing.slack, drawing.unit
@@ -520,7 +520,7 @@ def diagram_from_drawing(drawing: Drawing, diagram_type: Optional[str] = None) -
         if rest and drawing.raster and ("[" in rest[0] or "]" in rest[0]):
             rest[0] = "[" + rest[0].strip("[](){}|' ") + "]"  # OCR misreads brackets
         if rest and rest[0].startswith("[") and rest[0].endswith("]"):
-            from docforge.diagrams.drawio_import import C4_KINDS
+            from diagramforge.drawio_import import C4_KINDS
 
             name, _, tech = rest[0][1:-1].partition(":")
             if name.strip().lower() in C4_KINDS:

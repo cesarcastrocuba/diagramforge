@@ -12,15 +12,15 @@ from pathlib import Path
 
 import pytest
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     build_scene,
     frame_label_lines,
     frame_label_rect,
     line_points,
     scene_slide_font_size,
 )
-from docforge.diagrams.model import parse_diagram
-from docforge.diagrams.layout import has_diagonal_segment
+from diagramforge.model import parse_diagram
+from diagramforge.layout import has_diagonal_segment
 
 FIXTURES = Path(__file__).parent / "fixtures" / "diagrams"
 PHASE13 = FIXTURES / "phase13"
@@ -127,7 +127,7 @@ def _attachment_rects(box, cloud):
     rects = [_scene_rect(box)]
     if not cloud:
         return rects
-    from docforge.diagrams.cloud import _label_rect, _padded_icon_frame
+    from diagramforge.cloud import _label_rect, _padded_icon_frame
 
     rects.append(_as_xyxy(_padded_icon_frame(box)))
     label = _label_rect(box)

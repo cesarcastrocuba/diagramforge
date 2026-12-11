@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
-from docforge.diagrams.model import DiagramError
+from diagramforge.model import DiagramError
 
 FORMATS = ("svg", "png", "pdf", "drawio", "mermaid")
 SUFFIXES = {
@@ -40,7 +40,7 @@ FIXED_DATE = datetime(2000, 1, 1, tzinfo=timezone.utc)
 
 def _clean_pdf(path: Path, diagram, date: Optional[datetime]) -> None:
     """No tool name and a fixed date, as for the document PDFs."""
-    from docforge.diagrams.host import finalize_pdf
+    from diagramforge.host import finalize_pdf
 
     finalize_pdf(path, title=getattr(diagram, "title", None) or "", author="", date=date or FIXED_DATE)
 
@@ -64,20 +64,20 @@ def write_export(
     scene, diagram, path: Path, target: str, width: int = DEFAULT_WIDTH, date: Optional[datetime] = None
 ) -> None:
     """Write one diagram to ``path`` in ``target`` format."""
-    from docforge.diagrams.preview import preview_pdf, preview_tools
-    from docforge.diagrams.svg import scene_to_svg
+    from diagramforge.preview import preview_pdf, preview_tools
+    from diagramforge.svg import scene_to_svg
 
     path.parent.mkdir(parents=True, exist_ok=True)
     if target == "svg":
         path.write_text(scene_to_svg(scene), encoding="utf-8")
         return
     if target == "drawio":
-        from docforge.diagrams.drawio import scene_to_drawio
+        from diagramforge.drawio import scene_to_drawio
 
         path.write_text(scene_to_drawio(scene, diagram), encoding="utf-8")
         return
     if target == "mermaid":
-        from docforge.diagrams.mermaid_export import diagram_to_mermaid
+        from diagramforge.mermaid_export import diagram_to_mermaid
 
         path.write_text(diagram_to_mermaid(diagram), encoding="utf-8")
         return

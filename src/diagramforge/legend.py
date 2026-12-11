@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Dict, List, Optional, Tuple
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     CAPTION_HEIGHT,
     KEY_ENTRY_GAP,
     KEY_SIZE,
@@ -46,7 +46,7 @@ from docforge.diagrams.layout import (
     uses_new_layout,
     wrap_text,
 )
-from docforge.diagrams.model import ELEMENT_SHAPE_NAMES, ELEMENT_TYPE_NAMES
+from diagramforge.model import ELEMENT_SHAPE_NAMES, ELEMENT_TYPE_NAMES
 
 # Which types show the key unless the diagram says otherwise.
 DEFAULT_LEGEND: Dict[str, str] = {
@@ -114,7 +114,7 @@ def _text(label: str) -> Tuple[SceneText, ...]:
 def _retired_ids(diagram) -> set:
     """Elements a transition view draws retired: dashed like an external one,
     but named for what they are, so the key does not call them external."""
-    from docforge.diagrams.infra import RETIRED_PREFIX
+    from diagramforge.infra import RETIRED_PREFIX
 
     return {
         element.id
@@ -227,7 +227,7 @@ def _line_kind_items(diagram, scene: Scene) -> List[SceneLegendItem]:
     kinds = getattr(diagram, "lines", None) or {}
     if not kinds:
         return []
-    from docforge.diagrams.theme import line_tone_stroke
+    from diagramforge.theme import line_tone_stroke
 
     seen: List[str] = []
     items: List[SceneLegendItem] = []
@@ -492,7 +492,7 @@ def with_legend(scene: Scene, diagram) -> Scene:
     the figure uses a named line kind: that colour needs its key, so the line
     kinds alone are still drawn.
     """
-    from docforge.diagrams.economy import key_notes
+    from diagramforge.economy import key_notes
 
     scene = with_line_key(scene, notes=key_notes(diagram))
     only_line_kinds = legend_mode(diagram) != "auto"

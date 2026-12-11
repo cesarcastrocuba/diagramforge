@@ -20,7 +20,7 @@ import zipfile
 from pathlib import Path
 from typing import Optional, Tuple
 
-from docforge.diagrams.icons.catalog import (
+from diagramforge.icons.catalog import (
     PackInfo,
     SyncResult,
     icon_size_from_svg,
@@ -170,7 +170,7 @@ def sync_pack(
     """Extract the indexed icons of ``pack`` into the cache. Idempotent."""
     info = load_pack(pack, packs_dir)
     if info is None:
-        from docforge.diagrams.icons.catalog import available_packs
+        from diagramforge.icons.catalog import available_packs
 
         names = ", ".join(available_packs(packs_dir)) or "(none)"
         raise IconPackError(f"unknown icon pack '{pack}'; known icon packs: {names}")

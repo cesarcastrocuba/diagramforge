@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from docforge.diagrams import build_scene, check_diagram, parse_diagram
-from docforge.diagrams.layout import PARALLEL_SAME_LINE, line_points
+from diagramforge import build_scene, check_diagram, parse_diagram
+from diagramforge.layout import PARALLEL_SAME_LINE, line_points
 
 PHASE13 = Path(__file__).resolve().parent / "fixtures" / "diagrams" / "phase13"
 REPRO = PHASE13 / "hug-repro.yaml"

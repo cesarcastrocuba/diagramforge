@@ -26,7 +26,7 @@ from typing import Dict, List, Literal, Optional, Sequence, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     CAPTION_HEIGHT,
     LANE_HEADER_W,
     LEGEND_ENTRY_GAP,
@@ -48,7 +48,7 @@ from docforge.diagrams.layout import (
     text_width,
     wrap_text,
 )
-from docforge.diagrams.model import (
+from diagramforge.model import (
     ELEMENT_ID_PATTERN,
     DiagramError,
     describe_validation_errors,
@@ -355,7 +355,7 @@ def _relation_line(
 
 
 def _with_relation_legend(scene: Scene, diagram: LayeredDiagram) -> Scene:
-    from docforge.diagrams.legend import legend_mode
+    from diagramforge.legend import legend_mode
 
     kinds = [kind for kind in RELATIONSHIPS if any(relation.kind == kind for relation in diagram.relations)]
     if legend_mode(diagram) != "auto" or not kinds:
@@ -458,7 +458,7 @@ def layered_visible_text(diagram: LayeredDiagram) -> List[str]:
 
 
 def layered_to_yaml(diagram: LayeredDiagram) -> str:
-    from docforge.diagrams.extended5 import dump_extended
+    from diagramforge.extended5 import dump_extended
 
     data: Dict[str, object] = {"type": "layered-view"}
     if diagram.title:
@@ -486,6 +486,6 @@ def layered_to_yaml(diagram: LayeredDiagram) -> str:
 
 
 def _problem(rule: str, message: str, severity: str = "error"):
-    from docforge.diagrams.validate import DiagramProblem
+    from diagramforge.validate import DiagramProblem
 
     return DiagramProblem(rule, message, severity=severity)

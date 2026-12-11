@@ -13,16 +13,16 @@ from pathlib import Path
 
 import pytest
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     SIBLING_FRAME_GAP,
     Scene,
     SceneFrame,
     SceneLine,
     build_scene,
 )
-from docforge.diagrams.model import parse_diagram
-from docforge.diagrams.routing import CLEARANCE, narrow_frame_corridors
-from docforge.diagrams.validate import (
+from diagramforge.model import parse_diagram
+from diagramforge.routing import CLEARANCE, narrow_frame_corridors
+from diagramforge.validate import (
     check_diagram_source,
     frame_overlap_problems,
     scene_line_frame_gap_problems,

@@ -19,7 +19,7 @@ from __future__ import annotations
 import re
 from typing import List, Optional, Tuple
 
-from docforge.diagrams.importers import (
+from diagramforge.importers import (
     C4_BIDIRECTIONAL,
     C4_BOUNDARIES,
     C4_ELEMENTS,

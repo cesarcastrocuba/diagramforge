@@ -1,1 +1,69 @@
-# diagramforge
+# DiagramForge
+
+Architecture diagrams written as YAML, laid out once and drawn the same way everywhere: SVG for
+HTML and PDF, PNG, draw.io, Mermaid and PlantUML, and native shapes with glued connectors in
+PowerPoint and Word. DocForge, the Handbook library and MediaForge use it (`DG-DEC-001`).
+
+## Diagram types
+
+C4 context, container and component views, deployment, sequence, dataflow (with trust
+boundaries), swimlane, capability map, context map, layered view, value stream, class, entity
+relationship, state machine, module dependencies, units and more. See
+[`docs/diagrams/types.md`](docs/diagrams/types.md).
+
+## Using it
+
+```python
+from pathlib import Path
+
+from diagramforge.exports import write_export
+from diagramforge.layout import build_scene
+from diagramforge.model import parse_diagram
+
+diagram = parse_diagram(Path("payments.yaml").read_text(encoding="utf-8"))
+scene = build_scene(diagram)
+write_export(scene, diagram, Path("payments.svg"), "svg")   # or pdf, png, drawio, mermaid
+```
+
+Install it from Git at a released commit, with the extras you need:
+
+```text
+diagramforge[docx,pptx,pdf] @ git+https://github.com/cesarcastrocuba/diagramforge@<40-hex commit> # vX.Y.Z
+```
+
+| Extra | Adds |
+| --- | --- |
+| (none) | YAML model, validation, layout, routing, SVG, draw.io, Mermaid and PlantUML |
+| `docx`, `pptx` | Native Word and PowerPoint shapes |
+| `pdf` | PDF and PNG exports and previews (WeasyPrint, pypdf; needs Pango and Cairo) |
+| `vision` | Redrawing a diagram from a picture (OpenCV) |
+
+## The host
+
+DiagramForge imports no forge. The look (colours, fonts, per-type styles) and the PDF properties
+come from its caller through `diagramforge.host`:
+
+```python
+from diagramforge import host
+
+host.set_host(host.Host(current_tokens=..., load_tokens=..., builtin_data=...,
+                        platform_data=..., finalize_pdf=...))
+```
+
+Without a host it uses its packaged tokens, the look DocForge documents had when the package moved
+here. `with host.use_host(...)` scopes a host to one block, such as one document's brand.
+
+## Documentation
+
+[`docs/diagrams/`](docs/diagrams/index.md): the YAML language, the types, icons, embedding and
+layout. The commands in those pages are DocForge's (`docforge diagram`, `docforge icons`), which
+remain the command line for now.
+
+## Working here
+
+Read [`AGENTS.md`](AGENTS.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md). Status lives in
+[`STATUS.md`](STATUS.md) and decisions in [`docs/decisions.md`](docs/decisions.md).
+
+## License
+
+MIT. Vendor icon packs are not committed; see [`NOTICE.md`](NOTICE.md).

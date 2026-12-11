@@ -10,13 +10,13 @@ from lxml import etree
 from pptx import Presentation
 from pptx.util import Emu
 
-from docforge.diagrams.docx import add_scene_paragraph
-from docforge.diagrams.economy import common_technology, port_of, protocol_of
-from docforge.diagrams.layout import build_scene, scene_slide_font_size
-from docforge.diagrams.model import parse_diagram
-from docforge.diagrams.pptx import draw_scene_on_slide
-from docforge.diagrams.svg import scene_to_svg
-from docforge.diagrams.validate import check_diagram_source
+from diagramforge.docx import add_scene_paragraph
+from diagramforge.economy import common_technology, port_of, protocol_of
+from diagramforge.layout import build_scene, scene_slide_font_size
+from diagramforge.model import parse_diagram
+from diagramforge.pptx import draw_scene_on_slide
+from diagramforge.svg import scene_to_svg
+from diagramforge.validate import check_diagram_source
 
 PHASE15 = Path(__file__).parent / "fixtures" / "diagrams" / "phase15"
 PHASE16 = Path(__file__).parent / "fixtures" / "diagrams" / "phase16"
@@ -220,7 +220,7 @@ def test_min_text_without_a_region_changes_nothing():
 
 
 def test_the_new_fields_round_trip_through_yaml():
-    from docforge.diagrams.model import diagram_to_yaml
+    from diagramforge.model import diagram_to_yaml
 
     diagram = parse_diagram(_source("r5-port-key.yaml").replace("port_key: true", "port_key: true\nmin_text: 6.5\nkey: auto"))
     text = diagram_to_yaml(diagram)

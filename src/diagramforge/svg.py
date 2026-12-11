@@ -7,7 +7,7 @@ from typing import Tuple
 from xml.etree import ElementTree
 from xml.sax.saxutils import escape
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     can_radius,
     DIAGRAM_STYLES,
     ICON_TILE_RADIUS,
@@ -42,7 +42,7 @@ from docforge.diagrams.layout import (
     line_stroke,
 )
 
-from docforge.diagrams.host import builtin_data
+from diagramforge.host import builtin_data
 
 FONT_FAMILY = builtin_data()["type"]["text_family"] + ", Arial, Helvetica, sans-serif"
 ARROW_LENGTH = 8.0

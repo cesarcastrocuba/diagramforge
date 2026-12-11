@@ -44,7 +44,7 @@ def _words(text: str) -> str:
 
 def _names(icon_id: str) -> List[str]:
     """The names that identify an icon's product: title, aliases, id name."""
-    from docforge.diagrams.icons.catalog import index_entry
+    from diagramforge.icons.catalog import index_entry
 
     entry = index_entry(icon_id)
     names = [icon_id.split("/", 1)[1].replace("-", " ")]
@@ -61,7 +61,7 @@ def _vendor(icon_id: Optional[str]) -> bool:
 
 
 def guidance_problems(diagram) -> list:
-    from docforge.diagrams.validate import DiagramProblem
+    from diagramforge.validate import DiagramProblem
 
     problems = []
     context = getattr(diagram, "type", "") == "c4-context"
@@ -170,7 +170,7 @@ def _texts(diagram):
 
 
 def public_address_problems(diagram) -> list:
-    from docforge.diagrams.validate import DiagramProblem
+    from diagramforge.validate import DiagramProblem
 
     problems = []
     for owner, text in _texts(diagram):
@@ -194,8 +194,8 @@ def public_address_problems(diagram) -> list:
 
 def small_text_problems(diagram, region) -> list:
     """Info when the smallest text prints under 9 pt on its slide region."""
-    from docforge.diagrams.layout import build_scene, scene_slide_font_size
-    from docforge.diagrams.validate import DiagramProblem
+    from diagramforge.layout import build_scene, scene_slide_font_size
+    from diagramforge.validate import DiagramProblem
 
     if getattr(diagram, "min_text", None) or getattr(diagram, "type", "") == "infra-model":
         return []  # min_text has its own warning; a model draws nothing

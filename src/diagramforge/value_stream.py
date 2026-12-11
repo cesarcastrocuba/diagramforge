@@ -19,7 +19,7 @@ from typing import Dict, List, Literal, Optional, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     CAPTION_HEIGHT,
     MARGIN,
     Scene,
@@ -29,7 +29,7 @@ from docforge.diagrams.layout import (
     TEXT_PAD,
     wrap_text,
 )
-from docforge.diagrams.model import (
+from diagramforge.model import (
     ELEMENT_ID_PATTERN,
     DiagramError,
     describe_validation_errors,
@@ -308,7 +308,7 @@ def value_stream_visible_text(diagram: ValueStreamDiagram) -> List[str]:
 
 
 def value_stream_to_yaml(diagram: ValueStreamDiagram) -> str:
-    from docforge.diagrams.extended5 import dump_extended
+    from diagramforge.extended5 import dump_extended
 
     data: Dict[str, object] = {"type": "value-stream"}
     if diagram.title:
@@ -338,6 +338,6 @@ def value_stream_to_yaml(diagram: ValueStreamDiagram) -> str:
 
 
 def _problem(rule: str, message: str, severity: str = "error"):
-    from docforge.diagrams.validate import DiagramProblem
+    from diagramforge.validate import DiagramProblem
 
     return DiagramProblem(rule, message, severity=severity)

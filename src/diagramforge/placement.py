@@ -17,7 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
-from docforge.diagrams.model import DiagramError, element_span
+from diagramforge.model import DiagramError, element_span
 
 ROLES = ("input", "main", "support", "external")
 MAX_SWEEPS = 8
@@ -864,7 +864,7 @@ def suggested_source(source: str) -> Tuple[str, List[str]]:
     """
     import yaml
 
-    from docforge.diagrams.model import parse_diagram
+    from diagramforge.model import parse_diagram
 
     diagram = parse_diagram(source)
     root = yaml.compose(source)

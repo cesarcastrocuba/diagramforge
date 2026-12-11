@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from docforge.diagrams.contrast import ratio, with_contrast
-from docforge.diagrams.layout import box_text_color, build_scene, frame_label_color
-from docforge.diagrams.model import DiagramError, diagram_caption, parse_diagram
-from docforge.diagrams.validate import check_diagram_source
+from diagramforge.contrast import ratio, with_contrast
+from diagramforge.layout import box_text_color, build_scene, frame_label_color
+from diagramforge.model import DiagramError, diagram_caption, parse_diagram
+from diagramforge.validate import check_diagram_source
 
 FIXTURES = Path(__file__).parent / "fixtures" / "diagrams"
 
@@ -227,7 +227,7 @@ def test_a_public_address_is_flagged(technology, flagged):
 
 
 def test_small_text_on_a_slide_is_noted_and_min_text_silences_it():
-    from docforge.diagrams.validate import check_diagram_source as check
+    from diagramforge.validate import check_diagram_source as check
 
     source = (FIXTURES / "phase16" / "r3-min-text.yaml").read_text(encoding="utf-8")
     tight = (300.0, 140.0)
@@ -239,7 +239,7 @@ def test_small_text_on_a_slide_is_noted_and_min_text_silences_it():
 
 
 def test_alt_replaces_the_generated_description():
-    from docforge.diagrams.svg import scene_description, scene_to_svg
+    from diagramforge.svg import scene_description, scene_to_svg
 
     alt = "The order API stores orders and settles payments with the bank."
     with_alt = build_scene(parse_diagram(CONTAINER.replace("title: Orders", f"alt: {alt}\ntitle: Orders")))

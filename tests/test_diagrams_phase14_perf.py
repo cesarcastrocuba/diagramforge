@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from docforge.diagrams.layout import build_scene, scene_min_font_size
-from docforge.diagrams.model import parse_diagram
+from diagramforge.layout import build_scene, scene_min_font_size
+from diagramforge.model import parse_diagram
 
 FIXTURES = Path(__file__).parent / "fixtures" / "diagrams" / "phase14"
 REGION = (864.0, 356.4)
@@ -45,7 +45,7 @@ def test_r7_min_font_is_readable_on_the_content_slide():
 
 
 def test_r7_svg_caption_is_not_clipped():
-    from docforge.diagrams.layout import MARGIN, text_width
+    from diagramforge.layout import MARGIN, text_width
 
     diagram = parse_diagram(
         (FIXTURES / "r1-straight-into-header.yaml").read_text(encoding="utf-8")

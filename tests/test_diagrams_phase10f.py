@@ -13,19 +13,19 @@ from pathlib import Path
 
 import pytest
 
-from docforge.diagrams.cloud import (
+from diagramforge.cloud import (
     CLOUD_ICON_GAP,
     _icon_frame,
     _label_rect,
     cloud_line_crossing_problems,
 )
-from docforge.diagrams.deployment import (
+from diagramforge.deployment import (
     DEPLOYMENT_ROW_WIDTH,
     _available_columns,
     deployment_available_width,
     place_deployment,
 )
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     Scene,
     SceneBox,
     SceneFrame,
@@ -34,10 +34,10 @@ from docforge.diagrams.layout import (
     frame_label_lines,
     segment_crosses_rect,
 )
-from docforge.diagrams.model import find_diagram_blocks, parse_diagram
-from docforge.diagrams.page import DEFAULT_GEOMETRY
-from docforge.diagrams.routing import line_defects
-from docforge.diagrams.validate import (
+from diagramforge.model import find_diagram_blocks, parse_diagram
+from diagramforge.page import DEFAULT_GEOMETRY
+from diagramforge.routing import line_defects
+from diagramforge.validate import (
     check_diagram,
     frame_overlap_problems,
     scene_line_crossing_problems,

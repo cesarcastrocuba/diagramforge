@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from docforge.diagrams import build_scene, check_diagram_source, parse_diagram
-from docforge.diagrams.layout import (
+from diagramforge import build_scene, check_diagram_source, parse_diagram
+from diagramforge.layout import (
     SceneBox,
     SceneLine,
     line_hugs_box_border,
     line_points,
 )
-from docforge.diagrams.validate import scene_line_border_problems
+from diagramforge.validate import scene_line_border_problems
 
 
 def _hugging_lines(scene):

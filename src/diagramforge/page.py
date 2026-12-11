@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Optional, Tuple
 
-from docforge.diagrams.layout import Scene, diagram_page_orientation, printed_scale, scene_min_font_size
+from diagramforge.layout import Scene, diagram_page_orientation, printed_scale, scene_min_font_size
 
 POINTS_PER_INCH = 72.0
 MM_PER_INCH = 25.4

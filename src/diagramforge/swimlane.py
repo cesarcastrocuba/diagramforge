@@ -12,7 +12,7 @@ from typing import Dict, List, Literal, Optional, Set, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     CAPTION_HEIGHT,
     FRAME_LABEL_SIZE,
     LABEL_BELOW_WIDTH,
@@ -28,7 +28,7 @@ from docforge.diagrams.layout import (
     outline_point,
     wrap_text,
 )
-from docforge.diagrams.model import (
+from diagramforge.model import (
     ELEMENT_ID_PATTERN,
     DiagramError,
     describe_validation_errors,
@@ -63,11 +63,11 @@ MAX_TASK_LINES = 3
 MAX_DECISION_LINES = 2
 MAX_EVENT_LINES = 2
 
-from docforge.diagrams.host import current_tokens, load_tokens  # noqa: E402
+from diagramforge.host import current_tokens, load_tokens  # noqa: E402
 
 LANE_FILLS = tuple(load_tokens().diagram["swimlane"][k]["fill"] for k in ("lane_even", "lane_odd"))
 
-from docforge.diagrams.host import load_tokens  # noqa: E402
+from diagramforge.host import load_tokens  # noqa: E402
 
 SWIMLANE_STYLES = {k: {**v, "width": {"start": 1.0, "end": 2.0, "task": 1.0, "decision": 1.5, "event": 1.0}.get(k, 1.0)} for k,v in load_tokens().diagram["swimlane"].items()}
 
@@ -703,7 +703,7 @@ def build_swimlane_scene(diagram: SwimlaneDiagram, caption: bool = True) -> Scen
         boxes=boxes,
         caption=caption_text,
     )
-    from docforge.diagrams.legend import with_legend
+    from diagramforge.legend import with_legend
 
     return with_legend(scene, diagram)
 
@@ -763,7 +763,7 @@ def _segment_intersects_rect(
 
 
 def _problem(rule: str, message: str):
-    from docforge.diagrams.validate import DiagramProblem
+    from diagramforge.validate import DiagramProblem
 
     return DiagramProblem(rule, message)
 
@@ -771,7 +771,7 @@ def _problem(rule: str, message: str):
 def check_swimlane(diagram: SwimlaneDiagram):
     """Every rule a swimlane must satisfy. All of them are errors."""
     problems = []
-    from docforge.diagrams.validate import frame_label_box_problems
+    from diagramforge.validate import frame_label_box_problems
 
     problems.extend(
         _problem(problem.rule, problem.message)
@@ -919,7 +919,7 @@ def _overflow_problems(diagram: SwimlaneDiagram):
 
 
 def _crossing_problems(diagram: SwimlaneDiagram):
-    from docforge.diagrams.layout import line_points
+    from diagramforge.layout import line_points
 
     problems = []
     boxes = step_boxes(diagram)

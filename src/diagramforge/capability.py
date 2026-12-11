@@ -18,7 +18,7 @@ from typing import Dict, List, Literal, Optional, Sequence, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     CAPTION_HEIGHT,
     FRAME_LABEL_SIZE,
     LEGEND_ENTRY_GAP,
@@ -38,13 +38,13 @@ from docforge.diagrams.layout import (
     text_width,
     wrap_text,
 )
-from docforge.diagrams.model import (
+from diagramforge.model import (
     ELEMENT_ID_PATTERN,
     DiagramError,
     describe_validation_errors,
     diagram_caption,
 )
-from docforge.diagrams.host import current_tokens
+from diagramforge.host import current_tokens
 
 CAPABILITY_HEAT_SCALES = ("maturity", "importance", "investment")
 
@@ -347,7 +347,7 @@ def build_capability_scene(diagram: CapabilityDiagram, caption: bool = True) -> 
 
 def _with_heat_legend(scene: Scene, diagram: CapabilityDiagram) -> Scene:
     """Draw the five heat swatches under the map, above the caption."""
-    from docforge.diagrams.legend import legend_mode
+    from diagramforge.legend import legend_mode
 
     if legend_mode(diagram) != "auto":
         return scene
@@ -401,7 +401,7 @@ def place_capability_map(diagram: CapabilityDiagram) -> CapabilityDiagram:
 
 
 def _problem(rule: str, message: str):
-    from docforge.diagrams.validate import DiagramProblem
+    from diagramforge.validate import DiagramProblem
 
     return DiagramProblem(rule, message)
 

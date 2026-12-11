@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     ARROW_LENGTH,
     MIN_FRAME_CLEARANCE,
     MIN_VISIBLE_STROKE,
@@ -18,10 +18,10 @@ from docforge.diagrams.layout import (
     track_gaps,
     uses_phase_geometry,
 )
-from docforge.diagrams.model import DiagramError, parse_diagram
-from docforge.diagrams.layout import SceneFrame, SceneIcon
-from docforge.diagrams.routing import header_line_rects, line_defects
-from docforge.diagrams.svg import ARROW_LENGTH as SVG_ARROW_LENGTH
+from diagramforge.model import DiagramError, parse_diagram
+from diagramforge.layout import SceneFrame, SceneIcon
+from diagramforge.routing import header_line_rects, line_defects
+from diagramforge.svg import ARROW_LENGTH as SVG_ARROW_LENGTH
 
 FIXTURES = Path(__file__).parent / "fixtures" / "diagrams" / "phase15"
 REGION = (864.0, 356.4)
@@ -135,7 +135,7 @@ relations:
 
 
 def test_r4_spacing_wide_multiplies_the_gaps_and_the_frame_pad():
-    from docforge.diagrams.layout import base_gaps, boundary_pad
+    from diagramforge.layout import base_gaps, boundary_pad
 
     diagram = _fixture("r4-region-fit.yaml")
     normal = build_scene(diagram.model_copy(update={"spacing": "normal"}), caption=False)
@@ -188,7 +188,7 @@ def test_r5_row_and_column_gaps_add_the_room_they_name():
 
 
 def test_r5_a_gap_field_round_trips_through_yaml():
-    from docforge.diagrams.model import diagram_to_yaml
+    from diagramforge.model import diagram_to_yaml
 
     diagram = _fixture("r5-track-gaps.yaml")
     again = parse_diagram(diagram_to_yaml(diagram))
@@ -262,7 +262,7 @@ boundaries:
 
 
 def test_r6_a_frame_declares_its_tracks_in_yaml():
-    from docforge.diagrams.deployment import deployment_to_yaml
+    from diagramforge.deployment import deployment_to_yaml
 
     diagram = _fixture("r6-aligned-frames.yaml")
     again = parse_diagram(deployment_to_yaml(diagram))
@@ -420,9 +420,9 @@ def test_review_no_phase15_line_is_only_an_arrowhead(name: str):
 
 def test_a_wide_diagram_keeps_the_full_pad_above_a_nested_compact_frame():
     """A compact header does not grow with spacing: wide, so the pad must."""
-    from docforge.diagrams.deployment import build_deployment_scene, check_deployment
-    from docforge.diagrams.layout import boundary_pad
-    from docforge.diagrams.model import parse_diagram
+    from diagramforge.deployment import build_deployment_scene, check_deployment
+    from diagramforge.layout import boundary_pad
+    from diagramforge.model import parse_diagram
 
     diagram = parse_diagram(
         "type: deployment\n"

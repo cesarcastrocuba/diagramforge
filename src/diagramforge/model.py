@@ -23,7 +23,7 @@ from pydantic import (
     model_validator,
 )
 
-from docforge.diagrams.icon_ids import ICON_FIELD_PATTERN
+from diagramforge.icon_ids import ICON_FIELD_PATTERN
 
 DIAGRAM_TYPES = ("c4-context", "c4-container", "c4-component", "deployment", "sequence")
 ALLOWED_KINDS = {
@@ -776,9 +776,9 @@ def diagram_to_yaml(diagram: Diagram, include_layout: bool = True) -> str:
     Pass ``include_layout=False`` to freeze an automatic layout: the ``layout``
     and ``direction`` fields are dropped and the filled-in ``at`` values remain.
     """
-    from docforge.diagrams.deployment import DeploymentDiagram, deployment_to_yaml
-    from docforge.diagrams.extended5 import EXTENDED_TYPES, extended_to_yaml
-    from docforge.diagrams.sequence import SequenceDiagram, sequence_to_yaml
+    from diagramforge.deployment import DeploymentDiagram, deployment_to_yaml
+    from diagramforge.extended5 import EXTENDED_TYPES, extended_to_yaml
+    from diagramforge.sequence import SequenceDiagram, sequence_to_yaml
 
     if isinstance(diagram, DeploymentDiagram):
         return deployment_to_yaml(diagram, include_layout)
@@ -953,11 +953,11 @@ def _model_for(
         if location[0] in _MODELS:
             return _MODELS[location[0]]
         if location[0] == "nodes":
-            from docforge.diagrams.deployment import DeploymentNode
+            from diagramforge.deployment import DeploymentNode
 
             return DeploymentNode
         if location[0] in ("participants", "messages", "fragments"):
-            from docforge.diagrams.sequence import Fragment, Message, Participant
+            from diagramforge.sequence import Fragment, Message, Participant
 
             return {
                 "participants": Participant,
@@ -1047,18 +1047,18 @@ def parse_diagram(source: str) -> Diagram:
     infra_view = None
     if data.get("type") == "infra-model":
         # Phase 17: a model draws nothing; it feeds the views.
-        from docforge.diagrams.infra import parse_model, register_model_source
+        from diagramforge.infra import parse_model, register_model_source
 
         model = parse_model(data)
         register_model_source(source)
         return model
     if data.get("type") == "deployment" and "model" in data:
-        from docforge.diagrams.infra import expand_view
+        from diagramforge.infra import expand_view
 
         infra_view = dict(data)
         data, infra_notes = expand_view(data)
 
-    from docforge.diagrams.extended5 import EXTENDED_TYPES, validate_extended
+    from diagramforge.extended5 import EXTENDED_TYPES, validate_extended
 
     if isinstance(data.get("type"), str) and data["type"] in EXTENDED_TYPES:
         diagram = validate_extended(data)
@@ -1066,8 +1066,8 @@ def parse_diagram(source: str) -> Diagram:
         return diagram
 
     try:
-        from docforge.diagrams.deployment import DeploymentDiagram
-        from docforge.diagrams.sequence import SequenceDiagram
+        from diagramforge.deployment import DeploymentDiagram
+        from diagramforge.sequence import SequenceDiagram
 
         model: type[BaseModel]
         if data.get("type") == "deployment":
@@ -1081,11 +1081,11 @@ def parse_diagram(source: str) -> Diagram:
         if infra_notes:
             diagram._infra_notes = tuple(infra_notes)
         if isinstance(diagram, (Diagram, DeploymentDiagram)):
-            from docforge.diagrams.placement import complete_grid
+            from diagramforge.placement import complete_grid
 
             diagram = complete_grid(diagram)
             if infra_view is not None:
-                from docforge.diagrams.infra import stable_view
+                from diagramforge.infra import stable_view
 
                 diagram = stable_view(diagram, infra_view)
         validate_line_kinds(diagram)
@@ -1189,7 +1189,7 @@ def find_diagram_blocks(markdown: str) -> List[DiagramBlock]:
         line_number = close + 1
 
     if any("infra-model" in block.source for block in blocks):
-        from docforge.diagrams.infra import register_model_source
+        from diagramforge.infra import register_model_source
 
         for block in blocks:
             if "infra-model" in block.source:
@@ -1252,9 +1252,9 @@ def diagram_visible_text(source: str) -> List[str]:
     except DiagramError:
         return []
 
-    from docforge.diagrams.deployment import DeploymentDiagram, deployment_visible_text
-    from docforge.diagrams.extended5 import EXTENDED_TYPES, extended_visible_text
-    from docforge.diagrams.sequence import SequenceDiagram, sequence_visible_text
+    from diagramforge.deployment import DeploymentDiagram, deployment_visible_text
+    from diagramforge.extended5 import EXTENDED_TYPES, extended_visible_text
+    from diagramforge.sequence import SequenceDiagram, sequence_visible_text
 
     if isinstance(diagram, DeploymentDiagram):
         return deployment_visible_text(diagram)

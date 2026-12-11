@@ -9,8 +9,8 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from xml.etree import ElementTree
 from xml.sax.saxutils import quoteattr
 
-from docforge.diagrams.icons import drawio_shape_for_icon, resolve_icon
-from docforge.diagrams.layout import (
+from diagramforge.icons import drawio_shape_for_icon, resolve_icon
+from diagramforge.layout import (
     DIAGRAM_STYLES,
     PILL_TEXT_COLOR,
     Scene,

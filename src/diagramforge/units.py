@@ -17,7 +17,7 @@ from typing import Dict, List, Literal, Optional, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     CAPTION_HEIGHT,
     LEGEND_SWATCH_GAP,
     LEGEND_SWATCH_H,
@@ -32,12 +32,12 @@ from docforge.diagrams.layout import (
     SceneText,
     wrap_text,
 )
-from docforge.diagrams.model import (
+from diagramforge.model import (
     DiagramError,
     describe_validation_errors,
     diagram_caption,
 )
-from docforge.diagrams.host import current_tokens
+from diagramforge.host import current_tokens
 
 # How many steps and series one chart may hold, and how many units one cell.
 MAX_UNITS_STEPS = 8
@@ -302,7 +302,7 @@ def _with_key(scene: Scene, diagram: UnitsDiagram) -> Scene:
     series colour would read as "this row", and the row labels already say which
     row is which.
     """
-    from docforge.diagrams.legend import legend_mode
+    from diagramforge.legend import legend_mode
 
     if legend_mode(diagram) != "auto":
         return scene
@@ -350,7 +350,7 @@ def place_units(diagram: UnitsDiagram) -> UnitsDiagram:
 
 
 def _problem(rule: str, message: str):
-    from docforge.diagrams.validate import DiagramProblem
+    from diagramforge.validate import DiagramProblem
 
     return DiagramProblem(rule, message)
 
@@ -444,7 +444,7 @@ def units_visible_text(diagram: UnitsDiagram) -> List[str]:
 
 def units_to_yaml(diagram: UnitsDiagram) -> str:
     """Serialise a unit chart in a stable key order."""
-    from docforge.diagrams.extended5 import dump_extended
+    from diagramforge.extended5 import dump_extended
 
     data: Dict[str, object] = {"type": "units"}
     if diagram.title:

@@ -27,7 +27,7 @@ from typing import Dict, List, Literal, Optional, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     CAPTION_HEIGHT,
     RELATION_SIZE,
     BoxOutline,
@@ -41,7 +41,7 @@ from docforge.diagrams.layout import (
     text_width,
     wrap_text,
 )
-from docforge.diagrams.model import (
+from diagramforge.model import (
     ELEMENT_ID_PATTERN,
     Diagram,
     DiagramError,
@@ -302,7 +302,7 @@ def build_state_machine_scene(
     region: Optional[Tuple[float, float]] = None,
 ) -> Scene:
     """Draw the reused C4 scene with UML state shapes and open arrows."""
-    from docforge.diagrams.layout import build_scene
+    from diagramforge.layout import build_scene
 
     mapped = to_c4_diagram(diagram)
     scene = build_scene(mapped, caption=False, region=region)
@@ -362,7 +362,7 @@ def place_state_machine(
     *,
     region: Optional[Tuple[float, float]] = None,
 ) -> StateMachineDiagram:
-    from docforge.diagrams.autolayout import place_diagram
+    from diagramforge.autolayout import place_diagram
 
     placed = place_diagram(to_c4_diagram(diagram), region=region)
     return from_c4_diagram(placed, diagram)
@@ -374,7 +374,7 @@ def check_state_machine(
     region: Optional[Tuple[float, float]] = None,
 ):
     """UML well-formedness: one initial, no way out of a final, guarded choices, reachability."""
-    from docforge.diagrams.validate import check_diagram
+    from diagramforge.validate import check_diagram
 
     rule = "diagram_state_machine_rule"
     problems = []
@@ -468,7 +468,7 @@ def state_machine_visible_text(diagram: StateMachineDiagram) -> List[str]:
 
 
 def state_machine_to_yaml(diagram: StateMachineDiagram, include_layout: bool = True) -> str:
-    from docforge.diagrams.extended5 import dump_extended
+    from diagramforge.extended5 import dump_extended
 
     data: Dict[str, object] = {"type": "state-machine"}
     if diagram.title:
@@ -506,6 +506,6 @@ def state_machine_to_yaml(diagram: StateMachineDiagram, include_layout: bool = T
 
 
 def _problem(rule: str, message: str, severity: str = "error"):
-    from docforge.diagrams.validate import DiagramProblem
+    from diagramforge.validate import DiagramProblem
 
     return DiagramProblem(rule, message, severity=severity)

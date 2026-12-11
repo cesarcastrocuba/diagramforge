@@ -17,7 +17,7 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
 from lxml import etree
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     DIAGRAM_STYLES,
     ICON_TILE_RADIUS,
     LANE_HEADER_W,
@@ -56,11 +56,11 @@ from docforge.diagrams.layout import (
     line_stroke,
     text_width,
 )
-from docforge.diagrams.svg import scene_description
+from diagramforge.svg import scene_description
 
 EMU_PER_PT = 12700
 CORNER_RADIUS_PT = 6.0
-from docforge.diagrams.host import builtin_data  # noqa: E402
+from diagramforge.host import builtin_data  # noqa: E402
 
 DIAGRAM_FONT = builtin_data()["type"]["pptx_family"]  # metrically compatible with the SVG's Liberation Sans
 
@@ -1499,6 +1499,6 @@ def add_scene_paragraph(
 
 
 def diagram_font() -> str:
-    from docforge.diagrams.host import current_tokens, platform_data
+    from diagramforge.host import current_tokens, platform_data
     family = current_tokens().type.docx_display_family
     return family if family != platform_data()["type"]["docx_display_family"] else DIAGRAM_FONT

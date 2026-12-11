@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from docforge.diagrams.layout import build_scene, scene_slide_font_size
-from docforge.diagrams.model import parse_diagram
-from docforge.diagrams.validate import check_diagram
+from diagramforge.layout import build_scene, scene_slide_font_size
+from diagramforge.model import parse_diagram
+from diagramforge.validate import check_diagram
 
 REGION = (400.0, 300.0)
 

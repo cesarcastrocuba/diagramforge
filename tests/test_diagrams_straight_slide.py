@@ -9,9 +9,9 @@ from __future__ import annotations
 
 import pytest
 
-from docforge.diagrams.layout import build_scene, line_points
-from docforge.diagrams.model import parse_diagram
-from docforge.diagrams.validate import check_diagram_source
+from diagramforge.layout import build_scene, line_points
+from diagramforge.model import parse_diagram
+from diagramforge.validate import check_diagram_source
 
 ELEMENTS = {
     "export": ('database', '"Nightly export"', '"Flat file"', '"Reference data"', ""),

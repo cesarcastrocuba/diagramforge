@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from docforge.diagrams.layout import MARKER_RADIUS, build_scene
-from docforge.diagrams.model import find_diagram_blocks, parse_diagram
-from docforge.diagrams.routing import line_defects
+from diagramforge.layout import MARKER_RADIUS, build_scene
+from diagramforge.model import find_diagram_blocks, parse_diagram
+from diagramforge.routing import line_defects
 
-EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "architecture" / "cloud-style" / "draft.md"
+EXAMPLE = Path(__file__).resolve().parent / "fixtures" / "diagrams" / "cloud-style-draft.md"
 
 
 def _scenes():

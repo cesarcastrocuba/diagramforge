@@ -38,7 +38,7 @@ def _length(line) -> float:
 
 def _balance(scene) -> Optional[float]:
     """The widest gap between grid tracks over the narrowest, both axes."""
-    from docforge.diagrams.layout import track_gaps
+    from diagramforge.layout import track_gaps
 
     widths: List[float] = []
     for axis in (0, 1):
@@ -50,7 +50,7 @@ def _balance(scene) -> Optional[float]:
 
 def _shortened(diagram) -> int:
     """Relations whose pill shows less than their technology (port or key)."""
-    from docforge.diagrams.layout import relation_pill_text
+    from diagramforge.layout import relation_pill_text
 
     count = 0
     for relation in getattr(diagram, "relations", ()) or ():
@@ -65,16 +65,16 @@ def _shortened(diagram) -> int:
 
 def measure(source: str, *, region: Optional[Tuple[float, float]] = None, problems=()) -> Dict:
     """The report of one diagram block; ``problems`` are its check results."""
-    from docforge.diagrams.bundles import merged_reverse
-    from docforge.diagrams.economy import effective_diagram
-    from docforge.diagrams.layout import (
+    from diagramforge.bundles import merged_reverse
+    from diagramforge.economy import effective_diagram
+    from diagramforge.layout import (
         build_scene,
         relation_labels_technology,
         scene_min_font_size,
         scene_slide_font_size,
     )
-    from docforge.diagrams.model import parse_diagram
-    from docforge.diagrams.routing import line_crossing_pairs
+    from diagramforge.model import parse_diagram
+    from diagramforge.routing import line_crossing_pairs
 
     diagram = parse_diagram(source)
     entry: Dict = {

@@ -11,7 +11,7 @@ import textwrap
 from dataclasses import dataclass, field, replace
 from typing import Dict, Iterator, List, Optional, Sequence, Tuple, Union
 
-from docforge.diagrams.model import (
+from diagramforge.model import (
     BOUNDARY_KIND_DEFAULTS,
     BOUNDARY_KIND_NAMES,
     ELEMENT_TYPE_NAMES,
@@ -167,7 +167,7 @@ COMPACT_CAN_CAP_HEIGHT = 8.0
 MAX_SAFE_DIAGRAM_WIDTH = 3 * CELL_W + 2 * GAP_X + 2 * MARGIN
 
 # C4 colours, shared by every emitter so the outputs stay visually identical.
-from docforge.diagrams.host import load_tokens  # noqa: E402
+from diagramforge.host import load_tokens  # noqa: E402
 
 DIAGRAM_STYLES: Dict[str, Dict[str, str]] = load_tokens().diagram["classic"]
 
@@ -247,7 +247,7 @@ class SceneDecoration:
 class SceneIcon:
     """A vendor icon placed in the scene, at its final size and position.
 
-    ``icon`` is a :class:`docforge.diagrams.icons.ResolvedIcon`. ``width`` and
+    ``icon`` is a :class:`diagramforge.icons.ResolvedIcon`. ``width`` and
     ``height`` are the picture extent, already fitted to the icon's aspect ratio
     inside the reserved box; ``box_width`` and ``box_height`` are that box.
     Emitters draw the bytes it carries and never decide a position or a size.
@@ -962,7 +962,7 @@ def clear_frame_headers(
     header that fits nowhere stays where it is and is marked open, so the line
     passes behind its background instead of detouring or leaving the frame.
     """
-    from docforge.diagrams.routing import line_defects
+    from diagramforge.routing import line_defects
 
     placed = list(frames)
     if not placed or not lines:
@@ -2306,7 +2306,7 @@ def relation_pill_text(relation) -> Optional[str]:
         return None
     if value == "port":
         # ``pill: port`` shows only the port (phase 16 R5).
-        from docforge.diagrams.economy import port_of
+        from diagramforge.economy import port_of
 
         technology = (getattr(relation, "technology", None) or "").strip()
         return port_of(technology) or technology or None
@@ -2737,7 +2737,7 @@ def with_pills(
     style that draws less than the whole cell (the cloud style); ``key_text``
     says whether a key or legend will actually be drawn.
     """
-    from docforge.diagrams.bundles import bundle_lines, shared_pill_diagram
+    from diagramforge.bundles import bundle_lines, shared_pill_diagram
 
     scene = bundle_lines(scene, diagram)
     diagram = shared_pill_diagram(scene, diagram)
@@ -2745,7 +2745,7 @@ def with_pills(
         return scene
     size = scene_min_font_size(scene) or PILL_DEFAULT_SIZE
     if key_text is None:
-        from docforge.diagrams.legend import legend_mode
+        from diagramforge.legend import legend_mode
 
         key_text = (
             legend_mode(diagram) == "auto"
@@ -3481,7 +3481,7 @@ def header_clearance_targets(diagram) -> Dict[str, Tuple[str, ...]]:
     )
     if not resolved:
         # A deployment diagram: resolve node members the same way.
-        from docforge.diagrams.deployment import node_element_ids
+        from diagramforge.deployment import node_element_ids
 
         resolved = node_element_ids(diagram)
     targets: Dict[str, List[str]] = {}
@@ -3958,7 +3958,7 @@ def _frame_depths(
 def _head_label_rooms(diagram, rows, columns, column_count: int) -> List[float]:
     """Per column gap, the room a neighbouring horizontal relation's label needs
     beside its arrowheads; 0 where no such relation crosses the gap."""
-    from docforge.diagrams.model import diagram_frames, frame_members
+    from diagramforge.model import diagram_frames, frame_members
 
     rooms = [0.0] * (column_count + 1)
     if not str(getattr(diagram, "type", "")).startswith("c4-") or getattr(
@@ -4183,7 +4183,7 @@ def element_cells(
         reserve_relation_labels = False
     # Every box in a row grows with an element that draws an icon, exactly as a
     # wrapped label grows the row: the grid stays aligned and no text moves.
-    from docforge.diagrams.icons.theme import resolve_diagram_icons
+    from diagramforge.icons.theme import resolve_diagram_icons
 
     icons = resolve_diagram_icons(diagram).elements
     column_sizes, row_sizes = _track_sizes(diagram, rows, columns, icons)
@@ -4404,12 +4404,12 @@ def track_block_edges(
     share their edges exactly.
     """
     if getattr(diagram, "boundaries", None) is None:
-        from docforge.diagrams.deployment import translated_diagram
+        from diagramforge.deployment import translated_diagram
 
         diagram = translated_diagram(diagram)
     rows, columns = _grid(diagram)
     gap_x, gap_y = base_gaps(diagram)
-    from docforge.diagrams.icons.theme import resolve_diagram_icons
+    from diagramforge.icons.theme import resolve_diagram_icons
 
     icons = resolve_diagram_icons(diagram).elements
     column_sizes, row_sizes = _track_sizes(diagram, rows, columns, icons)
@@ -5460,7 +5460,7 @@ def relation_lines(
         dash = ""
         tone = ""
         if kind is not None:
-            from docforge.diagrams.theme import line_tone_stroke
+            from diagramforge.theme import line_tone_stroke
 
             stroke = line_tone_stroke(diagram, kind.tone)
             dash = kind.line_dash
@@ -5544,7 +5544,7 @@ def scene_content_bounds(
 
 def _icon_tile(diagram) -> bool:
     """Classic-style icons sit on a white tile; outline icons do not."""
-    from docforge.diagrams.theme import diagram_style
+    from diagramforge.theme import diagram_style
 
     return diagram_style(diagram) != "outline"
 
@@ -5558,7 +5558,7 @@ def with_frame_icons(
     and of the header label that the icon pushes right. Positions are not
     shifted here; the caller injects the final icons after any canvas shift.
     """
-    from docforge.diagrams.icons.theme import resolve_diagram_icons
+    from diagramforge.icons.theme import resolve_diagram_icons
 
     if tile is None:
         tile = _icon_tile(diagram)
@@ -5595,7 +5595,7 @@ def with_icons(scene: Scene, diagram, tile: Optional[bool] = None) -> Scene:
     nodes get the 16 pt header icon left of the label. A diagram with no synced
     icon keeps its exact previous geometry and output.
     """
-    from docforge.diagrams.icons.theme import resolve_diagram_icons
+    from diagramforge.icons.theme import resolve_diagram_icons
 
     if tile is None:
         tile = _icon_tile(diagram)
@@ -5655,7 +5655,7 @@ def build_scene(
     if getattr(diagram, "min_text", None) or getattr(diagram, "key", None) == "auto":
         # Phase 16 R3-R4: resolve ``key: auto`` and ``min_text`` first; every
         # candidate is an ordinary render with both fields settled.
-        from docforge.diagrams.economy import economise, without_region
+        from diagramforge.economy import economise, without_region
 
         if region is None:
             settled = without_region(diagram)
@@ -5671,18 +5671,18 @@ def build_scene(
         for name in ("_direction_explicit", "_plain_boundaries", "_room"):
             if hasattr(diagram, name):
                 setattr(settled, name, getattr(diagram, name))
-        from docforge.diagrams.room import room_applies
+        from diagramforge.room import room_applies
 
         if hasattr(settled, "_room"):
             settled._room = room_applies(diagram)
         return build_scene(settled, caption, style, icon_theme, region=region)
 
-    from docforge.diagrams.economy import effective_diagram
-    from docforge.diagrams.room import grow_room, room_applies
+    from diagramforge.economy import effective_diagram
+    from diagramforge.room import grow_room, room_applies
 
-    from docforge.diagrams.bundles import merged_reverse
+    from diagramforge.bundles import merged_reverse
 
-    from docforge.diagrams.contrast import with_presentation as with_contrast
+    from diagramforge.contrast import with_presentation as with_contrast
 
     room = room_applies(diagram)
     diagram = merged_reverse(effective_diagram(diagram))
@@ -5710,12 +5710,12 @@ def compose_scene(
 
     def render(candidate: Diagram, candidate_region: Optional[Tuple[float, float]]) -> Scene:
         if getattr(candidate, "style", None) == "cloud":
-            from docforge.diagrams.cloud import build_cloud_scene
+            from diagramforge.cloud import build_cloud_scene
 
             scene = build_cloud_scene(candidate, caption, region=candidate_region)
         else:
             scene, dash_relations = _scene_for(candidate, caption, region=candidate_region)
-            from docforge.diagrams.theme import apply_diagram_style
+            from diagramforge.theme import apply_diagram_style
 
             scene = apply_diagram_style(
                 scene, candidate, style, dash_relations=dash_relations
@@ -5724,7 +5724,7 @@ def compose_scene(
 
     def finish(candidate: Diagram, raw: Scene) -> Scene:
         """Place a non-bottom key and keep the caption inside the canvas."""
-        from docforge.diagrams.legend import apply_key_position
+        from diagramforge.legend import apply_key_position
 
         raw = apply_key_position(raw, candidate)
         if (
@@ -5820,7 +5820,7 @@ def route_box_lines(
     boxes and frame headers, so the line is drawn around the obstacle instead
     of failing the diagram. Only a line whose crossing count falls is replaced.
     """
-    from docforge.diagrams.routing import orthogonal_route
+    from diagramforge.routing import orthogonal_route
 
     routed: List[SceneLine] = []
     for line in lines:
@@ -6307,8 +6307,8 @@ def _scene_for(
     region: Optional[Tuple[float, float]] = None,
 ) -> Tuple[Scene, bool]:
     """The classic scene of one diagram, and whether its relations are dashed."""
-    from docforge.diagrams.deployment import DeploymentDiagram, build_deployment_scene
-    from docforge.diagrams.sequence import SequenceDiagram, build_sequence_scene
+    from diagramforge.deployment import DeploymentDiagram, build_deployment_scene
+    from diagramforge.sequence import SequenceDiagram, build_sequence_scene
 
     if isinstance(diagram, DeploymentDiagram):
         return build_deployment_scene(diagram, caption, region=region), True
@@ -6318,8 +6318,8 @@ def _scene_for(
         return build_sequence_scene(diagram, caption), False
 
     # A local import: autolayout needs the cell metrics declared in this module.
-    from docforge.diagrams.autolayout import place_diagram
-    from docforge.diagrams.extended5 import EXTENDED_TYPES, scene_for_extended
+    from diagramforge.autolayout import place_diagram
+    from diagramforge.extended5 import EXTENDED_TYPES, scene_for_extended
 
     if diagram.type in EXTENDED_TYPES:
         return scene_for_extended(diagram, caption, region=region), True
@@ -6384,7 +6384,7 @@ def _scene_for(
                 )
             )
 
-    from docforge.diagrams.routing import line_defects, orthogonal_route, route_frame_lines
+    from diagramforge.routing import line_defects, orthogonal_route, route_frame_lines
 
     frames_with_icons = with_frame_icons(frames, diagram)
     drawn_boxes = {box.id: (box.x, box.y, box.w, box.h) for box in boxes}
@@ -6538,6 +6538,6 @@ def _scene_for(
         caption=caption_text,
     )
     scene = with_pills(scene, diagram)
-    from docforge.diagrams.legend import with_legend
+    from diagramforge.legend import with_legend
 
     return with_legend(with_icons(scene, diagram), diagram), True

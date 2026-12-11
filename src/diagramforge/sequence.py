@@ -12,7 +12,7 @@ from typing import Dict, List, Literal, Optional, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     CAPTION_HEIGHT,
     CELL_W,
     CHAR_WIDTH_FACTOR,
@@ -31,7 +31,7 @@ from docforge.diagrams.layout import (
     text_width,
     wrap_text,
 )
-from docforge.diagrams.model import (
+from diagramforge.model import (
     ELEMENT_ID_PATTERN,
     ELEMENT_TYPE_NAMES,
     diagram_caption,
@@ -505,7 +505,7 @@ def build_sequence_scene(diagram: SequenceDiagram, caption: bool = True) -> Scen
         labels=labels,
         caption=caption_text,
     )
-    from docforge.diagrams.legend import with_legend
+    from diagramforge.legend import with_legend
 
     return with_legend(scene, diagram)
 

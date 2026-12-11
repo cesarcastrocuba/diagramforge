@@ -20,7 +20,7 @@ import math
 from dataclasses import dataclass, replace
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from docforge.diagrams.layout import (
+from diagramforge.layout import (
     BORDER_SHADOW_DISTANCE,
     can_radius,
     SceneBox,
@@ -2403,7 +2403,7 @@ def route_frame_lines(
         far_surfaces = dict(surfaces)
         for box in boxes:
             if box.shape == "can":
-                from docforge.diagrams.layout import can_cap_height
+                from diagramforge.layout import can_cap_height
 
                 cap = can_cap_height(box.h, getattr(box, "compact", False))
                 far_surfaces[box.id] = (box.x, box.y + cap, box.w, box.h - 2 * cap)

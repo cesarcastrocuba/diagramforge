@@ -30,8 +30,8 @@ from xml.etree import ElementTree
 
 from pydantic import ValidationError
 
-from docforge.diagrams.importers import DiagramImportError, ImportedDiagram
-from docforge.diagrams.model import ELEMENT_ID_PATTERN, Diagram
+from diagramforge.importers import DiagramImportError, ImportedDiagram
+from diagramforge.model import ELEMENT_ID_PATTERN, Diagram
 
 DATA_PREFIX = "docforge_"
 C4_KINDS = {
@@ -201,7 +201,7 @@ def _is_label_only(cell: _Cell) -> bool:
 
 
 def _heuristic_element(cell: _Cell, notes: List[str]) -> Dict[str, object]:
-    from docforge.diagrams.icons.catalog import icon_for_drawio_shape
+    from diagramforge.icons.catalog import icon_for_drawio_shape
 
     lines = _text_lines(cell.value)
     label = lines[0] if lines else ""
@@ -264,7 +264,7 @@ def _data_element(data: Dict[str, str]) -> Dict[str, object]:
 
 def import_drawio(source: str, diagram_type: Optional[str] = None):
     """Turn the first page of a draw.io file into a diagram (an ``ImportedDiagram``)."""
-    from docforge.diagrams.deployment import DeploymentDiagram
+    from diagramforge.deployment import DeploymentDiagram
 
     if diagram_type is not None and diagram_type not in IMPORT_TYPES:
         raise DrawioImportError(

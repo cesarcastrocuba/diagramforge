@@ -16,8 +16,8 @@ import tempfile
 from pathlib import Path
 from typing import Optional
 
-from docforge.diagrams.layout import Scene
-from docforge.diagrams.svg import scene_to_svg
+from diagramforge.layout import Scene
+from diagramforge.svg import scene_to_svg
 
 # 2x the scene's own point size: sharp enough to read the smallest label.
 PREVIEW_SCALE = 2.0

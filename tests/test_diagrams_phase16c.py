@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from docforge.diagrams.layout import build_scene
-from docforge.diagrams.model import parse_diagram
-from docforge.diagrams.room import room_applies
-from docforge.diagrams.svg import scene_to_svg
-from docforge.diagrams.validate import check_diagram_source
+from diagramforge.layout import build_scene
+from diagramforge.model import parse_diagram
+from diagramforge.room import room_applies
+from diagramforge.svg import scene_to_svg
+from diagramforge.validate import check_diagram_source
 
 FIXTURES = Path(__file__).parent / "fixtures" / "diagrams"
 PHASE16 = FIXTURES / "phase16"
@@ -96,10 +96,10 @@ def test_parallel_lines_in_one_row_leave_room_for_both_pills():
 
 
 def test_widening_shrinks_a_region_only_to_place_more_pills():
-    from docforge.diagrams.economy import effective_diagram
-    from docforge.diagrams.layout import compose_scene, scene_slide_font_size
+    from diagramforge.economy import effective_diagram
+    from diagramforge.layout import compose_scene, scene_slide_font_size
 
-    from docforge.diagrams.room import PILL_SHRINK_FLOOR
+    from diagramforge.room import PILL_SHRINK_FLOOR
 
     for name in ("r1-roles.yaml", "r5-pills-auto.yaml", "r2-dense-depot.yaml"):
         diagram = parse_diagram(_source(name))
@@ -126,7 +126,7 @@ def test_earlier_fixtures_take_the_room_pass_only_for_pills(path: Path):
 
 
 def test_the_length_field_round_trips():
-    from docforge.diagrams.model import diagram_to_yaml
+    from diagramforge.model import diagram_to_yaml
 
     text = diagram_to_yaml(parse_diagram(_source("r6-long-lines.yaml")))
 

@@ -19,9 +19,9 @@ from pptx.enum.text import PP_ALIGN
 from pptx.oxml.ns import qn
 from pptx.util import Pt
 
-from docforge.diagrams import build_scene, find_diagram_blocks, parse_diagram, scene_to_svg
-from docforge.diagrams.docx import EMU_PER_PT, add_scene_paragraph
-from docforge.diagrams.layout import (
+from diagramforge import build_scene, find_diagram_blocks, parse_diagram, scene_to_svg
+from diagramforge.docx import EMU_PER_PT, add_scene_paragraph
+from diagramforge.layout import (
     BOUNDARY_PAD,
     CELL_W,
     GAP_X,
@@ -33,7 +33,7 @@ from docforge.diagrams.layout import (
     SceneText,
     gap_size,
 )
-from docforge.diagrams.pptx import draw_scene_on_slide
+from diagramforge.pptx import draw_scene_on_slide
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "diagrams"
 GOLDEN = FIXTURES / "golden"
