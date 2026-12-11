@@ -8,6 +8,13 @@ repository = "https://github.com/cesarcastrocuba/diagramforge"
 lead = "DiagramForge · the diagrams of the forges"
 footer = "Code: MIT License"
 
+# The platform home, in the header of every site (Forge Platform PLAT-DEC-006); drawn by
+# CoreForge's docs-site generator from 0.13.0 on.
+[[links]]
+title = "Forge Platform"
+url = "https://cesarcastrocuba.github.io/forge-platform/"
+icon = "signpost-split"
+
 [[pages]]
 source = "README.md"
 title = "Overview"
