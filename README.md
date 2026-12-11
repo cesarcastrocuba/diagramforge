@@ -38,6 +38,24 @@ diagramforge[docx,pptx,pdf] @ git+https://github.com/cesarcastrocuba/diagramforg
 | `pdf` | PDF and PNG exports and previews (WeasyPrint, pypdf; needs Pango and Cairo) |
 | `vision` | Redrawing a diagram from a picture (OpenCV) |
 
+## Book figures (Graphviz)
+
+The handbooks keep structure-only Graphviz sources in `assets/diagrams/src/*.dot` (nodes, labels,
+edges, clusters, `class="focal"` on one node; no colours or fonts). `diagramforge.graphviz`
+renders them in one house style to `assets/diagrams/rendered/*.png` and records hashes in
+`assets/diagrams/render-manifest.json`:
+
+```text
+python -m diagramforge.graphviz            # render every figure (needs Graphviz)
+python -m diagramforge.graphviz NAME...    # render some
+python -m diagramforge.graphviz --check    # verify the manifest; needs no Graphviz
+python -m diagramforge.graphviz --style transparent   # switch style; renders every figure
+```
+
+`transparent` (default for a new book) has no background, so the figure takes the page colour of
+every edition and web theme; `classic` is the white style the architecture trilogy shipped
+(`DG-DEC-002`). Books run it through HandbookForge: `handbookforge diagrams`.
+
 ## The host
 
 DiagramForge imports no forge. The look (colours, fonts, per-type styles) and the PDF properties

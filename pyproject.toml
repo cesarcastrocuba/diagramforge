@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "diagramforge"
-version = "0.1.0"
+version = "0.2.0"
 description = "Architecture diagrams as YAML: one layout, drawn as SVG, PDF, PNG and native Word and PowerPoint shapes"
 readme = "README.md"
 requires-python = ">=3.14"

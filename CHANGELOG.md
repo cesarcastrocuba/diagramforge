@@ -10,8 +10,22 @@ versions use semantic versioning.
 - The documentation site links the Forge Platform home from its header (`[[links]]` in
   `site.toml`, Forge Platform `PLAT-DEC-006`); it shows once the site builds with CoreForge 0.13.0.
 
+## [0.2.0] - 2026-12-11
+
+### Added
+
+- `diagramforge.graphviz` (`DG-DEC-002`, phase D3): the books' Graphviz renderer, replacing the
+  three copies of `scripts/render_diagrams.py`. Render, selective render, manifest and `--check`
+  without Graphviz, as before. Two house styles:
+  - `transparent`, the default for a new book: a PNG with an alpha channel; text only on light,
+    opaque shapes (nodes, cluster panels, a box behind each edge label); middle-grey lines.
+  - `classic`: byte-identical to the old script, so the existing manifests of the Solutions,
+    Software and Enterprise Architecture handbooks stay valid.
+
 ### Changed
 
+- Shared stack: CoreForge 0.13.0 and DesignForge 0.5.0 (no CoreForge commit of its own,
+  DesignForge `DF-DEC-004`) where used; the generated stack block in `CONTRIBUTING.md` follows.
 - Shared stack (CoreForge `CF-DEC-008`, `CF-DEC-009`): Python 3.14, CoreForge 0.12.1 and the
   forge releases of CoreForge's registry; `CONTRIBUTING.md` carries the generated stack block
   (`coreforge stack-docs --write`) that the hygiene check verifies; Dependabot leaves forge pins

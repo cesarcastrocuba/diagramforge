@@ -1,0 +1,353 @@
+"""Graphviz figures for the books: one house style, rendered the same way in every book.
+
+A book keeps structure-only Graphviz sources in ``assets/diagrams/src/*.dot``: nodes, labels,
+edges, shapes, clusters and layout hints, with ``class="focal"`` on at most one node. Colour,
+font, resolution, pen widths, margins and spacing live here, in :data:`STYLES`, so every figure of
+every book looks the same and a change of style is one edit.
+
+``python -m diagramforge.graphviz`` (HandbookForge runs it as ``handbookforge diagrams``) renders
+each source to ``assets/diagrams/rendered/<name>.png`` and records the hashes and the style in
+``assets/diagrams/render-manifest.json``. ``--check`` verifies that manifest without Graphviz, so
+CI can prove the committed figures match their sources without installing Graphviz or fonts.
+
+Two styles:
+
+``transparent`` (the default for a book without a manifest)
+    No background: the PNG has an alpha channel, so a figure sits on the page colour of any
+    edition and on both web themes. Everything that carries text is opaque and light (nodes,
+    cluster panels, a box behind each edge label), and lines are a middle grey that keeps at least
+    3:1 contrast on white and on the dark web theme.
+``classic``
+    The white-background style the architecture trilogy shipped with. Its values and composed
+    sources are identical to the books' former ``scripts/render_diagrams.py``, so their manifests
+    stay valid without a new render.
+
+A book keeps the style its manifest records; ``--style`` switches it, and every figure is rendered
+again.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import struct
+import subprocess
+import sys
+import zlib
+from collections.abc import Iterable, Sequence
+from html import escape
+from pathlib import Path
+
+__all__ = [
+    "DEFAULT_STYLE",
+    "STYLES",
+    "Book",
+    "check_manifest",
+    "compose",
+    "main",
+    "render",
+    "render_all",
+]
+
+_CLASSIC = {
+    # Type: one font, one size for nodes, edges and cluster labels.
+    "font": "Liberation Sans",
+    "fontsize": 11,
+    "text": "#000000",
+    # Monochrome: white behind two light greys, and one accent.
+    "node_fill": "#f2f2f2",
+    "node_border": "#444444",
+    "diamond_fill": "#e6e6e6",
+    "edge": "#333333",
+    "cluster_border": "#9a9a9a",
+    # One accent colour, used only for the single node marked class="focal".
+    "accent": "#0065b3",
+    # Geometry.
+    "dpi": 200,
+    "penwidth": 1.0,
+    "focal_penwidth": 1.8,
+    "arrowsize": 0.7,
+    "margin": "0.14,0.07",
+    "nodesep": 0.3,
+    "ranksep": 0.4,
+    "pad": 0.15,
+    # Width rules.
+    "max_width_px": 2000,
+    "target_width_px": 1700,
+}
+
+_TRANSPARENT = {
+    **_CLASSIC,
+    "name": "transparent",
+    # No page behind the figure: the edition's page colour or the web theme shows through.
+    "background": "transparent",
+    # Lines: a middle grey with >= 3:1 contrast on white and on the dark web theme.
+    "edge": "#7f7f7f",
+    "cluster_border": "#7f7f7f",
+    # Text never sits on the transparent background: clusters are light panels and each edge
+    # label gets a light box, so text keeps the node contrast in both themes.
+    "cluster_fill": "#fafafa",
+    "edge_label_fill": "#ffffff",
+    "edge_label_text": "#333333",
+}
+
+STYLES: dict[str, dict] = {"classic": _CLASSIC, "transparent": _TRANSPARENT}
+"""The house styles by name. ``classic`` must never change: books' manifests freeze it."""
+
+DEFAULT_STYLE = "transparent"
+
+_ATTR = re.compile(r'(\w+)\s*=\s*("(?:[^"\\]|\\.)*"|[^,\]\s]+)')
+_EDGE_LABEL = re.compile(r'(?<![\w])label\s*=\s*"((?:[^"\\]|\\.)*)"')
+_NODE_ID = r'(?:"(?:[^"\\]|\\.)*"|[\w.:]+)'
+# An edge chain (a -> b -> c, or a -- b) and the attribute list right after it.
+_EDGE_STATEMENT = re.compile(rf"({_NODE_ID}\s*(?:-[->]\s*{_NODE_ID}\s*)+)\[([^\]]*)\]")
+
+
+def _header(style: dict) -> str:
+    return (
+        'graph [fontname="{font}", fontsize={fontsize}, fontcolor="{text}", '
+        'bgcolor="{bg}", pad={pad}, nodesep={nodesep}, ranksep={ranksep}, dpi={dpi}];\n'
+        ' node [fontname="{font}", fontsize={fontsize}, shape=box, style="rounded,filled", '
+        'fillcolor="{node_fill}", color="{node_border}", fontcolor="{text}", '
+        'penwidth={penwidth}, margin="{margin}"];\n'
+        ' edge [fontname="{font}", fontsize={fontsize}, color="{edge}", '
+        'fontcolor="{edge}", arrowsize={arrowsize}, penwidth={penwidth}];\n'
+    ).format(bg=style.get("background", "white"), **style)
+
+
+def _cluster_style(style: dict) -> str:
+    if "cluster_fill" in style:
+        return (
+            'fontname="{font}"; fontsize={fontsize}; fontcolor="{text}"; '
+            'color="{cluster_border}"; penwidth={penwidth}; style="rounded,dashed,filled"; '
+            'fillcolor="{cluster_fill}";'
+        ).format(**style)
+    return (
+        'fontname="{font}"; fontsize={fontsize}; fontcolor="{text}"; '
+        'color="{cluster_border}"; penwidth={penwidth}; style="rounded,dashed";'
+    ).format(**style)
+
+
+def _html_label(text: str, style: dict) -> str:
+    """A Graphviz string label as an HTML-like label on a light box (escapes kept as breaks)."""
+
+    parts = re.split(r"(\\[nlr])", text)
+    out = []
+    for part in parts:
+        if part == "\\n":
+            out.append('<br/>')
+        elif part == "\\l":
+            out.append('<br align="left"/>')
+        elif part == "\\r":
+            out.append('<br align="right"/>')
+        else:
+            out.append(escape(part.replace('\\"', '"').replace("\\\\", "\\"), quote=False))
+    return (
+        f'<<table border="0" cellborder="0" cellspacing="0" cellpadding="2" '
+        f'bgcolor="{style["edge_label_fill"]}"><tr><td>'
+        f'<font color="{style["edge_label_text"]}">{"".join(out)}</font></td></tr></table>>'
+    )
+
+
+def compose(source: str, style: str | dict = DEFAULT_STYLE) -> str:
+    """Prepend the house header to a structure-only source and apply the role-based overrides."""
+
+    values = STYLES[style] if isinstance(style, str) else style
+    brace = source.index("{")
+    head, rest = source[: brace + 1], source[brace + 1 :]
+    rest = re.sub(r"(subgraph\s+cluster_\w+\s*\{)", r"\1 " + _cluster_style(values), rest)
+
+    def attributes(match: re.Match) -> str:
+        raw = match.group(1)
+        pairs = [(k, v) for k, v in _ATTR.findall(raw) if k != "class"]
+        if 'class="focal"' in raw:
+            pairs += [
+                ("fillcolor", "white"),
+                ("color", f'"{values["accent"]}"'),
+                ("penwidth", str(values["focal_penwidth"])),
+            ]
+        if any(k == "shape" and "diamond" in v for k, v in pairs):
+            pairs.append(("fillcolor", f'"{values["diamond_fill"]}"'))
+        return "[" + ", ".join(f"{k}={v}" for k, v in pairs) + "]"
+
+    rest = re.sub(r"\[([^\]]*)\]", attributes, rest)
+    if "edge_label_fill" in values:
+        rest = _EDGE_STATEMENT.sub(
+            lambda m: m.group(1)
+            + "["
+            + _EDGE_LABEL.sub(lambda label: "label=" + _html_label(label.group(1), values), m.group(2))
+            + "]",
+            rest,
+        )
+    return head + "\n " + _header(values) + rest
+
+
+def _png_width(path: Path) -> int:
+    return struct.unpack(">I", path.read_bytes()[16:20])[0]
+
+
+def _add_phys(path: Path, dpi: int) -> None:
+    """Insert a pHYs chunk so the PNG declares its resolution (Graphviz writes none)."""
+
+    data = path.read_bytes()
+    if b"pHYs" in data:
+        return
+    ppm = round(dpi / 0.0254)
+    payload = struct.pack(">IIB", ppm, ppm, 1)
+    chunk = struct.pack(">I", len(payload)) + b"pHYs" + payload
+    chunk += struct.pack(">I", zlib.crc32(chunk[4:]) & 0xFFFFFFFF)
+    # The signature (8) and IHDR chunk (25) precede the first ancillary chunk.
+    path.write_bytes(data[:33] + chunk + data[33:])
+
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+class Book:
+    """The diagram folders of one book (``root`` is the book repository)."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = Path(root)
+        self.src = self.root / "assets" / "diagrams" / "src"
+        self.out = self.root / "assets" / "diagrams" / "rendered"
+        self.manifest = self.root / "assets" / "diagrams" / "render-manifest.json"
+
+    def sources(self) -> list[Path]:
+        return sorted(self.src.glob("*.dot"))
+
+    def manifest_data(self) -> dict | None:
+        try:
+            return json.loads(self.manifest.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+
+    def style_name(self) -> str:
+        """The style the manifest records, or the default for a book without one."""
+
+        data = self.manifest_data()
+        if data:
+            for name, values in STYLES.items():
+                if data.get("style") == values:
+                    return name
+        return DEFAULT_STYLE
+
+
+def _version(style: str) -> int:
+    # Version 2 is the classic manifest the books shipped; named styles came with version 3.
+    return 2 if style == "classic" else 3
+
+
+def render(book: Book, path: Path, style: str) -> int:
+    """Render one source to its PNG; return the PNG width in pixels."""
+
+    values = STYLES[style]
+    text = compose(path.read_text(encoding="utf-8"), values)
+    book.out.mkdir(parents=True, exist_ok=True)
+    out = book.out / f"{path.stem}.png"
+    cap = values["target_width_px"] / values["dpi"]
+    subprocess.run(["dot", "-Tpng", f"-Gsize={cap:.2f},40", "-o", str(out)], input=text.encode(), check=True)
+    _add_phys(out, values["dpi"])
+    width = _png_width(out)
+    if width > values["max_width_px"]:
+        raise SystemExit(f"{path.name}: {width} px is wider than {values['max_width_px']} px")
+    return width
+
+
+def _entry(book: Book, path: Path, style: str) -> dict:
+    png = book.out / f"{path.stem}.png"
+    if not png.exists():
+        raise SystemExit(f"missing render for {path.name}: {png}")
+    source = path.read_text(encoding="utf-8")
+    return {
+        "source_sha256": _sha256(path.read_bytes()),
+        "styled_source_sha256": _sha256(compose(source, STYLES[style]).encode()),
+        "png_sha256": _sha256(png.read_bytes()),
+    }
+
+
+def _write_manifest(book: Book, paths: Iterable[Path], style: str) -> None:
+    """Record the source, composed-source and PNG hashes plus the style.
+
+    A full render replaces the exact file set; a selective render keeps the other entries whose
+    source still exists. ``styled_source_sha256`` covers the exact text Graphviz received, so a
+    change of style is as stale as a change of source.
+    """
+
+    current = {p.stem for p in book.sources()}
+    previous = book.manifest_data() or {}
+    data = {"version": _version(style), "style": STYLES[style], "diagrams": {}}
+    if previous.get("style") == STYLES[style]:
+        data["diagrams"] = {k: v for k, v in previous.get("diagrams", {}).items() if k in current}
+    paths = list(paths)
+    for path in paths:
+        data["diagrams"][path.stem] = _entry(book, path, style)
+    data["diagrams"] = {name: data["diagrams"][name] for name in sorted(data["diagrams"])}
+    book.manifest.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def render_all(book: Book, names: Sequence[str] = (), style: str | None = None) -> list[tuple[int, str]]:
+    """Render the named sources (all by default) and update the manifest; return (width, name)."""
+
+    chosen = style or book.style_name()
+    switching = chosen != book.style_name() and book.manifest.exists()
+    paths = book.sources() if (not names or switching) else [book.src / f"{n}.dot" for n in names]
+    for path in paths:
+        if not path.is_file():
+            raise SystemExit(f"no source {path}")
+    widths = sorted((render(book, p, chosen), p.name) for p in paths)
+    _write_manifest(book, paths, chosen)
+    return widths
+
+
+def check_manifest(book: Book) -> list[str]:
+    """Check the exact source/render set, the style and the three hashes (no Graphviz needed)."""
+
+    data = book.manifest_data()
+    if data is None:
+        return [f"manifest unavailable or invalid: {book.manifest}"]
+    style = next((n for n, v in STYLES.items() if data.get("style") == v), None)
+    if style is None or data.get("version") != _version(style):
+        return ["manifest version or style differs from every house style"]
+    sources = {p.stem for p in book.sources()}
+    renders = {p.stem for p in book.out.glob("*.png")}
+    if not sources or sources != renders or sources != set(data.get("diagrams", {})):
+        return ["manifest/source/render file sets differ or are empty"]
+    errors = []
+    for stem in sorted(sources):
+        if data["diagrams"][stem] != _entry(book, book.src / f"{stem}.dot", style):
+            errors.append(f"{stem}: source, composed source or PNG hash differs; render it again")
+    return errors
+
+
+def main(argv: Sequence[str] | None = None, prog: str = "python -m diagramforge.graphviz") -> int:
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n")[0])
+    parser.add_argument("names", nargs="*", help="source names without .dot (default: all)")
+    parser.add_argument("--root", type=Path, default=Path("."), help="the book repository (default: .)")
+    parser.add_argument("--check", action="store_true", help="verify the manifest; needs no Graphviz")
+    parser.add_argument("--style", choices=sorted(STYLES), help="switch the book's style and render every figure")
+    args = parser.parse_args(argv)
+    book = Book(args.root)
+    if args.check:
+        if args.names or args.style:
+            parser.error("--check takes no names and no --style")
+        if not book.src.is_dir():
+            print("DIAGRAMS_OK: no assets/diagrams/src, nothing to check")
+            return 0
+        errors = check_manifest(book)
+        if errors:
+            print("\n".join(errors), file=sys.stderr)
+            return 1
+        print(f"DIAGRAMS_OK: {len(book.sources())} source/render pairs ({book.style_name()}); hashes match")
+        return 0
+    if not book.sources():
+        parser.error(f"no sources in {book.src}")
+    widths = render_all(book, args.names, args.style)
+    print(f"RENDER: {len(widths)} diagrams ({book.style_name()}), width min {widths[0][0]} max {widths[-1][0]} px")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
