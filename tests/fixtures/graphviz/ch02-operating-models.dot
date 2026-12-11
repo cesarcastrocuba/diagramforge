@@ -1,0 +1,6 @@
+digraph G {
+ rankdir=LR;
+ subgraph cluster_e { label="Embedded"; labeljust="l"; e1 [label="Small enabling\ncore"]; e2 [label="Architects in\nproduct teams"]; e1->e2 [style=dashed]; }
+ subgraph cluster_f { label="Federated"; labeljust="l"; f1 [class="focal", label="Central core\nchief architect,\nstandards, repository"]; f2 [label="Domain architects\nin business domains"]; f1->f2 [dir=both]; }
+ subgraph cluster_c { label="Centralized"; labeljust="l"; c1 [label="Central EA team\nall architects"]; c2 [label="Business units\nand programmes"]; c1->c2; }
+}

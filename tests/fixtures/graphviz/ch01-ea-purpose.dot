@@ -1,0 +1,10 @@
+digraph G {
+ rankdir=LR;
+ strat [label="Strategy, drivers\nand constraints"];
+ ea [class="focal", label="Enterprise architecture\ncurrent and target state,\nprinciples, roadmap"];
+ port [label="Portfolio decisions\nwhat to fund,\nin which order"];
+ sol [label="Solutions and\nchange initiatives"];
+ ent [label="Operating\nenterprise"];
+ strat->ea; ea->port; port->sol; sol->ent;
+ ent->ea [style=dashed, label="feedback: measures,\nincidents, debt"];
+}
