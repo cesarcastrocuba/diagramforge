@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "diagramforge"
+version = "0.1.0"
+description = "Architecture diagrams as YAML: one layout, drawn as SVG, PDF, PNG and native Word and PowerPoint shapes"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT; icon packs keep the terms in their SOURCE.md" }
+dependencies = [
+  "pydantic>=2.7.0",
+  "pyyaml>=6.0.1",
+  "lxml>=5.0.0",
+]
+
+[project.optional-dependencies]
+# Native shapes in Word and PowerPoint files.
+docx = ["python-docx>=1.1.0"]
+pptx = ["python-pptx>=1.0.2"]
+# PDF and PNG exports, previews and PDF properties.
+pdf = ["weasyprint>=61.0", "pypdf>=4.2.0"]
+# Redrawing a diagram from a picture.
+vision = ["opencv-python-headless>=4.9", "numpy>=1.26"]
+all = ["diagramforge[docx,pptx,pdf]"]
+dev = [
+  "diagramforge[docx,pptx,pdf]",
+  "pytest>=8",
+  "ruff>=0.6",
+]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+diagramforge = [
+  "py.typed",
+  "tokens/*.json",
+  "icons/packs/*/*.md",
+  "icons/packs/*/*.yaml",
+  "icons/packs/*/svg/*.svg",
+  "icons/packs/*/svg/*.png",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
