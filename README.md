@@ -67,6 +67,11 @@ here. `with host.use_host(...)` scopes a host to one block, such as one document
 layout. The commands in those pages are DocForge's (`docforge diagram`, `docforge icons`), which
 remain the command line for now.
 
+Documentation site: <https://cesarcastrocuba.github.io/diagramforge/>, with every example drawn
+above its YAML. The `pages` workflow writes the pages with `python -m diagramforge.sitepages
+docs/site` and builds `site.toml` with CoreForge's docs-site generator and the DesignForge site
+theme, so it has the same header and footer as the other forges' sites.
+
 ## Working here
 
 Read [`AGENTS.md`](AGENTS.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md). Status lives in

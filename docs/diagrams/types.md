@@ -1,6 +1,7 @@
 # Diagram types
 
-Every kind of diagram DocForge draws, with when to use it and one complete example. Each example is drawn from the YAML shown in its second tab.
+Every kind of diagram DiagramForge draws, with when to use it and one complete example. On the
+documentation site each example is drawn above its YAML.
 
 ## C4 context
 
