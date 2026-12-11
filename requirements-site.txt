@@ -1,5 +1,5 @@
 # Builds the documentation site (.github/workflows/pages.yml): CoreForge's docs-site generator.
 # Pinned to a released CoreForge commit.
-coreforge[site] @ git+https://github.com/cesarcastrocuba/coreforge@0ea76526b67eb123cc4478b9249100c157ebcb29 # v0.8.0
+coreforge[site] @ git+https://github.com/cesarcastrocuba/coreforge@abc4600ef57a4b1514db5261de22c5851882282d # v0.12.1
 # DesignForge's other dependency (requirements-theme.txt installs DesignForge without it).
 jsonschema>=4.10,<5

@@ -7,7 +7,7 @@ name = "diagramforge"
 version = "0.1.0"
 description = "Architecture diagrams as YAML: one layout, drawn as SVG, PDF, PNG and native Word and PowerPoint shapes"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.14"
 license = { text = "MIT; icon packs keep the terms in their SOURCE.md" }
 dependencies = [
   "pydantic>=2.7.0",
@@ -49,7 +49,7 @@ diagramforge = [
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py314"
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F"]
