@@ -50,6 +50,14 @@ host.set_host(host.Host(current_tokens=..., load_tokens=..., builtin_data=...,
                         platform_data=..., finalize_pdf=...))
 ```
 
+A forge can also declare its host once in its packaging, and DiagramForge finds it on first use,
+before any diagram module reads a token:
+
+```toml
+[project.entry-points."diagramforge.host"]
+docforge = "docforge.design.diagram_host:host"   # a function that returns a Host
+```
+
 Without a host it uses its packaged tokens, the look DocForge documents had when the package moved
 here. `with host.use_host(...)` scopes a host to one block, such as one document's brand.
 

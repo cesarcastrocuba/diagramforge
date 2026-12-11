@@ -7,9 +7,15 @@ reproducible properties.
 
 Standalone, DiagramForge answers with its own packaged tokens (``tokens/platform.json`` over
 ``tokens/builtin.json``, the look DocForge documents had when the package moved here) and writes
-PDF properties with ``pypdf``. A host such as DocForge installs its own answers once with
-:func:`set_host`, or for one block with :func:`use_host`, so a document's brand reaches its
-diagrams.
+PDF properties with ``pypdf``. A host such as DocForge gives its own answers, so a document's
+brand reaches its diagrams, in one of three ways (the first that applies wins):
+
+1. :func:`use_host` for one block (one request, one test);
+2. :func:`set_host` for the whole process;
+3. an installed distribution that declares an entry point in the ``diagramforge.host`` group,
+   naming a function that returns a :class:`Host`. It is looked up once, the first time a token or
+   a PDF property is needed, so module constants computed at import already see the caller's
+   tokens. Two such entry points are an error: the caller must choose with :func:`set_host`.
 """
 
 from __future__ import annotations
@@ -23,11 +29,13 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from functools import cache
 from importlib import resources
+from importlib.metadata import entry_points
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Protocol
 
 __all__ = [
+    "ENTRY_POINT_GROUP",
     "Host",
     "Tokens",
     "TokenSet",
@@ -158,13 +166,41 @@ def default_host() -> Host:
     )
 
 
+ENTRY_POINT_GROUP = "diagramforge.host"
+
 _DEFAULT = default_host()
 _INSTALLED: Host | None = None
 _ACTIVE: ContextVar[Host | None] = ContextVar("diagramforge_host", default=None)
+_UNSEARCHED = object()
+_discovered: object = _UNSEARCHED
+
+
+def _discover() -> Host | None:
+    found = sorted(entry_points(group=ENTRY_POINT_GROUP), key=lambda point: point.name)
+    if not found:
+        return None
+    if len(found) > 1:
+        names = ", ".join(f"{point.name} ({point.value})" for point in found)
+        raise RuntimeError(
+            f"several {ENTRY_POINT_GROUP} entry points are installed: {names}; "
+            "choose one with diagramforge.host.set_host"
+        )
+    host = found[0].load()()
+    if not isinstance(host, Host):
+        raise TypeError(f"{found[0].value} returned {type(host).__name__}, not a diagramforge Host")
+    return host
 
 
 def _host() -> Host:
-    return _ACTIVE.get() or _INSTALLED or _DEFAULT
+    global _discovered
+    active = _ACTIVE.get() or _INSTALLED
+    if active is not None:
+        return active
+    if _discovered is _UNSEARCHED:
+        # While the host's own module loads, any question gets the standalone answer.
+        _discovered = None
+        _discovered = _discover()
+    return _discovered if isinstance(_discovered, Host) else _DEFAULT
 
 
 def set_host(host: Host | None) -> None:
