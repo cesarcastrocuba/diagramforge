@@ -81,3 +81,44 @@ def test_a_caller_installs_its_own_host():
     finally:
         host.set_host(None)
     assert host.current_tokens() is not marker
+
+
+class _Point:
+    def __init__(self, name, value, factory):
+        self.name, self.value, self._factory = name, value, factory
+
+    def load(self):
+        return self._factory
+
+
+def _rediscover(monkeypatch, points):
+    monkeypatch.setattr(host, "entry_points", lambda group: points if group == host.ENTRY_POINT_GROUP else [])
+    monkeypatch.setattr(host, "_discovered", host._UNSEARCHED)
+
+
+def test_an_installed_host_is_found_by_entry_point(monkeypatch):
+    marker = host.Tokens({**host.platform_data(), "diagram": {"outline": {"fill": "#FEDCBA"}}})
+    found = host.Host(
+        current_tokens=lambda: marker,
+        load_tokens=lambda path=None: marker,
+        builtin_data=host.builtin_data,
+        platform_data=host.platform_data,
+        finalize_pdf=lambda path, **kwargs: 0,
+    )
+    _rediscover(monkeypatch, [_Point("caller", "caller.module:host", lambda: found)])
+    assert host.current_tokens() is marker
+    assert host.load_tokens() is marker
+
+
+def test_two_entry_points_are_an_error(monkeypatch):
+    _rediscover(
+        monkeypatch,
+        [_Point("a", "a:host", host.default_host), _Point("b", "b:host", host.default_host)],
+    )
+    with pytest.raises(RuntimeError, match="several"):
+        host.current_tokens()
+
+
+def test_no_entry_point_means_standalone(monkeypatch):
+    _rediscover(monkeypatch, [])
+    assert host.current_tokens().diagram == host.default_host().current_tokens().diagram

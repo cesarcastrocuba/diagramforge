@@ -11,7 +11,7 @@
 ## Next actions
 
 1. DocForge depends on DiagramForge `0.1.0`, installs its tokens and PDF properties with
-   `diagramforge.host.set_host`, imports `diagramforge` instead of `docforge.diagrams` and deletes
+   a `diagramforge.host` entry point, imports `diagramforge` instead of `docforge.diagrams` and deletes
    its copy; its CLI keeps the `docforge diagram` and `docforge icons` commands.
 2. Documentation site with CoreForge's docs-site generator and the DesignForge site theme.
 3. Phase D3: the books' Graphviz renderer and MediaForge.
