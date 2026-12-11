@@ -5,6 +5,22 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Stable ids in the SVG for animation (phase D3, `DG-DEC-001`; needed by MediaForge's
+  `MF-DEC-002`): `scene_to_svg(scene, ids="<prefix>")` draws each element, relation and boundary
+  inside its own `<g>` with a stable `id` (`<prefix>node-<id>`, `<prefix>edge-<source>-<target>`
+  with `-2`, `-3` for parallel relations, `<prefix>group-<id>`), classes `df-node`, `df-edge` and
+  `df-group`, and `data-df-*` attributes for the model id, kind and relation ends. Labels drawn
+  above every shape keep their stacking order and name their owner with `data-df-for`. A person's
+  head and an element's icon join their element's group. `edge_ids`, `node_id` and `frame_id`
+  give callers the same ids.
+
+### Unchanged
+
+- Without `ids` the SVG is byte for byte what 0.1.0 drew, so no published diagram and no golden
+  SVG changes.
+
 ## [0.1.0] - 2026-12-11
 
 ### Added
