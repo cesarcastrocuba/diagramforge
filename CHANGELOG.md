@@ -5,6 +5,10 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- Pins CoreForge v0.15.0 (`7151176`), DesignForge v0.7.0 (`f375aff`) and DiagramForge v0.3.0 (`541d133`) where used; the CONTRIBUTING stack table is regenerated.
+
 ## [0.3.0] - 2026-12-12
 
 ### Added
