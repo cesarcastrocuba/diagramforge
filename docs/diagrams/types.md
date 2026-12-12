@@ -256,7 +256,7 @@ A capability that cannot be reached from a level 1 root is drawn in its own
 column, and `validate` reports the reason. The `capability-map` document type
 generates the diagram from `data.capabilities` at `<!-- capability-map -->` and
 a definitions table at `<!-- capability-definitions -->`; see
-[docs/packs/architecture-capability-map.md](../packs/architecture/types/capability-map.md).
+[DocForge's capability-map type](https://github.com/cesarcastrocuba/docforge/blob/main/docs/packs/architecture/types/capability-map.md).
 
 ## Context maps
 
@@ -294,7 +294,7 @@ unknown context, a context related to itself, a pair related twice and a
 relationship that is both conformist and an anticorruption layer
 (`diagram_context_map_rule`). The `domain-model` document type generates the
 diagram from its data at `<!-- context-map -->`; see
-[the domain-model type](../packs/architecture/types/domain-model.md).
+[DocForge's domain-model type](https://github.com/cesarcastrocuba/docforge/blob/main/docs/packs/architecture/types/domain-model.md).
 
 ## Layered views
 
@@ -359,7 +359,7 @@ BIZBOK draws stages as chevrons; here a stage is a box and arrows give the order
 warns when the trigger or the value item is missing and when a stream has more
 than eight stages (`diagram_value_stream_rule`). The `value-stream` document type
 generates the diagram from its data at `<!-- value-stream-diagram -->`; see
-[the value-stream type](../packs/architecture/types/value-stream.md).
+[DocForge's value-stream type](https://github.com/cesarcastrocuba/docforge/blob/main/docs/packs/architecture/types/value-stream.md).
 
 ## Class diagrams
 
