@@ -98,8 +98,10 @@ here. `with host.use_host(...)` scopes a host to one block, such as one document
 ## Documentation
 
 [`docs/diagrams/`](docs/diagrams/index.md): the YAML language, the types, icons, embedding and
-layout. The commands in those pages are DocForge's (`docforge diagram`, `docforge icons`), which
-remain the command line for now.
+layout. A lone diagram file is drawn, checked, imported and compared with the
+`diagramforge` command above; the pages also show DocForge's `docforge diagram` and `docforge icons`
+where they do more, on a whole document (every block of a draft, `--print-layout`, `--suggest`,
+`--report`, `--fenced`, `icons list` and `icons show`).
 
 Documentation site: <https://cesarcastrocuba.github.io/diagramforge/>, with every example drawn
 above its YAML. The `pages` workflow writes the pages with `python -m diagramforge.sitepages

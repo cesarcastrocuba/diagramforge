@@ -2,7 +2,7 @@
 
 DocForge diagrams accept a vendor service icon per element, boundary and
 deployment node. The icons are **data, not files**: the repository ships an index
-per pack and `docforge icons sync` copies only the icons you ask for into your
+per pack and `diagramforge icons sync` (or `docforge icons sync`) copies only the icons you ask for into your
 cache, after you accept the vendor's terms.
 
 ```yaml
@@ -30,39 +30,41 @@ uv run docforge icons list
 uv run docforge icons list azure --search kubernetes
 
 # Where the cache is, which releases are synced, whether terms are accepted
-uv run docforge icons status
+diagramforge icons status
 
 # The resolved SVG and PNG paths, title, pack, release and hash
 uv run docforge icons show azure/aks
 
 # Download one pack and extract only its indexed icons
-uv run docforge icons sync azure
+diagramforge icons sync azure
 ```
 
-Every command takes `--json` and returns the usual `Result`/`Problem` envelope.
-Each one has a matching function in `docforge.api`: `icons_sync`, `icons_list`,
+`diagramforge icons` has `status` and `sync`; `list` and `show` are DocForge's. Every
+`docforge icons` command takes `--json` and returns the usual `Result`/`Problem` envelope, and
+each one has a matching function in `docforge.api`: `icons_sync`, `icons_list`,
 `icons_status` and `icons_show`.
 
 ## Terms, cache and offline use
 
 The first `sync` of a pack prints the vendor terms from
-`src/docforge/diagrams/icons/packs/<pack>/SOURCE.md` and refuses without
+`src/diagramforge/icons/packs/<pack>/SOURCE.md` and refuses without
 `--accept-terms`. Acceptance is remembered in the cache:
 
 ```bash
-uv run docforge icons sync azure --accept-terms
+diagramforge icons sync azure --accept-terms
 ```
 
 Only that command reaches the network; build and validate never do. If you
 already have the archive, or you are offline, pass it:
 
 ```bash
-uv run docforge icons sync azure --from ~/Downloads/Azure_Public_Service_Icons_V25.zip
-uv run docforge icons sync gcp --from ./gcp-icons.zip --release 2026-11
+diagramforge icons sync azure --source ~/Downloads/Azure_Public_Service_Icons_V25.zip
+diagramforge icons sync gcp --source ./gcp-icons.zip --release 2026-11
 ```
 
-The cache root is `$DOCFORGE_ICON_DIR`, else `$XDG_CACHE_HOME/docforge/icons`,
-else `~/.cache/docforge/icons`. A synced pack looks like this:
+The cache root is `$DIAGRAMFORGE_ICON_DIR`, else `$XDG_CACHE_HOME/diagramforge/icons`,
+else `~/.cache/diagramforge/icons`. The earlier `$DOCFORGE_ICON_DIR` and a cache already synced
+under `docforge/icons` still count, so nobody has to sync again. A synced pack looks like this:
 
 ```
 <root>/azure/V25/aks.svg            # the vendor file, byte for byte

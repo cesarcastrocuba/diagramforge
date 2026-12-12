@@ -393,7 +393,7 @@ reports:
 - the phase 16 steps taken.
 
 `--json` prints the same data for CI, following
-[docs/schemas/diagram-report.schema.json](../schemas/diagram-report.schema.json).
+[DocForge's `docs/schemas/diagram-report.schema.json`](https://github.com/cesarcastrocuba/docforge/blob/main/docs/schemas/diagram-report.schema.json).
 `--baseline <saved.json>` shows each metric's change against an earlier report.
 
 ## Vendor diagram guidance
@@ -485,7 +485,7 @@ An element, boundary or deployment node may name a vendor icon with
 ones you use into your cache:
 
 ```bash
-uv run docforge icons sync azure --accept-terms
+diagramforge icons sync azure --accept-terms
 uv run docforge icons list azure --search kubernetes
 ```
 
@@ -554,8 +554,8 @@ of its top, one into a circle on the circle, and one into a diamond on its edge.
 # Render every diagram block in a draft to previews/<draft>-diagram-N.svg
 uv run docforge diagram workspace/proposal/acme-cloud/draft.md
 
-# Render one diagram YAML file to <stem>.svg
-uv run docforge diagram diagrams/payments.yaml -o out/
+# Render one diagram YAML file to out/payments.svg (DiagramForge alone)
+diagramforge render diagrams/payments.yaml -o out/payments.svg
 
 # Validate without writing anything; exits 1 on an error, 0 on warnings only
 uv run docforge diagram workspace/proposal/acme-cloud/draft.md --check

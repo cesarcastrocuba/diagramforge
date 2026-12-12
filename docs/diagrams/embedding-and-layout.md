@@ -179,7 +179,7 @@ with no `at`. `span` needs a grid, so the flow copies keep `size` and leave
 
 ```bash
 # Write diagram YAML (layout: auto, no at) ready to paste in a draft
-uv run docforge diagram import architecture.mmd -o diagrams/payments.yaml
+diagramforge import architecture.mmd -o diagrams/payments.yaml
 uv run docforge diagram import architecture.d2 --fenced
 ```
 
@@ -219,13 +219,13 @@ uv run docforge diagram import order.mmd --type swimlane --fenced
 ## Import from draw.io, PlantUML or an image
 
 ```bash
-uv run docforge diagram import retouched.drawio -o diagrams/harbour.yaml
+diagramforge import retouched.drawio -o diagrams/harbour.yaml
 uv run docforge diagram import context.puml --fenced
-uv run docforge diagram import figure.svg -o diagrams/figure.yaml
+diagramforge import figure.svg -o diagrams/figure.yaml
 ```
 
 - **draw.io** (`.drawio`, plain or compressed pages; the first page is read). A
-  file written by `docforge diagram --to drawio` keeps each element's,
+  file written by `diagramforge render --to drawio` (or `docforge diagram --to drawio`) keeps each element's,
   frame's and relation's fields as `docforge_*` cell data (draw.io shows them
   under *Edit Data*), so it comes back with the same elements, frames,
   relations and `at` cells after any amount of moving and recolouring in
@@ -260,15 +260,15 @@ uv run docforge diagram import figure.svg -o diagrams/figure.yaml
 
 ```bash
 uv sync --extra vision            # OpenCV; also: apt install tesseract-ocr
-uv run docforge diagram import whiteboard.png --recognise -o diagrams/figure.yaml
-uv run docforge diagram compare diagrams/figure.yaml whiteboard.png -o compare.png
+diagramforge import whiteboard.png --recognise -o diagrams/figure.yaml
+diagramforge compare diagrams/figure.yaml whiteboard.png -o compare.png
 ```
 
   Recognition reads boxes, cylinders, people, lines with their arrowheads and
   labels (in a pill or written on the line), dashed frames and the C4 key under
   the figure (which it leaves out). It is meant for clean figures drawn with
   boxes, such as C4 diagrams, not photos of whiteboards. Over the DocForge
-  fixtures (`tests/recognition_corpus.py`), box figures exported at 1600 px
+  fixtures (DocForge's `tests/recognition_corpus.py`), box figures exported at 1600 px
   give 100 % of the elements, 98 % of the labels and 91 % of the relations;
   the same figures as small JPEGs drop to about 80 %, 60 % and 40 %. Figures
   drawn with icons and no boxes (most deployment diagrams) find about a third
@@ -277,5 +277,5 @@ uv run docforge diagram compare diagrams/figure.yaml whiteboard.png -o compare.p
   reported as `import_low_confidence`, a line with no clear arrowhead as
   `import_no_arrowhead`, and an icon that cannot be named becomes `icon: none`
   with `import_icon_unknown`. The notes name the Tesseract and OpenCV versions:
-  the same image and versions give the same YAML. `tests/recognition_corpus.py`
+  the same image and versions give the same YAML. DocForge's `tests/recognition_corpus.py`
   measures the accuracy over the DocForge fixtures.
