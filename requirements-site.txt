@@ -2,4 +2,4 @@
 # Pinned to a released CoreForge commit.
 coreforge[site] @ git+https://github.com/cesarcastrocuba/coreforge@71511764f2be701be908e82c12bc8e51635ac097 # v0.15.0
 # DesignForge's other dependency (requirements-theme.txt installs DesignForge without it).
-jsonschema>=4.10,<5
+jsonschema>=4.26.0,<5
