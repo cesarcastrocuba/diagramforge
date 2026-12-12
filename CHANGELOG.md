@@ -5,6 +5,11 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- Shared stack: CoreForge 0.13.1 (`8b214ad`, registry with DiagramForge 0.2.0) where pinned; the
+  generated stack block in `CONTRIBUTING.md` follows.
+
 ### Added
 
 - The documentation site links the Forge Platform home from its header (`[[links]]` in
