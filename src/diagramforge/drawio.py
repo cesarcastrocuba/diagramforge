@@ -29,6 +29,7 @@ from diagramforge.layout import (
 
 # Custom data draw.io keeps under "Edit Data": the model each cell came from,
 # so an import gives back the same elements, frames and relations (R5 and R9).
+# Kept from the format's first exports (before the package left DocForge), so they still import.
 DATA_PREFIX = "docforge_"
 _OPEN = re.compile(r"<mxCell id=(\"[^\"]*\"|'[^']*') value=(\"[^\"]*\"|'[^']*') ")
 

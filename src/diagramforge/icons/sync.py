@@ -1,8 +1,8 @@
-"""``docforge icons sync``: download a pack archive into the icon cache.
+"""``diagramforge icons sync``: download a pack archive into the icon cache.
 
 The vendor's terms are printed and must be accepted the first time per pack.
-Only the indexed icons are extracted, each under its DocForge id, with a PNG
-fallback for Word and PowerPoint. This is the only place DocForge reaches the
+Only the indexed icons are extracted, each under its icon id, with a PNG
+fallback for Word and PowerPoint. This is the only place DiagramForge reaches the
 network, and only when the user asks for it.
 """
 
@@ -50,7 +50,7 @@ class IconTermsError(IconPackError):
         self.terms = terms
         super().__init__(
             f"the {pack} icon terms have not been accepted; read them and run "
-            f"`docforge icons sync {pack} --accept-terms`\n\n{terms}"
+            f"`diagramforge icons sync {pack} --accept-terms`\n\n{terms}"
         )
 
 
@@ -79,7 +79,7 @@ def _archive_sha256(path: Path) -> str:
 
 def _download(url: str, destination: Path) -> None:
     request = urllib.request.Request(
-        url, headers={"User-Agent": "docforge-icons/1.0 (+https://github.com/docforge)"}
+        url, headers={"User-Agent": "diagramforge-icons/1.0 (+https://github.com/cesarcastrocuba/diagramforge)"}
     )
     with urllib.request.urlopen(request, timeout=120) as response:
         with destination.open("wb") as handle:
@@ -189,7 +189,7 @@ def sync_pack(
             cache_root=cache,
             terms=terms,
             committed=True,
-            warnings=(f"pack '{pack}' ships with DocForge; there is nothing to sync",),
+            warnings=(f"pack '{pack}' ships with DiagramForge; there is nothing to sync",),
         )
 
     if not terms_accepted(pack, cache):
@@ -202,7 +202,7 @@ def sync_pack(
             f"release '{wanted_release}' must be letters, digits, '.', '_' or '-'"
         )
 
-    with tempfile.TemporaryDirectory(prefix="docforge-icons-") as temp:
+    with tempfile.TemporaryDirectory(prefix="diagramforge-icons-") as temp:
         work = Path(temp)
         if source is not None:
             archive = Path(source)

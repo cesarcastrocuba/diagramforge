@@ -5,6 +5,10 @@ sequence diagram as YAML inside a `diagram` fenced block. The same layout is
 drawn in every output: inline SVG in PDF and HTML, native shapes with glued
 connectors in presentations, and native Word shapes in DOCX.
 
+The examples below use DocForge's commands (`docforge diagram`, `docforge icons`), which work on a
+whole document. For a lone diagram file, the `diagramforge` command does the same without
+DocForge: `diagramforge render`, `check`, `import`, `compare` and `icons` (see the README).
+
 ````markdown
 ```diagram
 type: c4-container

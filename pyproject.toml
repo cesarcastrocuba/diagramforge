@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "diagramforge"
-version = "0.2.0"
+version = "0.3.0"
 description = "Architecture diagrams as YAML: one layout, drawn as SVG, PDF, PNG and native Word and PowerPoint shapes"
 readme = "README.md"
 requires-python = ">=3.14"
@@ -14,6 +14,9 @@ dependencies = [
   "pyyaml>=6.0.1",
   "lxml>=5.0.0",
 ]
+
+[project.scripts]
+diagramforge = "diagramforge.cli:main"
 
 [project.optional-dependencies]
 # Native shapes in Word and PowerPoint files.

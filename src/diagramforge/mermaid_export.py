@@ -3,7 +3,7 @@
 GitHub, GitLab and many wikis draw Mermaid themselves, so a diagram exported
 this way can be read and edited where it is published. Mermaid lays the figure
 out again, so the export keeps the model (elements, frames, relations, labels
-and technologies) and drops what DocForge drew: positions, icons, styles, line
+and technologies) and drops what DiagramForge drew: positions, icons, styles, line
 kinds, pills, step badges and the key. :func:`mermaid_dropped` lists them.
 
 - C4 context, container and component diagrams become ``C4Context``,
@@ -31,7 +31,7 @@ C4_TYPES = {
     "c4-container": "C4Container",
     "c4-component": "C4Component",
 }
-# DocForge element kind -> C4-Mermaid macro (internal, external).
+# Diagram element kind -> C4-Mermaid macro (internal, external).
 C4_MACROS = {
     "person": ("Person", "Person_Ext"),
     "system": ("System", "System_Ext"),

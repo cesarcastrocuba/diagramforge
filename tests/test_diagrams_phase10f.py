@@ -273,7 +273,7 @@ def test_a_line_on_a_box_edge_counts_but_a_corner_graze_does_not():
 
 
 def test_the_icon_cache_is_hermetic(tmp_path):
-    cache = Path(os.environ["DOCFORGE_ICON_DIR"])
+    cache = Path(os.environ["DIAGRAMFORGE_ICON_DIR"])
     assert cache.is_dir()
     assert not str(cache).startswith(str(Path.home() / ".cache" / "docforge"))
     assert Path(os.environ["XDG_CACHE_HOME"]).is_dir()

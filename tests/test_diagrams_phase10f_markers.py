@@ -39,7 +39,7 @@ def _isolated_icon_cache(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     """Run deterministically without relying on synced vendor icon packs."""
     from diagramforge.icons import clear_caches
 
-    monkeypatch.setenv("DOCFORGE_ICON_DIR", str(tmp_path / "empty-icons"))
+    monkeypatch.setenv("DIAGRAMFORGE_ICON_DIR", str(tmp_path / "empty-icons"))
     clear_caches()
     yield
     clear_caches()

@@ -5,6 +5,26 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-12
+
+### Added
+
+- The `diagramforge` command (`DG-DEC-003`), also `python -m diagramforge`: `render` (SVG with its
+  YAML embedded, PNG, PDF, draw.io, Mermaid), `check` (`--json`, exit 1 on an error), `import`
+  (Mermaid, D2, draw.io, an exported SVG or PNG, `--recognise`), `compare`, `icons status`,
+  `icons sync` and `graphviz` (the book figures).
+- `diagramforge.host.packaged_tokens_path()`: the packaged token files, so DocForge reads the key
+  palette here instead of keeping a byte-identical copy (one document token model).
+
+### Changed
+
+- Texts, messages and the icon packs' `SOURCE.md` name DiagramForge and its command instead of
+  DocForge's. Format identifiers (`urn:docforge:diagram-source`, the PNG keyword, the `docforge_`
+  draw.io prefix) are unchanged, so earlier images still import.
+- The icon cache is `$DIAGRAMFORGE_ICON_DIR`, else `diagramforge/icons` under the XDG or home
+  cache; `$DOCFORGE_ICON_DIR` and an existing `docforge/icons` cache still count. The generic
+  pack's title is "DiagramForge generic icons"; the icon download's User-Agent names DiagramForge.
+
 ### Changed
 
 - The `pages` workflow calls CoreForge's `reusable-pages.yml` v0.14.0 (build, deploy from main, then `site-check` of the deployed pages).

@@ -1,4 +1,4 @@
-"""``docforge diagram compare <yaml> <image>``: the redraw beside the original (R13).
+"""``diagramforge compare <yaml> <image>``: the redraw beside the original (R13).
 
 The assisted redraw of a diagram that exists only as an image is a workflow, not
 an import: a person or an assistant writes the YAML, and this command renders it
@@ -80,7 +80,7 @@ def compare_images(redrawn: Path, original: Path, target: Path) -> Path:
         font = ImageFont.load_default(size=22)
     except TypeError:  # Pillow before 10.1
         font = ImageFont.load_default()
-    draw.text((8, 6), f"DocForge: {redrawn.name}", fill="black", font=font)
+    draw.text((8, 6), f"DiagramForge: {redrawn.name}", fill="black", font=font)
     draw.text((scaled[0].width + GAP + 8, 6), f"Original: {original.name}", fill="black", font=font)
     draw.line([(scaled[0].width + GAP // 2, 0), (scaled[0].width + GAP // 2, HEIGHT + CAPTION)], fill="#bbbbbb", width=2)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -91,10 +91,10 @@ def compare_images(redrawn: Path, original: Path, target: Path) -> Path:
 def compare(yaml_path: Path, image: Path, output: Optional[Path] = None, *, render: Callable):
     """Render ``yaml_path`` to PNG and write it beside ``image``; returns the target and problems.
 
-    ``render`` is the caller's diagram command (``docforge.api.diagram``): it takes the
-    YAML path and ``check``, ``output``, ``to`` and ``no_source`` keywords and returns a
-    result with ``ok`` and ``problems``. Passing it in keeps this package from importing
-    the DocForge API (``tests/test_diagrams_boundary.py``).
+    ``render`` is the caller's diagram command (DocForge passes ``docforge.api.diagram``, the
+    ``diagramforge compare`` command its own): it takes the YAML path and ``check``, ``output``,
+    ``to`` and ``no_source`` keywords and returns a result with ``ok`` and ``problems``. Passing
+    it in keeps this package from importing a host (``tests/test_host_boundary.py``).
     """
     if not image.is_file():
         raise DiagramError(f"File not found at {image}")

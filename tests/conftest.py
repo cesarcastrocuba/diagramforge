@@ -15,12 +15,12 @@ def _hermetic_icon_cache(tmp_path_factory, monkeypatch):
 
     Without this, a developer who ran ``icons sync`` sees different
     geometry from CI (and from a machine with no cache). A test that needs its
-    own pack sets ``DOCFORGE_ICON_DIR`` itself, which wins over this fixture.
+    own pack sets ``DIAGRAMFORGE_ICON_DIR`` itself, which wins over this fixture.
     """
     home = tmp_path_factory.mktemp("hermetic-cache")
     icons = home / "icons"
     icons.mkdir()
-    monkeypatch.setenv("DOCFORGE_ICON_DIR", str(icons))
+    monkeypatch.setenv("DIAGRAMFORGE_ICON_DIR", str(icons))
     monkeypatch.setenv("XDG_CACHE_HOME", str(home))
 
 

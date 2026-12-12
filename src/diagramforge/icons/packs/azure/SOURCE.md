@@ -4,7 +4,7 @@
 - **Archive**: <https://arch-center.azureedge.net/icons/Azure_Public_Service_Icons_V25.zip>
 - **Release**: V25 (Azure Public Service Icons)
 - **Read on**: 2026-11-27
-- **Files**: no icon file is committed. `docforge icons sync azure` downloads the
+- **Files**: no icon file is committed. `diagramforge icons sync azure` downloads the
   archive into the user's cache and extracts only the indexed icons.
 
 ## Terms quoted
@@ -15,7 +15,7 @@
 
 Microsoft also asks that the icons not be cropped, flipped, rotated, distorted
 or otherwise changed, and that the product name appears near the icon.
-DocForge keeps the file byte-for-byte, draws it at its aspect ratio and puts the
+DiagramForge keeps the file byte-for-byte, draws it at its aspect ratio and puts the
 indexed product title next to it.
 
 ## Layout

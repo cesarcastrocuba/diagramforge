@@ -1,6 +1,6 @@
 """Draft diagram YAML from a raster image (platform N 20c, R14-R16).
 
-``docforge diagram import image.png --recognise`` reads a picture with no
+``diagramforge import image.png --recognise`` reads a picture with no
 embedded source and gives a **draft for review**:
 
 - text: the Tesseract binary, with a fixed language, engine and page
@@ -49,7 +49,7 @@ def tools() -> Tuple[str, str]:
         import cv2
     except ImportError as error:
         raise DiagramImportError(
-            f"--recognise needs OpenCV: install DocForge with the '{EXTRA}' extra "
+            f"--recognise needs OpenCV: install DiagramForge (or DocForge) with the '{EXTRA}' extra "
             f"(uv sync --extra {EXTRA})"
         ) from error
     binary = shutil.which("tesseract")
@@ -121,7 +121,7 @@ LEGEND_WORDS = {
 
 
 def _without_legend(lines, boxes=()):
-    """The text lines without the key DocForge draws under a C4 diagram, and its box.
+    """The text lines without the key DiagramForge draws under a C4 diagram, and its box.
 
     The key is one row of kind names ("Person", "Container", "Relationship")
     beside their swatches; read as a drawing it would invent elements.
@@ -273,7 +273,7 @@ def recognise(path: Path, diagram_type: Optional[str] = None) -> ImportedDiagram
         lx0, ly0, lx1, ly1 = legend
         cv2.rectangle(ink, (lx0, ly0), (lx1, ly1), 0, thickness=-1)
     heights = [y1 - y0 for _, y0, _, y1, _, _ in lines] or [9.0 * unit]
-    unit = max(1.0, median(heights) / 9.0)  # text is about 9 pt in a DocForge figure
+    unit = max(1.0, median(heights) / 9.0)  # text is about 9 pt in a DiagramForge figure
     slack = max(3.0, 2.0 * unit)
     drawing = Drawing(slack=slack, unit=unit, raster=True)
     for x0, y0, x1, y1, text, confidence in lines:
@@ -665,7 +665,7 @@ def recognise(path: Path, diagram_type: Optional[str] = None) -> ImportedDiagram
     imported = diagram_from_drawing(drawing, diagram_type)
     notes = [n for n in imported.notes if not n.startswith("approximate import")]
     notes.insert(0, f"recognised with Tesseract {tesseract_version} ({LANGUAGE}, psm 11) and OpenCV {opencv_version}")
-    notes.append("draft for review: compare it with 'docforge diagram compare <yaml> " + path.name + "'")
+    notes.append("draft for review: compare it with 'diagramforge compare <yaml> " + path.name + "'")
     return ImportedDiagram(imported.diagram, tuple(notes), confidence=imported.confidence)
 
 
