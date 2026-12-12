@@ -13,6 +13,8 @@ versions use semantic versioning.
   YAML embedded, PNG, PDF, draw.io, Mermaid), `check` (`--json`, exit 1 on an error), `import`
   (Mermaid, D2, draw.io, an exported SVG or PNG, `--recognise`), `compare`, `icons status`,
   `icons sync` and `graphviz` (the book figures).
+- `diagramforge.host.packaged_tokens_path()`: the packaged token files, so DocForge reads the key
+  palette here instead of keeping a byte-identical copy (one document token model).
 
 ### Changed
 

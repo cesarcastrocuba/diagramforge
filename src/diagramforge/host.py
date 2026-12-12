@@ -44,6 +44,7 @@ __all__ = [
     "default_host",
     "finalize_pdf",
     "load_tokens",
+    "packaged_tokens_path",
     "platform_data",
     "set_host",
     "use_host",
@@ -92,6 +93,18 @@ class Tokens:
         if value is None:
             raise ValueError(f"color.{role}.{scheme}: scheme is not defined")
         return value
+
+
+def packaged_tokens_path(name: str = "builtin.json") -> Path:
+    """The packaged token file ``name`` (``builtin.json``, the key palette, or ``platform.json``).
+
+    The one copy of the document token model: DocForge reads its key palette here instead of
+    keeping its own file (extraction plan, wave 2). A host must not answer :func:`builtin_data`
+    through :func:`builtin_data` (it would ask itself); it reads this file.
+    """
+    if name not in ("builtin.json", "platform.json"):
+        raise ValueError(f"no packaged token file {name!r}")
+    return Path(str(resources.files("diagramforge").joinpath("tokens", name)))
 
 
 def _packaged(name: str) -> dict[str, Any]:

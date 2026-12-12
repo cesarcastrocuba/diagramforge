@@ -122,3 +122,12 @@ def test_two_entry_points_are_an_error(monkeypatch):
 def test_no_entry_point_means_standalone(monkeypatch):
     _rediscover(monkeypatch, [])
     assert host.current_tokens().diagram == host.default_host().current_tokens().diagram
+
+
+def test_packaged_tokens_path_names_the_shipped_files():
+    import json
+
+    from diagramforge.host import builtin_data, packaged_tokens_path
+
+    assert json.loads(packaged_tokens_path().read_text(encoding="utf-8")) == builtin_data()
+    assert packaged_tokens_path("platform.json").is_file()
