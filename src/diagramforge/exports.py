@@ -1,6 +1,7 @@
 """Diagram exports to other formats (platform N R4, R5, R13).
 
-``docforge diagram <file> --to svg|png|pdf|drawio|mermaid`` writes each diagram
+``diagramforge render <file> --to svg|png|pdf|drawio|mermaid`` (and DocForge's
+``docforge diagram``) writes each diagram
 in the chosen format. PNG, PDF and draw.io come from the same scene as the SVG,
 so the geometry matches; Mermaid comes from the model (see :mod:`mermaid_export`).
 """

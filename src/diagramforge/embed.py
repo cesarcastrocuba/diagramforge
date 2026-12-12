@@ -1,8 +1,8 @@
 """The diagram source carried inside exported images (platform N R13).
 
-Every SVG ``docforge diagram`` writes holds its diagram YAML in a
+Every SVG ``diagramforge render`` (or DocForge's ``docforge diagram``) writes holds its diagram YAML in a
 ``<metadata>`` element, and every PNG holds it in an ``iTXt`` chunk, so
-``docforge diagram import`` gives the YAML back unchanged. ``--no-source``
+``diagramforge import`` gives the YAML back unchanged. ``--no-source``
 leaves it out.
 
 The reader also finds the ``mxfile`` draw.io embeds in its own SVG
@@ -21,6 +21,8 @@ from typing import Iterator, Optional, Tuple
 from urllib.parse import unquote
 from xml.sax.saxutils import escape, unescape
 
+# The namespace, PNG keyword and kind keep the name the format was born with: images published
+# before the package moved out of DocForge must still import.
 NAMESPACE = "urn:docforge:diagram-source"
 PNG_KEYWORD = b"docforge:diagram"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"

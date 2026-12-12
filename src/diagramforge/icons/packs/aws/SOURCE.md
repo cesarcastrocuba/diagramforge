@@ -5,7 +5,7 @@
   `07312026`
 - **Release**: 2026-07-31 (asset package build)
 - **Read on**: 2026-11-27
-- **Files**: no icon file is committed. `docforge icons sync aws` downloads the
+- **Files**: no icon file is committed. `diagramforge icons sync aws` downloads the
   archive into the user's cache and extracts only the indexed icons.
 
 ## Terms quoted
@@ -14,10 +14,10 @@
 > architecture diagrams and to put them in whitepapers, presentations, data
 > sheets and posters.
 
-The icons are AWS copyright. AWS asks that they not be modified; DocForge keeps
+The icons are AWS copyright. AWS asks that they not be modified; DiagramForge keeps
 the file byte-for-byte, draws it at its aspect ratio and puts the indexed
 product title next to it. The AWS terms do not grant an explicit permission to
-redistribute the icons inside a tool, which is why DocForge ships none.
+redistribute the icons inside a tool, which is why DiagramForge ships none.
 
 ## Layout
 

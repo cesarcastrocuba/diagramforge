@@ -6,7 +6,7 @@ the default set, the key palette and the platform layer) and a way to give a PDF
 reproducible properties.
 
 Standalone, DiagramForge answers with its own packaged tokens (``tokens/platform.json`` over
-``tokens/builtin.json``, the look DocForge documents had when the package moved here) and writes
+``tokens/builtin.json``, the look DocForge documents had when the package moved out of DocForge) and writes
 PDF properties with ``pypdf``. A host such as DocForge gives its own answers, so a document's
 brand reaches its diagrams, in one of three ways (the first that applies wins):
 

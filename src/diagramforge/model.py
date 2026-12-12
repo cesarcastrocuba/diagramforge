@@ -1113,7 +1113,7 @@ _FRONTMATTER = re.compile(r"^---[ \t]*\r?\n(?P<body>.*?)\r?\n---[ \t]*(?:\r?\n|$
 def draft_diagram_style(text: str) -> Optional[str]:
     """The ``diagram_style`` front-matter value of a draft, or None.
 
-    Used by ``docforge diagram`` to honour a document-wide default without a
+    Used by a host (DocForge's ``docforge diagram``) to honour a document-wide default without a
     full draft parse. An unknown value is returned as written, so the caller can
     reject it with the same message the front-matter model uses.
     """

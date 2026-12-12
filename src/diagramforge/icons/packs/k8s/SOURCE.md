@@ -6,7 +6,7 @@
 - **Release**: `main` at the time of sync. A branch moves, so this pack has no
   stable release to pin; `--from` a snapshot you keep is the reproducible path.
 - **Read on**: 2026-11-27
-- **Files**: no icon file is committed. `docforge icons sync k8s` downloads the
+- **Files**: no icon file is committed. `diagramforge icons sync k8s` downloads the
   repository archive into the user's cache and extracts only the indexed icons.
 
 ## Terms quoted
@@ -16,8 +16,8 @@
 > logo is a registered trademark of The Linux Foundation, and use of it as a
 > trademark is subject to The Linux Foundation's Trademark Usage Guidelines.
 
-DocForge uses the unlabeled drawings so the product name is drawn once, by
-DocForge, next to the icon.
+DiagramForge uses the unlabeled drawings so the product name is drawn once, by
+DiagramForge, next to the icon.
 
 ## Layout
 

@@ -1,4 +1,4 @@
-"""Import Mermaid and D2 diagrams into the DocForge diagram YAML.
+"""Import Mermaid and D2 diagrams into the diagram YAML.
 
 Only the subset described in ``docs/specs/diagrams-phase6-import-autolayout.md``
 is understood. Anything else stops the import with the line number, so a
@@ -294,7 +294,7 @@ IMAGE_SUFFIXES = (".svg", ".png", ".pdf", ".jpg", ".jpeg", ".gif", ".webp", ".bm
 RASTER_STOP = (
     "'{name}' is a raster image with no diagram source in it, so it is not converted. "
     "Put it in a document as it is (![...]({name})), redraw it by hand or with an "
-    "assistant and compare the two with 'docforge diagram compare <yaml> {name}', "
+    "assistant and compare the two with 'diagramforge compare <yaml> {name}', "
     "or read it as a draft with --recognise (needs the 'vision' extra)."
 )
 
@@ -316,7 +316,7 @@ def _import_image(path: Path, suffix: str, diagram_type: Optional[str], recognis
                 f"the embedded diagram is a {diagram.type} diagram, not {diagram_type}"
             )
         return ImportedDiagram(
-            diagram, ("exact import: the DocForge source embedded in the image",), embedded.text
+            diagram, ("exact import: the diagram source embedded in the image",), embedded.text
         )
     if embedded is not None and embedded.kind == "drawio":
         from diagramforge.drawio_import import import_drawio

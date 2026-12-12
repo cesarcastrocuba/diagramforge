@@ -11,7 +11,7 @@ Two kinds of PlantUML file are read:
   them.
 
 Any other PlantUML diagram is an error that names its type. Aliases such as
-``webApp`` become DocForge ids (``web-app``).
+``webApp`` become diagram ids (``web-app``).
 """
 
 from __future__ import annotations
@@ -67,7 +67,7 @@ _OTHER_TYPES = [
 
 
 def _kebab(name: str) -> str:
-    """``webApp`` and ``Web_App`` become ``web-app`` (a DocForge element id)."""
+    """``webApp`` and ``Web_App`` become ``web-app`` (a diagram element id)."""
     text = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "-", name)
     return re.sub(r"[^a-z0-9_-]+", "-", text.replace("_", "-").lower()).strip("-")
 
@@ -193,7 +193,7 @@ def _sequence_to_mermaid(lines: List[Tuple[int, str]], notes: List[str]) -> str:
             out.append("end")
             continue
         if _DROPPED_SEQUENCE.match(line):
-            notes.append(f"line {number}: ignored '{line}' (no DocForge sequence equivalent)")
+            notes.append(f"line {number}: ignored '{line}' (no sequence-diagram equivalent)")
             continue
         raise DiagramImportError(f"line {number}: unsupported PlantUML sequence statement '{line}'")
     if title:

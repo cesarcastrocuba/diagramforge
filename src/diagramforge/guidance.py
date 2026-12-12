@@ -25,7 +25,7 @@ from __future__ import annotations
 import re
 from typing import List, Optional
 
-# Packs whose artwork is a vendor's product icon; ``generic`` is DocForge's own.
+# Packs whose artwork is a vendor's product icon; ``generic`` is DiagramForge's own.
 VENDOR_PACKS = ("aws", "azure", "gcp", "k8s")
 # Words that make a two-way relation symmetric: neither side is the caller.
 SYMMETRIC = re.compile(

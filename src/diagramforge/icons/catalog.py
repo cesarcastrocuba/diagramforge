@@ -1,9 +1,9 @@
 """The icon catalogue: packs as data, cache lookup and icon validation.
 
-DocForge ships no vendor icon file. Each pack is an index that names the file a
-service lives in inside the vendor's own archive; ``docforge icons sync`` puts
+DiagramForge ships no vendor icon file. Each pack is an index that names the file a
+service lives in inside the vendor's own archive; ``diagramforge icons sync`` puts
 the files the user asked for in their cache, where the renderers read them.
-``generic`` is the exception: DocForge's own simple icons are committed under
+``generic`` is the exception: DiagramForge's own simple icons are committed under
 ``packs/generic/svg`` because they were drawn for this project.
 
 Nothing here touches the network or draws anything. Rendering icons is phase
@@ -32,7 +32,7 @@ PACKS_DIR = Path(__file__).resolve().parent / "packs"
 """Where the committed pack data lives; tests point this at a temporary tree."""
 
 COMMITTED_PACK = "generic"
-"""The pack whose icons ship with DocForge and never need a sync."""
+"""The pack whose icons ship with DiagramForge and never need a sync."""
 
 _ICON_ID = re.compile(ICON_ID_PATTERN)
 _NATURAL = re.compile(r"(\d+)")
@@ -45,7 +45,7 @@ _PACK_LABELS = {
     "aws": "AWS",
     "gcp": "Google Cloud",
     "k8s": "Kubernetes",
-    "generic": "DocForge",
+    "generic": "DiagramForge",
 }
 
 
@@ -55,7 +55,7 @@ def icon_file_stem(file: str) -> str:
     ``10023-icon-service-Kubernetes-Services.svg`` becomes
     ``kubernetes-services``, ``Arch_Amazon-Elastic-Kubernetes-Service_64.svg``
     becomes ``amazon-elastic-kubernetes-service`` and ``svg/user.svg`` becomes
-    ``user``. Authors may write this instead of the DocForge id.
+    ``user``. Authors may write this instead of the canonical id.
     """
     stem = Path(file).stem
     stem = re.sub(r"^\d+-icon-service-", "", stem)
@@ -159,7 +159,7 @@ class ResolvedIcon:
 
 @dataclass(frozen=True)
 class SyncResult:
-    """What ``docforge icons sync`` did, or why it did nothing."""
+    """What ``diagramforge icons sync`` did, or why it did nothing."""
 
     pack: str
     release: str
@@ -174,14 +174,19 @@ class SyncResult:
 
 
 def cache_root() -> Path:
-    """The icon cache: ``$DOCFORGE_ICON_DIR``, else XDG, else ``~/.cache``."""
-    explicit = os.environ.get("DOCFORGE_ICON_DIR")
-    if explicit:
-        return Path(explicit).expanduser()
+    """The icon cache: ``$DIAGRAMFORGE_ICON_DIR``, else XDG, else ``~/.cache``.
+
+    ``$DOCFORGE_ICON_DIR`` and a cache synced under ``docforge/icons`` before the package had its
+    own name still count, so nobody has to sync again.
+    """
+    for variable in ("DIAGRAMFORGE_ICON_DIR", "DOCFORGE_ICON_DIR"):
+        explicit = os.environ.get(variable)
+        if explicit:
+            return Path(explicit).expanduser()
     xdg = os.environ.get("XDG_CACHE_HOME")
-    if xdg:
-        return Path(xdg).expanduser() / "docforge" / "icons"
-    return Path.home() / ".cache" / "docforge" / "icons"
+    base = Path(xdg).expanduser() if xdg else Path.home() / ".cache"
+    current, earlier = base / "diagramforge" / "icons", base / "docforge" / "icons"
+    return earlier if earlier.is_dir() and not current.exists() else current
 
 
 def pack_paths(packs_dir: Optional[Path] = None) -> Path:
@@ -344,7 +349,7 @@ def entry_for_name(
     """The index entry whose id, alias or vendor file stem is ``name``.
 
     An alias and the vendor file name in lower case with dashes both resolve to
-    the canonical DocForge id; the diagram keeps what the author wrote.
+    the canonical id; the diagram keeps what the author wrote.
     """
     if load_pack(pack, packs_dir) is None:
         return None
@@ -705,7 +710,7 @@ def icon_problems(
             IconProblem(
                 "diagram_icon_not_synced",
                 f"icon '{entry.id}' pins release '{pinned}', which is not synced; "
-                f"run `docforge icons sync {pack} --release {pinned}`",
+                f"run `diagramforge icons sync {pack} --release {pinned}`",
                 "warning",
             )
         ]
@@ -713,7 +718,7 @@ def icon_problems(
         return [
             IconProblem(
                 "diagram_icon_not_synced",
-                f"icon pack {pack} is not installed; run `docforge icons sync {pack}`",
+                f"icon pack {pack} is not installed; run `diagramforge icons sync {pack}`",
                 "warning",
             )
         ]
@@ -792,7 +797,7 @@ def _match_score(entry: IndexEntry, query: str) -> int:
 def pack_rows(
     packs_dir: Optional[Path] = None, root: Optional[Path] = None
 ) -> List[dict]:
-    """One row per pack for ``docforge icons status``."""
+    """One row per pack for ``diagramforge icons status``."""
     rows = []
     for name in available_packs(packs_dir):
         info = load_pack(name, packs_dir)

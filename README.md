@@ -25,6 +25,22 @@ scene = build_scene(diagram)
 write_export(scene, diagram, Path("payments.svg"), "svg")   # or pdf, png, drawio, mermaid
 ```
 
+Or from the command line, with nothing but the YAML (the built-in look, or the host's when a forge
+such as DocForge is installed):
+
+```text
+diagramforge render payments.yaml --to svg|png|pdf|drawio|mermaid   # -o OUT, --width, --no-source
+diagramforge check payments.yaml ...                                # --json; exit 1 on an error
+diagramforge import picture.svg|flow.mmd|flow.d2|page.drawio        # back to YAML; --recognise for a bare picture
+diagramforge compare payments.yaml original.png                     # the redraw beside the original
+diagramforge icons status | diagramforge icons sync aws --accept-terms
+diagramforge graphviz --check                                       # book figures, below
+```
+
+`python -m diagramforge` is the same command. The icon cache is `$DIAGRAMFORGE_ICON_DIR`, else
+`$XDG_CACHE_HOME/diagramforge/icons` or `~/.cache/diagramforge/icons`; a cache synced earlier under
+the DocForge name still counts.
+
 Install it from Git at a released commit, with the extras you need:
 
 ```text
@@ -46,10 +62,10 @@ renders them in one house style to `assets/diagrams/rendered/*.png` and records 
 `assets/diagrams/render-manifest.json`:
 
 ```text
-python -m diagramforge.graphviz            # render every figure (needs Graphviz)
-python -m diagramforge.graphviz NAME...    # render some
-python -m diagramforge.graphviz --check    # verify the manifest; needs no Graphviz
-python -m diagramforge.graphviz --style transparent   # switch style; renders every figure
+diagramforge graphviz            # render every figure (needs Graphviz)
+diagramforge graphviz NAME...    # render some
+diagramforge graphviz --check    # verify the manifest; needs no Graphviz
+diagramforge graphviz --style transparent   # switch style; renders every figure
 ```
 
 `transparent` (default for a new book) has no background, so the figure takes the page colour of

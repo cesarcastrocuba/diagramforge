@@ -215,7 +215,7 @@ def icon_url_id(url: str, *, packs_dir: Optional[Path] = None) -> Optional[str]:
 def freeze_diagram_icons(diagram, icon_theme=None):
     """Return a copy whose elements carry the icon each one resolved to.
 
-    Used by ``docforge diagram --print-layout`` so an author can paste the
+    Used by ``docforge diagram --print-layout`` (DocForge) so an author can paste the
     canonical ids into the YAML and stop depending on the theme.
     """
     if icon_theme and not getattr(diagram, "icon_theme", None):

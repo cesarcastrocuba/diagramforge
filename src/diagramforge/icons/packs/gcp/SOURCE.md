@@ -6,14 +6,14 @@
 - **Release**: legacy set as published on 2026-11-27; the download carries no
   version number, so the release name is the date this archive was read
 - **Read on**: 2026-11-27
-- **Files**: no icon file is committed. `docforge icons sync gcp` downloads the
+- **Files**: no icon file is committed. `diagramforge icons sync gcp` downloads the
   archive into the user's cache and extracts only the indexed icons.
 
 ## Terms quoted
 
 > Google Cloud icons are offered for use in architecture diagrams.
 
-A licence for the artwork was not confirmed on Google's own pages. DocForge
+A licence for the artwork was not confirmed on Google's own pages. DiagramForge
 therefore ships none, keeps each file byte-for-byte, draws it at its aspect
 ratio and puts the indexed product title next to it.
 

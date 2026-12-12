@@ -1,6 +1,6 @@
 """Import one draw.io page as diagram YAML (platform N R9).
 
-A page exported by DocForge carries each cell's model fields as ``docforge_*``
+A page exported by DiagramForge carries each cell's model fields as ``docforge_*``
 attributes of an ``<object>`` (draw.io keeps them under "Edit Data"), so the
 import gives back the same elements, frames, relations and ``at`` cells.
 
@@ -233,7 +233,7 @@ def _heuristic_element(cell: _Cell, notes: List[str]) -> Dict[str, object]:
             drawn = shape or first
             if drawn and drawn not in ("rounded", "rect", "rectangle", "label"):
                 notes.append(
-                    f"cell '{cell.id}': shape '{drawn}' has no DocForge kind; imported as a container"
+                    f"cell '{cell.id}': shape '{drawn}' has no diagram kind; imported as a container"
                 )
     if not label:
         label = icon_entry.title if icon_entry is not None else cell.id
@@ -293,7 +293,7 @@ def import_drawio(source: str, diagram_type: Optional[str] = None):
     if not members:
         raise DrawioImportError("the draw.io page has no shapes to import")
 
-    # Ids: the cell id when it is a valid DocForge id, else one from the label.
+    # Ids: the cell id when it is a valid diagram id, else one from the label.
     ids: Dict[str, str] = {}
     taken = set()
     for cell in frames + members:

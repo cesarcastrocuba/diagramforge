@@ -1,6 +1,6 @@
 """A quality report per diagram block (diagrams phase 18 R4).
 
-``docforge diagram --report`` measures what an author judges by eye: the
+``docforge diagram --report`` (DocForge) measures what an author judges by eye: the
 smallest printed text, crossings, bends, line length, pills that had to give
 way, how evenly the white space is spread, and the steps phase 16 took. It
 reads a finished scene and never changes any output.
