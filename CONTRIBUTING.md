@@ -21,6 +21,13 @@ Pull requests run `ci` (`make check` and `make full`) and the CoreForge SDLC bas
 `hygiene` (actionlint, zizmor, gitleaks, typos, editorconfig, conventions) and `code` (Ruff,
 dependency audit, licences), both pinned to a CoreForge release and blocking (`CF-DEC-004`).
 
+The code tier also runs the platform's testing strategy (forge-platform `PLAT-DEC-007`,
+[Testing](https://cesarcastrocuba.github.io/forge-platform/testing.html)): "Architecture"
+(`coreforge arch-check`: imports only the forges this repository `uses` in CoreForge's registry,
+never a higher layer) and "Coverage" (the test suite with line and branch coverage, held to
+the registry's `coverage.floor` of 65 %). Both report only until the rollout makes them
+blocking.
+
 ## Technical stack
 
 The versions below are the ones this repository uses. CoreForge's registry
@@ -35,6 +42,6 @@ or this table drift.
 | Python supported | 3.14 or later |
 | Python in CI | 3.14 |
 | Runner | ubuntu-24.04 |
-| CoreForge | v0.16.0 |
+| CoreForge | v0.17.0 |
 | DesignForge | v0.8.0 |
 <!-- coreforge:stack:end -->
