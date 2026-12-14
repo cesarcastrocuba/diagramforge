@@ -2,6 +2,11 @@
 
 What changes and why. Link the decision (`DF-DEC-NNN`) and any issue.
 
+## Documentation
+
+<!-- The "Documentation" check reads this section (PLAT-DEC-008). Keep one line: -->
+Docs: updated (list the files) | not needed because <reason>
+
 ## Callers
 
 - Does this change the output of a packaged theme (CSS, values, fonts)? Yes / No

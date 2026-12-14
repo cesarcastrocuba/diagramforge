@@ -7,6 +7,12 @@ versions use semantic versioning.
 
 ### Changed
 
+- CoreForge v0.18.0 and the documentation checks (`PLAT-DEC-008`): the hygiene "Documentation"
+  job (report-only for a week), `doc-currency.toml`, generated versions, links and test blocks in
+  `CONTRIBUTING.md` and a Documentation line in the pull request template.
+
+### Changed
+
 - Pins CoreForge v0.17.0 (`5e2e9eb`); the CONTRIBUTING stack table is regenerated. The code tier runs the "Architecture" and "Coverage" jobs of the platform's testing strategy (`PLAT-DEC-007`), report-only; CONTRIBUTING describes them.
 - Pins CoreForge v0.16.0 (`238e733`) and DesignForge v0.8.0 (`f9650df`) where used; the CONTRIBUTING stack table is regenerated.
 - Pins CoreForge v0.15.0 (`7151176`), DesignForge v0.7.0 (`f375aff`) and DiagramForge v0.3.0 (`541d133`) where used; the CONTRIBUTING stack table is regenerated.
