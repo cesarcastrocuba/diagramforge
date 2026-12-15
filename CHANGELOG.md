@@ -7,6 +7,7 @@ versions use semantic versioning.
 
 ### Changed
 
+- Pins DesignForge `v0.9.1` (`fcd258c`) and CoreForge `v0.20.0` (`9f5438c`) everywhere they are used: the documentation site gets the shared hero, breadcrumbs, cards, search, dark toggle, phone menu, Copy buttons and 404 page.
 - Pins CoreForge v0.19.0 (`c4ab4f0`: security tests, blocking architecture and coverage checks, `PLAT-DEC-007`) where used; the generated blocks are refreshed. Releases attach a CycloneDX SBOM and build-provenance attestations; Architecture and Coverage now block.
 - CoreForge v0.18.0 and the documentation checks (`PLAT-DEC-008`): the hygiene "Documentation"
   job (report-only for a week), `doc-currency.toml`, generated versions, links and test blocks in

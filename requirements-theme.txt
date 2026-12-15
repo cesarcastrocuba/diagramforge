@@ -1,4 +1,4 @@
 # The site theme (look) of the documentation site, from DesignForge, installed with --no-deps
 # (pages.yml): DesignForge 0.4.0 pins CoreForge 0.7.0 while the site generator is 0.8.0.
 # Its other dependency, jsonschema, is in requirements-site.txt.
-designforge @ git+https://github.com/cesarcastrocuba/designforge@f9650df35606319ae52d21376ff0eb40d42a4d82 # v0.8.0
+designforge @ git+https://github.com/cesarcastrocuba/designforge@fcd258c73e901b9094e506ce07ebb5fefd077f4d # v0.9.1
