@@ -8,6 +8,7 @@ engine to anyone with a diagram file and nothing else, using the built-in look
 - ``diagramforge check diagram.yaml ...`` reports the rules a diagram breaks.
 - ``diagramforge import picture.svg|flow.mmd|flow.d2`` writes the diagram back as YAML.
 - ``diagramforge compare diagram.yaml original.png`` puts the redraw beside the original.
+- ``diagramforge types [--pack NAME] [--json]`` lists the diagram types, pack by pack.
 - ``diagramforge icons status`` and ``diagramforge icons sync <pack>`` manage the icon cache.
 - ``diagramforge graphviz`` renders a book's Graphviz figures (``diagramforge.graphviz``).
 
@@ -151,6 +152,29 @@ def _icons_sync(args: argparse.Namespace) -> int:
     return 0
 
 
+def _types(args: argparse.Namespace) -> int:
+    from diagramforge.model import DIAGRAM_TYPE_NAMES
+    from diagramforge.packs import PACKS, get_pack
+
+    try:
+        packs = (get_pack(args.pack),) if args.pack else PACKS
+    except KeyError as error:
+        print(error.args[0], file=sys.stderr)
+        return 2
+    if args.json:
+        rows = [
+            {"pack": pack.name, "title": pack.title, "description": pack.description, "types": list(pack.types)}
+            for pack in packs
+        ]
+        print(json.dumps(rows, indent=2))
+        return 0
+    for pack in packs:
+        print(f"{pack.name}: {pack.description}")
+        for diagram_type in pack.types:
+            print(f"  {diagram_type:<22} {DIAGRAM_TYPE_NAMES[diagram_type]}")
+    return 0
+
+
 def parser() -> argparse.ArgumentParser:
     """The argument parser, exposed for the documentation and the tests."""
     from diagramforge.exports import FORMATS
@@ -185,6 +209,11 @@ def parser() -> argparse.ArgumentParser:
     compare.add_argument("image", type=Path, help="the original picture")
     compare.add_argument("-o", "--output", type=Path, help="output PNG (default: <yaml>.compare.png)")
     compare.set_defaults(run=_compare)
+
+    types = commands.add_parser("types", help="the diagram types, pack by pack")
+    types.add_argument("--pack", help="only this pack, such as generic, architecture or security")
+    types.add_argument("--json", action="store_true")
+    types.set_defaults(run=_types)
 
     icons = commands.add_parser("icons", help="icon packs and their cache")
     icon_commands = icons.add_subparsers(dest="icons_command", required=True)

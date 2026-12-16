@@ -5,7 +5,7 @@
 | Repository | Public, created by the Owner on 2026-12-11 (`DG-DEC-001`) |
 | Package | `diagramforge`, moved from DocForge `main` 704bf3e with its history (21 commits); standalone tokens and PDF properties through `diagramforge.host` |
 | Tests | The 28 diagram test files with no other DocForge import (over 600 tests). The diagram tests that go through DocForge's CLI, API, renderers or validators stay in DocForge |
-| Release | `0.3.0` (the `diagramforge` command, `DG-DEC-003`), after `0.2.0` (`1cbc147`, Graphviz renderer for the books, `DG-DEC-002`) and `0.1.0` (`0b2ab9b`, 2026-12-11) |
+| Release | `0.4.0` (diagram packs generic, architecture, security and the security types attack-tree, coverage-matrix, incident-timeline, `DG-DEC-004`), after `0.3.0` (the `diagramforge` command, `DG-DEC-003`), after `0.2.0` (`1cbc147`, Graphviz renderer for the books, `DG-DEC-002`) and `0.1.0` (`0b2ab9b`, 2026-12-11) |
 | Callers | DocForge (documents, through its `diagramforge.host` entry point; `docforge diagram` wraps the `diagramforge` command; pinned at `v0.3.0` from DocForge `0.8.0`), HandbookForge (`handbookforge diagrams` on `diagramforge.graphviz`, `v0.3.0` from HandbookForge `0.34.0`), Forge Platform (its architecture diagram) |
 | Documentation site | `pages` workflow: `diagramforge.sitepages` draws the examples, CoreForge's `reusable-pages.yml` builds the site with the DesignForge site theme (`v0.8.0`); deploys from `main` to <https://cesarcastrocuba.github.io/diagramforge/> |
 
@@ -16,3 +16,6 @@
 2. Done in `0.3.0` (`DG-DEC-003`): the `diagramforge` command (`render`, `check`, `import`,
    `compare`, `icons status|sync`, `graphviz`). The guides use it for a lone diagram file and keep
    DocForge's commands for what works on a whole document.
+3. Done in `0.4.0` (`DG-DEC-004`): diagram packs with DocForge's pack names and the security
+   pack (`attack-tree`, `coverage-matrix`, `incident-timeline`). DocForge's `security` document
+   pack and the security cases use them.

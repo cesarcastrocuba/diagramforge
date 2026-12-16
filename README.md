@@ -6,10 +6,16 @@ PowerPoint and Word. DocForge, the Handbook library and MediaForge use it (`DG-D
 
 ## Diagram types
 
-C4 context, container and component views, deployment, sequence, dataflow (with trust
-boundaries), swimlane, capability map, context map, layered view, value stream, class, entity
-relationship, state machine, module dependencies, units and more. See
-[`docs/diagrams/types.md`](docs/diagrams/types.md).
+Every diagram type belongs to one pack, named like DocForge's document packs (`DG-DEC-004`):
+
+| Pack | Types |
+| --- | --- |
+| `generic` | sequence, swimlane, dataflow (with trust boundaries), units |
+| `architecture` | C4 context, container and component, deployment, layered view, capability map, value stream, context map, class, entity relationship, state machine, module dependencies |
+| `security` | attack tree, coverage matrix, incident timeline |
+
+`diagramforge types` lists them; [`docs/diagrams/types.md`](docs/diagrams/types.md) links one
+page per pack, each type with when to use it and a complete example.
 
 ## Using it
 
@@ -33,6 +39,7 @@ diagramforge render payments.yaml --to svg|png|pdf|drawio|mermaid   # -o OUT, --
 diagramforge check payments.yaml ...                                # --json; exit 1 on an error
 diagramforge import picture.svg|flow.mmd|flow.d2|page.drawio        # back to YAML; --recognise for a bare picture
 diagramforge compare payments.yaml original.png                     # the redraw beside the original
+diagramforge types                                                  # the types, pack by pack; --pack NAME, --json
 diagramforge icons status | diagramforge icons sync aws --accept-terms
 diagramforge graphviz --check                                       # book figures, below
 ```

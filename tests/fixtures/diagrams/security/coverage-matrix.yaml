@@ -1,0 +1,18 @@
+type: coverage-matrix
+title: Detection coverage of the checkout estate
+alt: Coverage of three ATT&CK tactics by the detections.
+columns:
+  - id: initial-access
+    label: Initial access
+    items:
+      - {label: Valid accounts, ref: T1078, coverage: partial}
+      - {label: Exploit public-facing application, ref: T1190, coverage: full}
+  - id: credential-access
+    label: Credential access
+    items:
+      - {label: Brute force, ref: T1110, coverage: full}
+      - {label: Steal web session cookie, ref: T1539, coverage: none}
+  - id: exfiltration
+    label: Exfiltration
+    items:
+      - {label: Exfiltration over web service, ref: T1567, coverage: none}

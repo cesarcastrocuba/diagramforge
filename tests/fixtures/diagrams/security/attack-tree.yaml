@@ -1,0 +1,11 @@
+type: attack-tree
+title: Take over a customer account
+alt: An attack tree for taking over a customer account.
+nodes:
+  - {id: goal, label: Take over a customer account}
+  - {id: password, label: Learn the password, parent: goal}
+  - {id: stuffing, label: Credential stuffing with leaked lists, parent: password, feasibility: high, mitigations: [Breached-password check, Login rate limits]}
+  - {id: phishing, label: Phishing page for the store, parent: password, feasibility: medium, mitigations: [Passkeys for staff and customers]}
+  - {id: session, label: Steal a live session, parent: goal, gate: and}
+  - {id: xss, label: Inject script in a review, parent: session, feasibility: low, mitigations: [Output encoding and CSP]}
+  - {id: cookie, label: Read the session cookie, parent: session, feasibility: low, mitigations: [HttpOnly cookies]}

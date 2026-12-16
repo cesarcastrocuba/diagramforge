@@ -1,0 +1,14 @@
+type: incident-timeline
+title: Refund fraud through the support assistant
+alt: Timeline of the refund fraud incident from the first alert to closure.
+phases:
+  - {id: detect, label: Detect}
+  - {id: respond, label: Respond}
+  - {id: recover, label: Recover}
+events:
+  - {id: alert, time: "02:10", label: Refund volume alert fires, phase: detect}
+  - {id: declared, time: "02:25", label: Incident declared, kind: milestone, phase: detect}
+  - {id: disable, time: "02:40", label: Assistant refund tool disabled, kind: action, phase: respond}
+  - {id: contained, time: "03:05", label: Contained, kind: milestone, phase: respond}
+  - {id: reverse, time: "09:30", label: Fraudulent refunds reversed, kind: action, phase: recover}
+  - {id: closed, time: "17:00", label: Incident closed, kind: milestone, phase: recover}
