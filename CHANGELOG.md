@@ -5,6 +5,10 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- DesignForge `v0.9.2` (`d2c8aed`, `DF-DEC-006`): the site moves like the Quarto sites (theme change revealed in a circle from the toggle, page transition, scroll reveals, link underline, button lift, CSS reading progress) and a `site-diagram` figure turns to light lines in dark mode.
+
 ## [0.4.0] - 2026-12-16
 
 ### Added
