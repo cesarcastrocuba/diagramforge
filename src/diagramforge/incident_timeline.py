@@ -20,6 +20,7 @@ from typing import Dict, List, Literal, Optional, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from diagramforge.host import current_tokens
 from diagramforge.layout import (
     CAPTION_HEIGHT,
     MARGIN,
@@ -147,6 +148,8 @@ def build_incident_timeline_scene(diagram: IncidentTimelineDiagram, caption: boo
     labels_by_phase = {phase.id: phase.label for phase in diagram.phases}
     tint_by_phase = {phase.id: PHASE_TINTS[i % len(PHASE_TINTS)] for i, phase in enumerate(diagram.phases)}
     count = len(diagram.events)
+    # The time sits on the page colour, so it reads as a label, not a box.
+    canvas = current_tokens().color_value("canvas")
     top = MARGIN
     if diagram.phases:
         for phase_id, first, last in _runs(diagram):
@@ -199,8 +202,8 @@ def build_incident_timeline_scene(diagram: IncidentTimelineDiagram, caption: boo
                 y=time_y,
                 w=SLOT_W - 8,
                 h=TIME_H,
-                fill="#FFFFFF",
-                stroke="#FFFFFF",
+                fill=canvas,
+                stroke=canvas,
                 text=(SceneText(event.time, TIME_SIZE, bold=True, color=MUTED),),
                 shape="rect",
                 stroke_width=0.0,
