@@ -94,6 +94,9 @@ DIAGRAM_TYPE_NAMES = {
     "er-diagram": "Entity-relationship",
     "state-machine": "State machine",
     "module-dependencies": "Module dependencies",
+    "attack-tree": "Attack tree",
+    "coverage-matrix": "Coverage matrix",
+    "incident-timeline": "Incident timeline",
 }
 
 _FENCE_ANY = re.compile(r"^(?P<indent>[ \t]*)(?P<fence>`{3,}|~{3,})(?P<info>.*)$")

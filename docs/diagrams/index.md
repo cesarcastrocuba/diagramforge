@@ -95,7 +95,8 @@ shape, scaled down, with the same colours.
 The key wraps into rows inside the diagram width, adds height below the drawing
 and never moves an element. Turn it off, or on for a sequence, swimlane or data
 flow diagram, with `legend: none` / `legend: auto`; the default is `auto` for the
-C4 and deployment types and `none` for the rest.
+C4, deployment, capability-map, layered-view and units types and the three types of the
+[security pack](pack-security.md), and `none` for the rest.
 
 `key: bottom | top-left | right` moves the key, like the legend of a hand-drawn
 view. `bottom` (the default) keeps it under the drawing. `top-left` draws the

@@ -12,11 +12,37 @@ from typing import Dict, List, Optional
 
 import yaml
 
-EXTENDED_TYPES = frozenset({"swimlane", "dataflow", "capability-map", "units", "context-map", "layered-view", "value-stream", "class-diagram", "er-diagram", "state-machine", "module-dependencies"})
+# The security pack (DG-DEC-004): type -> (module, name stem). Each module has
+# validate_<stem>_data, check_<stem>, build_<stem>_scene, place_<stem>,
+# <stem>_visible_text and <stem>_to_yaml.
+SECURITY_TYPES = {
+    "attack-tree": ("attack_tree", "attack_tree"),
+    "coverage-matrix": ("coverage_matrix", "coverage_matrix"),
+    "incident-timeline": ("incident_timeline", "incident_timeline"),
+}
+
+EXTENDED_TYPES = frozenset(
+    {"swimlane", "dataflow", "capability-map", "units", "context-map", "layered-view", "value-stream", "class-diagram", "er-diagram", "state-machine", "module-dependencies"}
+    | set(SECURITY_TYPES)
+)
+
+
+def _security(diagram_type, pattern: str):
+    """The function ``pattern`` (with ``{}`` for the stem) of a security-pack type, or None."""
+    entry = SECURITY_TYPES.get(diagram_type)
+    if entry is None:
+        return None
+    from importlib import import_module
+
+    module, stem = entry
+    return getattr(import_module(f"diagramforge.{module}"), pattern.format(stem))
 
 
 def validate_extended(data: Dict[str, object]):
     """Build the model for a non-C4 type from parsed YAML."""
+    handler = _security(data.get("type"), "validate_{}_data")
+    if handler is not None:
+        return handler(data)
     if data.get("type") in ("class-diagram", "er-diagram"):
         from diagramforge.structure import validate_structure_data
 
@@ -60,6 +86,9 @@ def validate_extended(data: Dict[str, object]):
 
 def check_extended(diagram, *, region=None):
     """Check one non-C4 diagram with its own rules."""
+    handler = _security(diagram.type, "check_{}")
+    if handler is not None:
+        return handler(diagram)
     if diagram.type in ("class-diagram", "er-diagram"):
         from diagramforge.structure import check_structure
 
@@ -103,6 +132,9 @@ def check_extended(diagram, *, region=None):
 
 def scene_for_extended(diagram, caption: bool, *, region=None):
     """Lay out one non-C4 diagram as the shared ``Scene``."""
+    handler = _security(diagram.type, "build_{}_scene")
+    if handler is not None:
+        return handler(diagram, caption)
     if diagram.type in ("class-diagram", "er-diagram"):
         from diagramforge.structure import build_structure_scene
 
@@ -146,6 +178,9 @@ def scene_for_extended(diagram, caption: bool, *, region=None):
 
 def place_extended(diagram, *, region=None):
     """Fill in the computed coordinates of a non-C4 diagram."""
+    handler = _security(diagram.type, "place_{}")
+    if handler is not None:
+        return handler(diagram)
     if diagram.type in ("class-diagram", "er-diagram"):
         from diagramforge.structure import place_structure
 
@@ -189,6 +224,9 @@ def place_extended(diagram, *, region=None):
 
 def extended_visible_text(diagram) -> List[str]:
     """Everything a reader sees, for the evidence check."""
+    handler = _security(diagram.type, "{}_visible_text")
+    if handler is not None:
+        return handler(diagram)
     if diagram.type in ("class-diagram", "er-diagram"):
         from diagramforge.structure import structure_visible_text
 
@@ -257,6 +295,9 @@ class _ExtendedDumper(yaml.SafeDumper):
 
 def extended_to_yaml(diagram, include_layout: bool = True) -> str:
     """Serialise a non-C4 diagram in a stable key order."""
+    handler = _security(diagram.type, "{}_to_yaml")
+    if handler is not None:
+        return handler(diagram)
     if diagram.type in ("class-diagram", "er-diagram"):
         from diagramforge.structure import structure_to_yaml
 

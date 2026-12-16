@@ -5,8 +5,28 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-16
+
+### Added
+
+- Diagram packs (`DG-DEC-004`): every diagram type belongs to exactly one pack, named like
+  DocForge's document packs. `generic`: sequence, swimlane, dataflow, units. `architecture`: the
+  C4 views, deployment, layered view, capability map, value stream, context map, class,
+  entity-relationship, state machine, module dependencies. `security`: the three new types below.
+  `diagramforge.packs` holds the list; `diagramforge types [--pack NAME] [--json]` prints it.
+  Type names are unchanged and stay unique, so every published diagram still parses.
+- The security pack: `attack-tree` (Schneier attack trees: one goal, OR/AND refinements,
+  feasibility of each attack step, mitigations under it), `coverage-matrix` (what detections or
+  controls cover, column by column, with `full`/`partial`/`none`/`not-applicable` written in the
+  cell and counted in the key) and `incident-timeline` (events, response actions and milestones
+  of one incident on a time axis, with optional phase bands). Automatic layout, a key by default,
+  and every export: SVG, PNG, PDF, draw.io and native PowerPoint and Word shapes (no Mermaid).
+
 ### Changed
 
+- The diagram-type guide is split into one page per pack (`docs/diagrams/pack-*.md`);
+  `docs/diagrams/types.md` (`types.html` on the site) is now the overview that links them. The
+  anchors of the types moved to the pack pages.
 - Pins DesignForge `v0.9.1` (`fcd258c`) and CoreForge `v0.20.0` (`9f5438c`) everywhere they are used: the documentation site gets the shared hero, breadcrumbs, cards, search, dark toggle, phone menu, Copy buttons and 404 page.
 - Pins CoreForge v0.19.0 (`c4ab4f0`: security tests, blocking architecture and coverage checks, `PLAT-DEC-007`) where used; the generated blocks are refreshed. Releases attach a CycloneDX SBOM and build-provenance attestations; Architecture and Coverage now block.
 - CoreForge v0.18.0 and the documentation checks (`PLAT-DEC-008`): the hygiene "Documentation"

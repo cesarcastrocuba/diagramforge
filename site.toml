@@ -24,7 +24,26 @@ icon = "house"
 source = "docs/site/types.md"
 title = "Diagram types"
 output = "types.html"
+menu = "Diagram packs"
 icon = "diagram-3"
+
+[[pages]]
+source = "docs/site/pack-generic.md"
+title = "Generic pack"
+output = "pack-generic.html"
+menu = "Diagram packs"
+
+[[pages]]
+source = "docs/site/pack-architecture.md"
+title = "Architecture pack"
+output = "pack-architecture.html"
+menu = "Diagram packs"
+
+[[pages]]
+source = "docs/site/pack-security.md"
+title = "Security pack"
+output = "pack-security.html"
+menu = "Diagram packs"
 
 [[pages]]
 source = "docs/site/index.md"

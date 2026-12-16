@@ -31,5 +31,5 @@ jobs:
         python -m diagramforge.sitepages docs/site
         coreforge-docsite site.toml --theme-dir _theme --out _site
       deploy: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
-      check-pages: types.html writing.html icons.html
+      check-pages: types.html pack-generic.html pack-architecture.html pack-security.html writing.html icons.html
       product: diagramforge

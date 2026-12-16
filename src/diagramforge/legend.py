@@ -66,6 +66,9 @@ DEFAULT_LEGEND: Dict[str, str] = {
     "er-diagram": "none",
     "state-machine": "none",
     "module-dependencies": "none",
+    "attack-tree": "auto",
+    "coverage-matrix": "auto",
+    "incident-timeline": "auto",
 }
 
 

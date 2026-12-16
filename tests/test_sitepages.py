@@ -43,7 +43,7 @@ def test_a_complete_example_is_drawn_above_its_source():
 def test_every_guide_example_draws_and_site_toml_lists_every_page(tmp_path):
     written = sitepages.write_pages(tmp_path, ROOT / "docs" / "diagrams")
     assert {p.name for p in written} == {p.name for p in (ROOT / "docs" / "diagrams").glob("*.md")}
-    assert "diagram-example" in (tmp_path / "types.md").read_text(encoding="utf-8")
+    assert "diagram-example" in (tmp_path / "pack-architecture.md").read_text(encoding="utf-8")
     config = tomllib.loads((ROOT / "site.toml").read_text(encoding="utf-8"))
     sources = {page["source"] for page in config["pages"]}
     assert {f"docs/site/{p.name}" for p in written} <= sources
@@ -52,4 +52,4 @@ def test_every_guide_example_draws_and_site_toml_lists_every_page(tmp_path):
 
 def test_cli_writes_the_pages(tmp_path, capsys):
     assert sitepages.main([str(tmp_path), "--guides", str(ROOT / "docs" / "diagrams")]) == 0
-    assert "sitepages: 4 page(s)" in capsys.readouterr().out
+    assert "sitepages: 7 page(s)" in capsys.readouterr().out
