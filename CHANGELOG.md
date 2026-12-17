@@ -7,8 +7,6 @@ versions use semantic versioning.
 
 ### Added
 
-- Infographic `steps` and `stats` with `orientation: landscape` keep every item on one row (a poster band).
-
 - `mindmap` diagram type in the `generic` pack (`DG-DEC-005`): one topic in the middle, main
   branches split to both sides in their own colours, every leaf on its own row, automatic layout,
   no key, native Mermaid `mindmap` export. Adds a type; no existing drawing changes.
