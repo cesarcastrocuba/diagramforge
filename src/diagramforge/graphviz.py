@@ -49,6 +49,7 @@ __all__ = [
     "main",
     "render",
     "render_all",
+    "svg",
 ]
 
 _CLASSIC = {
@@ -224,6 +225,14 @@ class Book:
         except (OSError, ValueError):
             return None
 
+    def svg(self, name: str) -> str:
+        """The figure ``name`` (its source file without ``.dot``) as SVG, in the book's style."""
+
+        path = self.src / f"{name}.dot"
+        if not path.is_file():
+            raise FileNotFoundError(f"no source {path}")
+        return svg(path.read_text(encoding="utf-8"), self.style_name())
+
     def style_name(self) -> str:
         """The style the manifest records, or the default for a book without one."""
 
@@ -254,6 +263,24 @@ def render(book: Book, path: Path, style: str) -> int:
     if width > values["max_width_px"]:
         raise SystemExit(f"{path.name}: {width} px is wider than {values['max_width_px']} px")
     return width
+
+
+def svg(source: str, style: str | dict = DEFAULT_STYLE) -> str:
+    """One structure-only source drawn as SVG in a house style (needs Graphviz's ``dot``).
+
+    The books commit PNGs; a caller that animates a figure (``diagramforge.reveal``) draws the
+    same source as SVG, with the same composed text, so the two look alike. Graphviz keeps every
+    node, edge and cluster in its own ``<g>`` named by its ``<title>``.
+    """
+
+    text = compose(source, style)
+    try:
+        done = subprocess.run(["dot", "-Tsvg"], input=text.encode(), capture_output=True, check=True)
+    except FileNotFoundError as error:
+        raise RuntimeError("Graphviz is not installed: 'dot' was not found on PATH") from error
+    except subprocess.CalledProcessError as error:
+        raise RuntimeError(f"Graphviz failed: {error.stderr.decode(errors='replace').strip()}") from error
+    return done.stdout.decode("utf-8")
 
 
 def _entry(book: Book, path: Path, style: str) -> dict:

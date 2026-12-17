@@ -5,6 +5,21 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-17
+
+### Added
+
+- `diagramforge.reveal` reveals a figure step by step for a video or a slide (`DG-DEC-001`, phase
+  D3, serving MediaForge): `parts(svg)` lists the nodes, edges and clusters of a Graphviz SVG (and
+  of a DiagramForge SVG drawn with stable ids), `stage(svg, plan)` writes each part's step as
+  `data-df-step` (an edge comes with the later of its ends, a cluster with its first node, an
+  unnamed node is there from the start; an unknown name lists the parts) and `inline(svg, prefix)`
+  readies the SVG for an HTML page. Timing stays with the caller.
+- `diagramforge.graphviz.svg(source, style)` and `Book.svg(name)` draw a book's figure as SVG in
+  its house style, from the same composed source as the PNG.
+- `diagramforge reveal figure.dot|figure.svg [--plan "a | b c"]` lists a figure's parts or writes
+  the staged SVG.
+
 ### Changed
 
 - DesignForge `v0.9.3` (`896a8ec`, `DF-DEC-006`): the site moves like the Quarto sites (theme change revealed in a circle from the toggle, page transition, scroll reveals, link underline, button lift, CSS reading progress) and a `site-diagram` figure turns to light lines in dark mode.

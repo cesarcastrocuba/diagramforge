@@ -1,0 +1,10 @@
+digraph G {
+ rankdir=LR;
+ own [class="focal", label="Owning service"];
+ api [label="Published API"];
+ subgraph cluster_consumers { label="Consumers";
+  proj [label="Read model"];
+  an [label="Analytics"];
+ }
+ own->api; api->proj; own->an [label="feeds"];
+}

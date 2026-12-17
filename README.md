@@ -79,6 +79,20 @@ diagramforge graphviz --style transparent   # switch style; renders every figure
 every edition and web theme; `classic` is the white style the architecture trilogy shipped
 (`DG-DEC-002`). Books run it through HandbookForge: `handbookforge diagrams`.
 
+### Revealing a figure step by step
+
+A video shows a figure a part at a time, as the narration names each part. `diagramforge.reveal`
+reads the parts of the SVG (a Graphviz figure, or a DiagramForge diagram drawn with stable ids)
+and writes each part's step as `data-df-step`; the caller decides when each step shows:
+
+```text
+diagramforge reveal assets/diagrams/src/ch03-add-loop.dot                  # list the parts
+diagramforge reveal assets/diagrams/src/ch03-add-loop.dot --plan "d | s | i | v adr" -o staged.svg
+```
+
+An edge comes with the later of its two ends, a cluster with the first node inside it, and a node
+the plan does not name is there from the start. MediaForge uses it for its chapter videos.
+
 ## The host
 
 DiagramForge imports no forge. The look (colours, fonts, per-type styles) and the PDF properties
