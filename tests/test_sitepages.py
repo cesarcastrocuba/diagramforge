@@ -52,4 +52,4 @@ def test_every_guide_example_draws_and_site_toml_lists_every_page(tmp_path):
 
 def test_cli_writes_the_pages(tmp_path, capsys):
     assert sitepages.main([str(tmp_path), "--guides", str(ROOT / "docs" / "diagrams")]) == 0
-    assert "sitepages: 8 page(s)" in capsys.readouterr().out
+    assert "sitepages: 9 page(s)" in capsys.readouterr().out

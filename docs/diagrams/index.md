@@ -5,9 +5,11 @@ sequence diagram as YAML inside a `diagram` fenced block. The same layout is
 drawn in every output: inline SVG in PDF and HTML, native shapes with glued
 connectors in presentations, and native Word shapes in DOCX.
 
-The examples below use DocForge's commands (`docforge diagram`, `docforge icons`), which work on a
-whole document. For a lone diagram file, the `diagramforge` command does the same without
-DocForge: `diagramforge render`, `check`, `import`, `compare` and `icons` (see the README).
+The examples below use the `diagramforge` command (`render`, `check`, `report`, `layout`,
+`import`, `compare`, `icons`; see the README). It reads a diagram YAML file or a Markdown file,
+whose fenced `diagram` blocks it reads one by one. A forge that embeds diagrams in its documents
+has its own commands on top: DocForge's are in
+[Diagrams in documents](in-documents.md).
 
 ````markdown
 ```diagram
@@ -279,7 +281,7 @@ by its role in the flow: inputs on the left, the main line by rank, supports
 below the element they serve, and external systems in a bottom row. It then
 searches for the order with the fewest crossings. `role: input | main | support
 | external` overrides the inferred role. Elements that keep an `at` stay pinned,
-and the others are placed around them. `docforge diagram <file> --suggest`
+and the others are placed around them. `diagramforge layout <file> --suggest`
 prints the block with the chosen `at` values, and `--write` writes them back
 into the file. Only `at:` text is added.
 
@@ -382,8 +384,8 @@ A level 1 view in the classic style can be too tight for a merged label. Use
 
 ## Quality report
 
-`docforge diagram <file> --report` measures each block and writes nothing. It
-reports:
+`diagramforge report <file>` measures each diagram (each block of a Markdown file) and writes
+nothing. It reports:
 
 - the smallest text, on its slide region in a deck;
 - crossing pairs;
@@ -393,13 +395,19 @@ reports:
 - the whitespace balance (the widest gap between tracks over the narrowest);
 - the phase 16 steps taken.
 
-`--json` prints the same data for CI, following
-[DocForge's `docs/schemas/diagram-report.schema.json`](https://github.com/cesarcastrocuba/docforge/blob/main/docs/schemas/diagram-report.schema.json).
-`--baseline <saved.json>` shows each metric's change against an earlier report.
+`--json` prints the same data for CI, following the JSON Schema the package ships,
+[`diagram-report.schema.json`](https://github.com/cesarcastrocuba/diagramforge/blob/main/src/diagramforge/schemas/diagram-report.schema.json)
+(`diagramforge.report.REPORT_SCHEMA`). `--baseline <saved.json>` shows each metric's change
+against an earlier report.
+
+```bash
+diagramforge report diagrams/payments.yaml --json > before.json
+diagramforge report diagrams/payments.yaml --baseline before.json
+```
 
 ## Vendor diagram guidance
 
-DocForge follows the diagram advice of the three cloud vendors:
+DiagramForge follows the diagram advice of the three cloud vendors:
 
 - [Azure Well-Architected: architecture design diagrams](https://learn.microsoft.com/azure/well-architected/architect-role/design-diagrams)
 - [Azure architecture icons](https://learn.microsoft.com/azure/architecture/icons/)
@@ -487,7 +495,7 @@ ones you use into your cache:
 
 ```bash
 diagramforge icons sync azure --accept-terms
-uv run docforge icons list azure --search kubernetes
+diagramforge icons list azure --search kubernetes
 ```
 
 Pin a release per pack with a diagram-level `icons:` map, such as
@@ -537,9 +545,8 @@ error with the same message.
 
 ## Notation checks
 
-`validate` and `docforge diagram --check` also report three notation warnings,
-for C4 and deployment diagrams only. Warnings are printed but never fail a
-build or make `validate` invalid:
+`diagramforge check` also reports three notation warnings, for C4 and deployment diagrams
+only. Warnings are printed but never fail the check (nor a host's build):
 
 | Rule | When |
 | --- | --- |
@@ -552,17 +559,14 @@ rectangle around it: the arrowhead of a line into a database stops on the curve
 of its top, one into a circle on the circle, and one into a diamond on its edge.
 
 ```bash
-# Render every diagram block in a draft to previews/<draft>-diagram-N.svg
-uv run docforge diagram workspace/proposal/acme-cloud/draft.md
-
-# Render one diagram YAML file to out/payments.svg (DiagramForge alone)
+# Render one diagram YAML file to out/payments.svg
 diagramforge render diagrams/payments.yaml -o out/payments.svg
 
-# Validate without writing anything; exits 1 on an error, 0 on warnings only
-uv run docforge diagram workspace/proposal/acme-cloud/draft.md --check
+# Check a diagram file, or every block of a Markdown file; exits 1 on an error, 0 on warnings only
+diagramforge check diagrams/payments.yaml notes/architecture.md
 ```
 
-`validate` reports diagram problems with their rule name (`diagram_syntax`,
+`check` reports diagram problems with their rule name (`diagram_syntax`,
 `diagram_kind`, `diagram_duplicate_id`, `diagram_unknown_reference`,
 `diagram_overlap`, `diagram_boundary_overlap`, `diagram_boundary_nesting`,
 `diagram_self_relation`, `diagram_line_crosses_element`,
@@ -570,10 +574,8 @@ uv run docforge diagram workspace/proposal/acme-cloud/draft.md --check
 `diagram_line_crossings` (an info count for the compact layout),
 plus `diagram_node_cycle`, `diagram_node_parent` for deployment nodes and nested
 boundaries, and `diagram_fragment` for sequence fragments). Relations between the
-same pair of elements are offset so they do not overlap. Style and language
-checks ignore the YAML; placeholders inside a diagram are still errors, while the
-evidence check reads the diagram's visible labels and technologies. A diagram
-wider than three grid columns (660 pt, from `3*CELL_W + 2*GAP_X + 2*MARGIN`) is
-wider than a portrait page prints cleanly. It moves to its own landscape page and
-only warns `diagram_too_wide` when it is still too wide there; the message names
-the columns that fit.
+same pair of elements are offset so they do not overlap. A diagram wider than three grid
+columns (660 pt, from `3*CELL_W + 2*GAP_X + 2*MARGIN`) is wider than a portrait page prints
+cleanly. A host that prints pages decides what to do: DocForge gives such a diagram a landscape
+page of its own (see [Embedding and layout](embedding-and-layout.md#page-orientation)) and its
+`validate` warns `diagram_too_wide` only when it is still too wide there.

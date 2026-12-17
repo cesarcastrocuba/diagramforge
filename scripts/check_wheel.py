@@ -1,4 +1,4 @@
-"""Build the wheel and check that it ships every token file and icon pack."""
+"""Build the wheel and check that it ships every token file, schema and icon pack."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "src" / "diagramforge"
-DATA = ("tokens", "icons/packs")
+DATA = ("tokens", "schemas", "icons/packs")
 
 
 def main() -> int:

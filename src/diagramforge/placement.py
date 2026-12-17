@@ -908,3 +908,42 @@ def suggested_source(source: str) -> Tuple[str, List[str]]:
     for index, text in sorted(edits, reverse=True):
         source = source[:index] + text + source[index:]
     return source, placed
+
+
+def suggested_text(text: str, blocks=None) -> Tuple[str, List[dict]]:
+    """``suggested_source`` over a whole file: one YAML diagram, or every block of a Markdown file.
+
+    ``blocks`` are the file's ``find_diagram_blocks``; ``None`` means the text is one diagram.
+    Returns the new text and one suggestion per diagram: its ``line``, its new ``yaml``, the ids
+    it ``placed`` and, when it does not parse, the ``error`` (that diagram stays as written).
+    """
+    from diagramforge.model import DiagramError
+
+    sources = [text] if blocks is None else [block.source for block in blocks]
+    lines = [1] if blocks is None else [block.line for block in blocks]
+    suggestions: List[dict] = []
+    for source, line in zip(sources, lines, strict=False):
+        try:
+            new_source, placed = suggested_source(source)
+            suggestions.append({"line": line, "yaml": new_source, "placed": placed})
+        except DiagramError as error:
+            suggestions.append({"line": line, "yaml": source, "placed": [], "error": str(error)})
+    if blocks is None:
+        return suggestions[0]["yaml"], suggestions
+    all_lines = text.splitlines(keepends=True)
+    updated = text
+    for block, item in sorted(
+        zip(blocks, suggestions, strict=False), key=lambda pair: pair[0].start, reverse=True
+    ):
+        if not item["placed"]:
+            continue
+        opening = all_lines[block.line - 1]
+        count = len(block.source.splitlines(keepends=True))
+        body = "".join(all_lines[block.line : block.line + count])
+        indent = opening[: len(opening) - len(opening.lstrip())]
+        new_body = "".join(
+            (indent + row) if row.strip() else row for row in item["yaml"].splitlines(keepends=True)
+        )
+        body_start = block.start + len(opening)
+        updated = updated[:body_start] + new_body + updated[body_start + len(body) :]
+    return updated, suggestions

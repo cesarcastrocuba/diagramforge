@@ -4,8 +4,8 @@
 | --- | --- |
 | Repository | Public, created by the Owner on 2026-12-11 (`DG-DEC-001`) |
 | Package | `diagramforge`, moved from DocForge `main` 704bf3e with its history (21 commits); standalone tokens and PDF properties through `diagramforge.host` |
-| Tests | The 28 diagram test files with no other DocForge import (over 600 tests). The diagram tests that go through DocForge's CLI, API, renderers or validators stay in DocForge |
-| Release | `0.6.0` (the `mindmap` type and `diagramforge mindmap`, `DG-DEC-005`; the `infographic` pack, `DG-DEC-006`), after `0.5.0` (`diagramforge.reveal`: a figure revealed step by step, for MediaForge's chapter videos), after `0.4.0` (diagram packs generic, architecture, security and the security types attack-tree, coverage-matrix, incident-timeline, `DG-DEC-004`), after `0.3.0` (the `diagramforge` command, `DG-DEC-003`), after `0.2.0` (`1cbc147`, Graphviz renderer for the books, `DG-DEC-002`) and `0.1.0` (`0b2ab9b`, 2026-12-11) |
+| Tests | Every test of the engine: the 28 files moved with the package and, from `0.7.0`, the 435 tests DocForge still ran that needed only DiagramForge (`DG-DEC-007`). The tests that need a document (DocForge's CLI, API, renderers, validators) stay in DocForge |
+| Release | `0.7.0` prepared, not released (`diagramforge report`, `layout`, `icons list`/`show`; DocForge's diagram tests, corpus and specs moved here, `DG-DEC-007`), after `0.6.0` (the `mindmap` type and `diagramforge mindmap`, `DG-DEC-005`; the `infographic` pack, `DG-DEC-006`), after `0.5.0` (`diagramforge.reveal`: a figure revealed step by step, for MediaForge's chapter videos), after `0.4.0` (diagram packs generic, architecture, security and the security types attack-tree, coverage-matrix, incident-timeline, `DG-DEC-004`), after `0.3.0` (the `diagramforge` command, `DG-DEC-003`), after `0.2.0` (`1cbc147`, Graphviz renderer for the books, `DG-DEC-002`) and `0.1.0` (`0b2ab9b`, 2026-12-11) |
 | Callers | DocForge (documents, through its `diagramforge.host` entry point; `docforge diagram` wraps the `diagramforge` command; pinned at `v0.3.0` from DocForge `0.8.0`), HandbookForge (`handbookforge diagrams` on `diagramforge.graphviz`, `v0.3.0` from HandbookForge `0.34.0`), Forge Platform (its architecture diagram) |
 | Documentation site | `pages` workflow: `diagramforge.sitepages` draws the examples, CoreForge's `reusable-pages.yml` builds the site with the DesignForge site theme (`v0.8.0`); deploys from `main` to <https://cesarcastrocuba.github.io/diagramforge/> |
 
@@ -23,3 +23,6 @@
    the books' Graphviz figures as the narration names their parts.
 5. Done in `0.6.0` (`DG-DEC-005`, `DG-DEC-006`): the `mindmap` type, the `infographic` pack and `diagramforge mindmap`, so HandbookForge draws
    each chapter's map from its headings (study products, step 2).
+6. `0.7.0` (`DG-DEC-007`, Owner approval needed to release): `diagramforge report`, `layout`,
+   `icons list`/`show`; DocForge's diagram-only tests, recognition corpus and specs moved here.
+   Then DocForge pins it, calls these functions and deletes its copies.

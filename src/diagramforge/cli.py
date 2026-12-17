@@ -6,14 +6,21 @@ engine to anyone with a diagram file and nothing else, using the built-in look
 
 - ``diagramforge render diagram.yaml --to svg|png|pdf|drawio|mermaid`` draws one diagram.
 - ``diagramforge check diagram.yaml ...`` reports the rules a diagram breaks.
+- ``diagramforge report diagram.yaml [--baseline saved.json] [--json]`` measures each diagram:
+  smallest text, crossings, bends, line length, pills, white space (``diagramforge.report``).
+- ``diagramforge layout diagram.yaml`` prints the YAML with every computed ``at`` filled in;
+  ``--suggest`` adds only the missing ``at`` entries, keeping comments, and ``--write`` saves them.
 - ``diagramforge import picture.svg|flow.mmd|flow.d2`` writes the diagram back as YAML.
 - ``diagramforge compare diagram.yaml original.png`` puts the redraw beside the original.
 - ``diagramforge types [--pack NAME] [--json]`` lists the diagram types, pack by pack.
 - ``diagramforge mindmap chapter.md [--depth N]`` writes a mind map of a Markdown file's headings.
-- ``diagramforge icons status`` and ``diagramforge icons sync <pack>`` manage the icon cache.
+- ``diagramforge icons status|sync|list|show`` manage the icon cache and look icons up.
 - ``diagramforge reveal figure.dot|figure.svg`` lists the parts a video can reveal, or stages them
   with ``--plan "a b | c"`` (``diagramforge.reveal``).
 - ``diagramforge graphviz`` renders a book's Graphviz figures (``diagramforge.graphviz``).
+
+Every command that reads diagrams takes a YAML file or a Markdown file, whose fenced
+``diagram`` blocks it reads one by one.
 
 Exit codes: 0 success, 1 a diagram breaks a rule or a command failed, 2 a usage error.
 """
@@ -29,6 +36,25 @@ from typing import Sequence
 from diagramforge import __version__
 
 PROG = "diagramforge"
+MARKDOWN = (".md", ".markdown", ".qmd")
+
+
+def _blocks(path: Path, text: str):
+    """The fenced diagram blocks of a Markdown file, or ``None`` for a YAML file."""
+    if path.suffix.lower() not in MARKDOWN:
+        return None
+    from diagramforge.model import find_diagram_blocks
+
+    return find_diagram_blocks(text)
+
+
+def _sources(path: Path) -> list[tuple[int, str]]:
+    """``(line, YAML)`` for the one diagram of a YAML file or each block of a Markdown file."""
+    text = path.read_text(encoding="utf-8")
+    blocks = _blocks(path, text)
+    if blocks is None:
+        return [(1, text)]
+    return [(block.line, block.source) for block in blocks]
 
 
 def _reveal(args: argparse.Namespace) -> int:
@@ -95,9 +121,11 @@ def _check(args: argparse.Namespace) -> int:
 
     found = []
     for path in args.files:
-        for problem in check_diagram_source(path.read_text(encoding="utf-8")):
-            found.append({"file": str(path), "rule": problem.rule, "severity": problem.severity,
-                          "message": problem.message, "ids": list(problem.ids)})
+        for line, source in _sources(path):
+            for problem in check_diagram_source(source):
+                found.append({"file": str(path), "line": line, "rule": problem.rule,
+                              "severity": problem.severity, "message": problem.message,
+                              "ids": list(problem.ids)})
     errors = sum(1 for problem in found if problem["severity"] == "error")
     if args.json:
         print(json.dumps({"problems": found, "errors": errors}, indent=2))
@@ -107,6 +135,74 @@ def _check(args: argparse.Namespace) -> int:
         print(f"DIAGRAMS_{'FAILED' if errors else 'OK'}: {len(args.files)} file(s), "
               f"{errors} error(s), {len(found) - errors} other finding(s)")
     return 1 if errors else 0
+
+
+def _report(args: argparse.Namespace) -> int:
+    from diagramforge.report import REPORT_VERSION, compare, format_table, load_baseline, measure
+    from diagramforge.validate import check_diagram_source
+
+    entries, errors = [], []
+    for line, source in _sources(args.file):
+        problems = check_diagram_source(source)
+        failed = [problem for problem in problems if problem.severity == "error"]
+        if failed:
+            errors.extend(f"{args.file}:{line}: {p.rule}: {p.message}" for p in failed)
+            continue
+        entries.append({**measure(source, problems=problems), "line": line})
+    if args.baseline is not None:
+        try:
+            entries = compare(entries, load_baseline(args.baseline))
+        except (OSError, ValueError, AttributeError) as error:
+            print(f"{args.baseline}: {error}", file=sys.stderr)
+            return 1
+    for message in errors:
+        print(message, file=sys.stderr)
+    if args.json:
+        print(json.dumps({"version": REPORT_VERSION, "file": str(args.file), "diagrams": entries},
+                         indent=2))
+    else:
+        sys.stdout.write(format_table(entries))
+    return 1 if errors else 0
+
+
+def _layout(args: argparse.Namespace) -> int:
+    from diagramforge.autolayout import place_diagram
+    from diagramforge.icons.theme import freeze_diagram_icons
+    from diagramforge.model import DiagramError, diagram_to_yaml, parse_diagram
+
+    if args.write and not args.suggest:
+        print("--write needs --suggest", file=sys.stderr)
+        return 2
+    if args.suggest:
+        from diagramforge.placement import suggested_text
+
+        text = args.file.read_text(encoding="utf-8")
+        updated, suggestions = suggested_text(text, _blocks(args.file, text))
+        failed = [item for item in suggestions if "error" in item]
+        for item in failed:
+            print(f"{args.file}:{item['line']}: {item['error']}", file=sys.stderr)
+        if args.write:
+            if failed:
+                return 1
+            if updated == text:
+                print("Every element already has an 'at'; nothing to write.", file=sys.stderr)
+                return 0
+            args.file.write_text(updated, encoding="utf-8")
+            print(args.file)
+            return 0
+        print("\n".join(item["yaml"] for item in suggestions), end="")
+        return 1 if failed else 0
+    layouts, failed = [], False
+    for line, source in _sources(args.file):
+        try:
+            diagram = parse_diagram(source)
+            layouts.append(diagram_to_yaml(freeze_diagram_icons(place_diagram(diagram), None),
+                                           include_layout=False))
+        except DiagramError as error:
+            print(f"{args.file}:{line}: {error}", file=sys.stderr)
+            failed = True
+    print("\n".join(layouts), end="")
+    return 1 if failed else 0
 
 
 def _import(args: argparse.Namespace) -> int:
@@ -179,6 +275,39 @@ def _icons_sync(args: argparse.Namespace) -> int:
     return 0
 
 
+def _icons_list(args: argparse.Namespace) -> int:
+    from diagramforge.icons.catalog import IconLookupError, icon_rows
+
+    try:
+        rows = icon_rows(args.pack, args.search)
+    except IconLookupError as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps({"icons": rows, "search": args.search or ""}, indent=2))
+        return 0
+    for row in rows:
+        state = "" if row["synced"] else "  (not synced)"
+        print(f"{row['id']:<40} {row['title']}{state}")
+    return 0
+
+
+def _icons_show(args: argparse.Namespace) -> int:
+    from diagramforge.icons.catalog import IconLookupError, icon_details
+
+    try:
+        details = icon_details(args.icon)
+    except IconLookupError as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(details, indent=2))
+        return 0
+    for key, value in details.items():
+        print(f"{key}: {value}")
+    return 0
+
+
 def _mindmap(args: argparse.Namespace) -> int:
     from diagramforge.mindmap import outline_to_mindmap
     from diagramforge.model import DiagramError, diagram_to_yaml
@@ -242,9 +371,22 @@ def parser() -> argparse.ArgumentParser:
     render.set_defaults(run=_render)
 
     check = commands.add_parser("check", help="report the rules a diagram breaks")
-    check.add_argument("files", type=Path, nargs="+")
+    check.add_argument("files", type=Path, nargs="+", help="diagram YAML or Markdown files")
     check.add_argument("--json", action="store_true")
     check.set_defaults(run=_check)
+
+    report = commands.add_parser("report", help="measure each diagram: text size, crossings, bends, space")
+    report.add_argument("file", type=Path, help="a diagram YAML file or a Markdown file with diagram blocks")
+    report.add_argument("--baseline", type=Path, help="a saved report --json: show each metric's change")
+    report.add_argument("--json", action="store_true")
+    report.set_defaults(run=_report)
+
+    layout = commands.add_parser("layout", help="print the YAML with every computed 'at' filled in")
+    layout.add_argument("file", type=Path, help="a diagram YAML file or a Markdown file with diagram blocks")
+    layout.add_argument("--suggest", action="store_true",
+                        help="add only the missing 'at' entries, keeping comments and key order")
+    layout.add_argument("--write", action="store_true", help="with --suggest, save them into the file")
+    layout.set_defaults(run=_layout)
 
     imports = commands.add_parser("import", help="write a Mermaid, D2, draw.io or image diagram as YAML")
     imports.add_argument("file", type=Path)
@@ -284,6 +426,15 @@ def parser() -> argparse.ArgumentParser:
     sync.add_argument("--source", type=Path, help="a local copy of the vendor archive")
     sync.add_argument("--accept-terms", action="store_true", help="accept the vendor's terms")
     sync.set_defaults(run=_icons_sync)
+    listing = icon_commands.add_parser("list", help="the indexed icons, or those a search finds")
+    listing.add_argument("pack", nargs="?", help="only this pack")
+    listing.add_argument("--search", help="match id, title, alias, category or technology")
+    listing.add_argument("--json", action="store_true")
+    listing.set_defaults(run=_icons_list)
+    show = icon_commands.add_parser("show", help="the files, release and size of one icon")
+    show.add_argument("icon", help="an icon id such as azure/aks")
+    show.add_argument("--json", action="store_true")
+    show.set_defaults(run=_icons_show)
 
     reveal = commands.add_parser("reveal", help="list the parts of a figure, or stage them step by step")
     reveal.add_argument("file", type=Path, help="a Graphviz source (.dot) or an SVG")
