@@ -5,6 +5,8 @@ All fixture content is invented.
 
 from __future__ import annotations
 
+import re
+
 from pathlib import Path
 
 import pytest
@@ -243,7 +245,7 @@ def test_r13_drawio_svg_and_png_exports_are_read_through_r9(tmp_path: Path):
     )
     for path in (svg, png):
         result = import_file(path)
-        assert any("draw.io" in note for note in result.notes)
+        assert any(re.search(r"\bdraw\.io\b", note) for note in result.notes)
         _foreign_checks(result)
 
 
