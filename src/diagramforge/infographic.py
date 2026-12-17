@@ -50,7 +50,7 @@ class InfographicItem(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    label: str = Field(..., min_length=1, max_length=120)
+    label: str = Field(..., min_length=1, max_length=300)
     text: Optional[str] = Field(None, min_length=1, max_length=400)
     value: Optional[str] = Field(None, min_length=1, max_length=24)
     link: Optional[str] = Field(None, min_length=1, max_length=2000)
@@ -100,6 +100,9 @@ def _wrap(text: Optional[str], width: float, size: float, limit: int) -> List[st
 
 
 def _text_block(item: InfographicItem, width: float, label_limit: int = 3, text_limit: int = 5) -> Tuple[SceneText, ...]:
+    if not item.text:
+        # A label alone may take the lines the text would have used.
+        label_limit += text_limit
     out = [SceneText(line, LABEL_SIZE, bold=True) for line in _wrap(item.label, width, LABEL_SIZE, label_limit)]
     out += [SceneText(line, TEXT_SIZE, color=MUTED) for line in _wrap(item.text, width, TEXT_SIZE, text_limit)]
     return tuple(out)
