@@ -139,6 +139,8 @@ def _per_row(diagram: InfographicDiagram, default: int) -> int:
 
 def _steps(diagram: InfographicDiagram):
     width, gap, per_row = 150.0, 34.0, _per_row(diagram, 4)
+    if diagram.orientation == "landscape":
+        width, gap = 130.0, 24.0  # one row of up to eight prints at text size on a landscape page
     texts = [_text_block(item, width) for item in diagram.items]
     height = max(_block_height(t, 48.0) for t in texts) + 10
     boxes, lines = [], []
@@ -263,6 +265,8 @@ def _timeline(diagram: InfographicDiagram):
 
 def _stats(diagram: InfographicDiagram):
     width, gap, per_row = 150.0, 14.0, _per_row(diagram, 3)
+    if diagram.orientation == "landscape":
+        width = 130.0
     boxes = []
     blocks = []
     for item in diagram.items:
