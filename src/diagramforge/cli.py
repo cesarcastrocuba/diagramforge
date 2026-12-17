@@ -10,6 +10,8 @@ engine to anyone with a diagram file and nothing else, using the built-in look
 - ``diagramforge compare diagram.yaml original.png`` puts the redraw beside the original.
 - ``diagramforge types [--pack NAME] [--json]`` lists the diagram types, pack by pack.
 - ``diagramforge icons status`` and ``diagramforge icons sync <pack>`` manage the icon cache.
+- ``diagramforge reveal figure.dot|figure.svg`` lists the parts a video can reveal, or stages them
+  with ``--plan "a b | c"`` (``diagramforge.reveal``).
 - ``diagramforge graphviz`` renders a book's Graphviz figures (``diagramforge.graphviz``).
 
 Exit codes: 0 success, 1 a diagram breaks a rule or a command failed, 2 a usage error.
@@ -26,6 +28,30 @@ from typing import Sequence
 from diagramforge import __version__
 
 PROG = "diagramforge"
+
+
+def _reveal(args: argparse.Namespace) -> int:
+    from diagramforge import graphviz, reveal
+
+    try:
+        if args.file.suffix == ".dot":
+            svg = graphviz.svg(args.file.read_text(encoding="utf-8"), args.style or graphviz.DEFAULT_STYLE)
+        else:
+            svg = args.file.read_text(encoding="utf-8")
+        if not args.plan:
+            for part in reveal.parts(svg):
+                print(f"{part.kind}\t{part.name}")
+            return 0
+        plan = [step.split() for step in args.plan.split("|")]
+        staged = reveal.stage(svg, plan)
+    except (reveal.RevealError, RuntimeError, KeyError) as error:
+        print(f"{args.file}: {error}", file=sys.stderr)
+        return 1
+    if args.output:
+        args.output.write_text(staged.svg, encoding="utf-8")
+    else:
+        print(staged.svg)
+    return 0
 
 
 def _render(args: argparse.Namespace) -> int:
@@ -226,6 +252,13 @@ def parser() -> argparse.ArgumentParser:
     sync.add_argument("--source", type=Path, help="a local copy of the vendor archive")
     sync.add_argument("--accept-terms", action="store_true", help="accept the vendor's terms")
     sync.set_defaults(run=_icons_sync)
+
+    reveal = commands.add_parser("reveal", help="list the parts of a figure, or stage them step by step")
+    reveal.add_argument("file", type=Path, help="a Graphviz source (.dot) or an SVG")
+    reveal.add_argument("--plan", help='steps separated by "|", part names by spaces: "a | b c | a->b"')
+    reveal.add_argument("--style", help="house style of a .dot source (default: transparent)")
+    reveal.add_argument("-o", "--output", type=Path, help="write the staged SVG here (default: stdout)")
+    reveal.set_defaults(run=_reveal)
 
     graphviz = commands.add_parser("graphviz", help="render a book's Graphviz figures", add_help=False)
     graphviz.add_argument("rest", nargs=argparse.REMAINDER)
