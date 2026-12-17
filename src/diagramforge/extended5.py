@@ -21,15 +21,22 @@ SECURITY_TYPES = {
     "incident-timeline": ("incident_timeline", "incident_timeline"),
 }
 
+# The infographic pack (DG-DEC-006): six types sharing one module.
+INFOGRAPHIC_TYPES = {name: ("infographic", "infographic") for name in ("steps", "cycle", "compare", "pyramid", "timeline", "stats")}
+
+# Types with a module of their own, laid out the same way: the security pack, the mind map and
+# the infographics.
+MODULE_TYPES = {**SECURITY_TYPES, "mindmap": ("mindmap", "mindmap"), **INFOGRAPHIC_TYPES}
+
 EXTENDED_TYPES = frozenset(
     {"swimlane", "dataflow", "capability-map", "units", "context-map", "layered-view", "value-stream", "class-diagram", "er-diagram", "state-machine", "module-dependencies"}
-    | set(SECURITY_TYPES)
+    | set(MODULE_TYPES)
 )
 
 
 def _security(diagram_type, pattern: str):
-    """The function ``pattern`` (with ``{}`` for the stem) of a security-pack type, or None."""
-    entry = SECURITY_TYPES.get(diagram_type)
+    """The function ``pattern`` (with ``{}`` for the stem) of a type with its own module, or None."""
+    entry = MODULE_TYPES.get(diagram_type)
     if entry is None:
         return None
     from importlib import import_module

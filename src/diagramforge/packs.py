@@ -28,8 +28,8 @@ PACKS: tuple[DiagramPack, ...] = (
     DiagramPack(
         name="generic",
         title="Generic",
-        description="Diagrams of any field: interactions, processes, data flows and unit charts.",
-        types=("sequence", "swimlane", "dataflow", "units"),
+        description="Diagrams of any field: interactions, processes, data flows, unit charts and mind maps.",
+        types=("sequence", "swimlane", "dataflow", "units", "mindmap"),
     ),
     DiagramPack(
         name="architecture",
@@ -61,6 +61,15 @@ PACKS: tuple[DiagramPack, ...] = (
             "controls or detections, and incident timelines."
         ),
         types=("attack-tree", "coverage-matrix", "incident-timeline"),
+    ),
+    DiagramPack(
+        name="infographic",
+        title="Infographic",
+        description=(
+            "A few items to read at a glance: steps, a cycle, options side by side, a pyramid "
+            "of levels, a timeline and key figures."
+        ),
+        types=("steps", "cycle", "compare", "pyramid", "timeline", "stats"),
     ),
 )
 """Every pack, in the order the documentation shows them."""

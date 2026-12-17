@@ -5,6 +5,26 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-17
+
+### Added
+
+- `mindmap` diagram type in the `generic` pack (`DG-DEC-005`): one topic in the middle, main
+  branches split to both sides in their own colours, every leaf on its own row, automatic layout,
+  no key, native Mermaid `mindmap` export. Adds a type; no existing drawing changes.
+- `diagramforge mindmap file.md [--depth N] [--title T] [-o map.yaml]` and
+  `diagramforge.mindmap.outline_to_mindmap` write the mind map of a Markdown or Quarto file's
+  headings, leaving out code blocks and callout titles, with ids from the headings' anchors.
+  `--link-base page.html` links each node to its section and every node carries the first sentence
+  of its section as a note.
+- A box can carry a `link` and a `note` (`SceneBox.link`, `SceneBox.note`); the SVG wraps it in
+  `<a class="diagram-node">` with a `<title>` and `data-note`. Only `#fragment`, relative and
+  http(s) links are drawn. Drawings without links or notes are byte-identical.
+- `infographic` pack (`DG-DEC-006`) with six types sharing one model, a list of `items` (label,
+  text, value, link, note) laid out automatically: `steps`, `cycle`, `compare`, `pyramid`,
+  `timeline` and `stats` (key figures). No Mermaid export. Adds types; no existing drawing changes.
+- Version 0.6.0.
+
 ## [0.5.0] - 2026-12-17
 
 ### Added

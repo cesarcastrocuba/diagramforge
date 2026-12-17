@@ -488,6 +488,37 @@ def _frame_label(frame: SceneFrame) -> list[str]:
     return parts
 
 
+_QUOTE = {'"': "&quot;"}
+
+
+def safe_link(value: str) -> bool:
+    """A link a figure may carry: a fragment, a relative path or an http(s) address."""
+    lowered = value.strip().lower()
+    if not lowered or any(ord(ch) < 32 for ch in lowered):
+        return False
+    scheme = lowered.split(":", 1)[0] if ":" in lowered.split("/", 1)[0] else ""
+    return scheme in ("", "http", "https")
+
+
+def _open_node(box: SceneBox) -> tuple[list[str], str]:
+    """``<a>`` (with a safe link) or ``<g>`` (a note only) around a box, and its closing tag.
+
+    A plain box gets neither, so every drawing without links or notes is unchanged.
+    """
+    if not box.link and not box.note:
+        return [], ""
+    attributes = f'class="diagram-node" data-node="{escape(box.id, _QUOTE)}"'
+    if box.note:
+        attributes += f' data-note="{escape(box.note, _QUOTE)}"'
+    if box.link and safe_link(box.link):
+        opened, closing = [f'<a href="{escape(box.link, _QUOTE)}" {attributes}>'], "</a>"
+    else:
+        opened, closing = [f"<g {attributes}>"], "</g>"
+    if box.note:
+        opened.append(f"<title>{escape(box.note)}</title>")
+    return opened, closing
+
+
 def _box_label(box: SceneBox) -> str:
     label = " ".join(item.text for item in box.text if item.bold).strip()
     if not label:
@@ -595,6 +626,8 @@ def scene_to_svg(scene: Scene) -> str:
         parts.extend(_line_segment(line))
 
     for box in scene.boxes:
+        opened, closing = _open_node(box)
+        parts.extend(opened)
         parts.extend(_shape(box))
         parts.extend(_decorations(box))
         if box.label_below:
@@ -618,6 +651,8 @@ def scene_to_svg(scene: Scene) -> str:
                     box_text_color(box),
                 )
             )
+        if closing:
+            parts.append(closing)
 
     for circle in scene.circles:
         parts.append(

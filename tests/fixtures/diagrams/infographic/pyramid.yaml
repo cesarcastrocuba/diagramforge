@@ -1,0 +1,10 @@
+type: pyramid
+title: Authenticator assurance levels
+alt: AAL3 at the top, AAL2 in the middle and AAL1 at the base.
+items:
+  - label: AAL3
+    text: Phishing-resistant, hardware-bound authenticator.
+  - label: AAL2
+    text: Multi-factor; a phishing-resistant option offered.
+  - label: AAL1
+    text: Single-factor authentication.

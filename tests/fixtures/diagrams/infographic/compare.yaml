@@ -1,0 +1,13 @@
+type: compare
+title: Choose the target workforce identity topology
+alt: Three workforce identity topologies side by side, with when to choose each and what follows.
+items:
+  - label: One cloud identity provider, legacy directory contained
+    text: "Choose when: mostly cloud and software-as-a-service estate."
+    note: Modern protocols and one policy point; legacy applications need bridging.
+  - label: On-premises directory as primary, federated to the cloud
+    text: "Choose when: large legacy estate; strict data residency."
+    note: Familiar operations; carries legacy protocols and attack paths forward.
+  - label: Broker over several providers
+    text: "Choose when: frequent acquisitions; federated business units."
+    note: Flexibility and exit options; additional component to secure and run.

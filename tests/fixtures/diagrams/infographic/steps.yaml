@@ -1,0 +1,22 @@
+type: steps
+title: Identity architecture in six steps
+alt: The six numbered sections of chapter 6 in reading order, from the identity fabric to the worked example.
+items:
+  - label: The Identity Fabric
+    text: "6.1"
+    link: "#sec-identity-fabric"
+  - label: Authentication Assurance and Phishing-Resistant Methods
+    text: "6.2"
+    link: "#sec-authentication-assurance"
+  - label: Federation Architecture
+    text: "6.3"
+    link: "#sec-federation-architecture"
+  - label: Session and Token Architecture
+    text: "6.4"
+    link: "#sec-session-token-architecture"
+  - label: The Identity Attack Surface
+    text: "6.5"
+    link: "#sec-identity-attack-surface"
+  - label: Worked Example — Consolidating Three Workforce Directories
+    text: "6.6"
+    link: "#sec-identity-worked-example"

@@ -10,7 +10,7 @@ Every diagram type belongs to one pack, named like DocForge's document packs (`D
 
 | Pack | Types |
 | --- | --- |
-| `generic` | sequence, swimlane, dataflow (with trust boundaries), units |
+| `generic` | sequence, swimlane, dataflow (with trust boundaries), units, mind map |
 | `architecture` | C4 context, container and component, deployment, layered view, capability map, value stream, context map, class, entity relationship, state machine, module dependencies |
 | `security` | attack tree, coverage matrix, incident timeline |
 

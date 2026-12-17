@@ -153,3 +153,60 @@ categorical roles of the diagram tokens in order (`series1` to `series4`), and
 `tone: <role>` picks another named role (`accent`, `positive`, `warning`,
 `critical`, `muted`). The layout is automatic, there are no `at` coordinates,
 and the chart works in documents, full slides and condensed panels.
+
+## Mind maps
+
+A `mindmap` shows one topic and its parts at a glance: a chapter and its
+sections, a course and its modules, a decision and the questions under it. The
+topic sits in the middle; its children are the main branches, each in its own
+colour, and their children branch further out in the same colour.
+
+````markdown
+```diagram
+type: mindmap
+title: "Identity architecture"
+alt: "A mind map of identity architecture, its four parts and their topics."
+nodes:
+  - {id: identity, label: "Identity architecture"}
+  - {id: fabric, label: "The identity fabric", parent: identity}
+  - {id: sources, label: "Sources of truth", parent: fabric}
+  - {id: brokers, label: "Directories and brokers", parent: fabric}
+  - {id: assurance, label: "Authentication assurance", parent: identity}
+  - {id: passkeys, label: "Passkeys", parent: assurance}
+  - {id: federation, label: "Federation", parent: identity}
+  - {id: oidc, label: "OpenID Connect", parent: federation}
+  - {id: attacks, label: "The identity attack surface", parent: identity}
+```
+````
+
+Exactly one node has no `parent`: the topic. Main branches go to the right and
+to the left, split so both sides hold about as many leaves, and each side reads
+top to bottom in the order the nodes are written. `side: left|right` on a main
+branch places it by hand; `layout: right` puts every branch on the right, like
+an outline. Every leaf has its own row and every level its own column, so the
+map keeps the order of its source. The layout is automatic (no `at`), there is
+no key, and labels wrap to three lines. The check warns beyond four levels,
+sixty nodes or a label longer than three lines. The Mermaid export is a native
+Mermaid `mindmap`; the other exports draw the same picture.
+
+A node may carry a `link` (a `#fragment`, a relative path or an `http(s)`
+address) and a `note` of up to 600 characters. In an SVG the node becomes a
+link, the note shows on hover (`<title>`), and both are on the node as
+`data-note` and `data-node`, so a page can show the note beside the map, as the
+book sites do. Any other link is an error and is never drawn.
+
+### A map from headings
+
+`diagramforge mindmap chapter.md --depth 2 -o chapter-map.yaml` writes the map of
+a Markdown or Quarto file's headings, so a chapter's map comes from its outline
+and needs no drawing by hand (`diagramforge.mindmap.outline_to_mindmap` from
+Python). A single top-level heading is the topic; with several, `--title` names
+the topic and they become the main branches. `--depth` is how many heading
+levels under the topic the map keeps. `--link-base ch06.html` links each node to
+`ch06.html#<anchor>` (a heading without an anchor links to the closest anchored
+heading above it). Each node's note is the first sentence of its section's first
+paragraph, word for word, without a leading bold label such as **Definition.**;
+`--no-notes` leaves notes out. Headings in code blocks and in fenced divs
+(a callout's title) are left out; a node's id is the heading's anchor
+(`{#sec-...}`) when it has one, else its words without the heading's number.
+

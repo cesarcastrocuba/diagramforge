@@ -12,8 +12,9 @@ from diagramforge.extended5 import EXTENDED_TYPES
 from diagramforge.model import DIAGRAM_TYPE_NAMES
 from diagramforge.packs import PACKS, all_types, get_pack, pack_names, pack_of
 
-# The pack names DocForge uses for its document packs: a diagram pack never takes another name.
-DOCFORGE_PACK_NAMES = {"generic", "architecture", "security", "curriculum", "presentation", "proposal"}
+# The pack names DocForge uses for its document packs, plus the infographic pack that serves its
+# learning documents (DG-DEC-006): a diagram pack never takes another name.
+DOCFORGE_PACK_NAMES = {"generic", "architecture", "security", "curriculum", "presentation", "proposal", "infographic"}
 
 
 def test_every_type_is_in_exactly_one_pack():

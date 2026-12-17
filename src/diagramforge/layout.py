@@ -305,6 +305,10 @@ class SceneBox:
     # ``span`` covers more than one cell. A spanned box centres its icon and
     # label group; an ordinary box keeps the historical top icon margin.
     spanned: bool = False
+    # A link (a section of a book, a page) and a short note the reader sees on hover; an SVG
+    # wraps the box in ``<a>`` with a ``<title>``, and a page can show the note beside the figure.
+    link: Optional[str] = None
+    note: Optional[str] = None
 
     def __post_init__(self) -> None:
         if not self.shape:

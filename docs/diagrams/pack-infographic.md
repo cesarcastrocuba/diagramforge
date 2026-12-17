@@ -1,0 +1,167 @@
+# Infographic pack
+
+The diagram types to read at a glance: a few items laid out as numbered steps, a cycle, options
+side by side, a pyramid of levels, a timeline or key figures. Several of them together make a
+one-page summary; DocForge's `infographic` document builds them from a book's study data, with no
+AI. See [Diagram types](types.md) for every pack. On the documentation site each example is drawn
+above its YAML.
+
+The six types share one model: a list of `items`, each with a `label`, an optional `text`, an
+optional `value` (a figure, for `stats`) and the `link` and `note` every node may carry (a
+`#fragment`, a relative path or an `http(s)` address, and up to 600 characters shown on hover).
+The layout is automatic and fixed by the order of the items, there is no key, and each item takes
+the next colour of the same six tints as the mind map. None of them has a Mermaid export; the
+other exports draw the same picture. The examples quote chapter 6 of the *Security Architecture
+Handbook*.
+
+## Steps
+
+Use `steps` for an ordered path: the sections of a chapter, the stages of a method. Items are
+numbered and run left to right in rows of four (2 to 8 items); with `orientation: landscape` they
+run on one row, as a band across a poster (`stats` too, instead of rows of three).
+
+````markdown
+```diagram
+type: steps
+title: Identity architecture in six steps
+alt: The six numbered sections of chapter 6 in reading order, from the identity fabric to the worked example.
+items:
+  - label: The Identity Fabric
+    text: "6.1"
+    link: "#sec-identity-fabric"
+  - label: Authentication Assurance and Phishing-Resistant Methods
+    text: "6.2"
+    link: "#sec-authentication-assurance"
+  - label: Federation Architecture
+    text: "6.3"
+    link: "#sec-federation-architecture"
+  - label: Session and Token Architecture
+    text: "6.4"
+    link: "#sec-session-token-architecture"
+  - label: The Identity Attack Surface
+    text: "6.5"
+    link: "#sec-identity-attack-surface"
+  - label: Worked Example — Consolidating Three Workforce Directories
+    text: "6.6"
+    link: "#sec-identity-worked-example"
+```
+````
+
+## Cycles
+
+Use `cycle` for practices that feed each other, such as the clauses of a chapter's key takeaway:
+items sit on a circle, each arrow leading to the next and the last back to the first (3 to 8
+items).
+
+````markdown
+```diagram
+type: cycle
+title: Identity fabric
+alt: The five commitments of chapter 6's key takeaway, each leading to the next.
+items:
+  - label: Design the fabric
+    text: One authoritative source per population.
+  - label: Set assurance by risk
+    text: Phishing-resistant where it matters.
+  - label: Standardize federation
+    text: Current OAuth 2.0 and OpenID Connect profiles.
+  - label: Keep tokens short
+    text: Audience-bound and, where it matters, sender-constrained.
+  - label: Defend identity
+    text: Identity systems are the crown jewels.
+```
+````
+
+## Comparisons
+
+Use `compare` for the options of one decision side by side: the `label` names the option, the
+`text` says when to choose it and the `note` what follows (2 to 4 items; an option without
+`text` is a warning).
+
+````markdown
+```diagram
+type: compare
+title: Choose the target workforce identity topology
+alt: Three workforce identity topologies side by side, with when to choose each and what follows.
+items:
+  - label: One cloud identity provider, legacy directory contained
+    text: "Choose when: mostly cloud and software-as-a-service estate."
+    note: Modern protocols and one policy point; legacy applications need bridging.
+  - label: On-premises directory as primary, federated to the cloud
+    text: "Choose when: large legacy estate; strict data residency."
+    note: Familiar operations; carries legacy protocols and attack paths forward.
+  - label: Broker over several providers
+    text: "Choose when: frequent acquisitions; federated business units."
+    note: Flexibility and exit options; additional component to secure and run.
+```
+````
+
+## Pyramids
+
+Use `pyramid` for levels that build on each other, written from the narrow top to the wide base
+(2 to 6 items).
+
+````markdown
+```diagram
+type: pyramid
+title: Authenticator assurance levels
+alt: AAL3 at the top, AAL2 in the middle and AAL1 at the base.
+items:
+  - label: AAL3
+    text: Phishing-resistant, hardware-bound authenticator.
+  - label: AAL2
+    text: Multi-factor; a phishing-resistant option offered.
+  - label: AAL1
+    text: Single-factor authentication.
+```
+````
+
+## Timelines
+
+Use `timeline` for moments in order, such as the milestones of a worked example: labels
+alternate above and below the line (2 to 8 items).
+
+````markdown
+```diagram
+type: timeline
+title: Directory consolidation
+alt: Four moments of the directory consolidation, from the start to month 20.
+items:
+  - label: Start
+    text: 3 directories, 2 identity providers, 11 trust and sync relationships.
+  - label: Month 9
+    text: Both two-way forest trusts removed.
+  - label: Month 19
+    text: Acquired directory decommissioned after 30 days without authentication traffic.
+  - label: Month 20
+    text: Programme finished, inside the 24-month integration plan.
+```
+````
+
+## Key figures
+
+Use `stats` for the few figures a reader should remember: each item's `value` is drawn large over
+its `label` (1 to 6 items; every item needs a `value`). Write the figures as the source writes
+them.
+
+````markdown
+```diagram
+type: stats
+title: Identity estate after the acquisition
+alt: Key figures of the worked example in chapter 6.
+items:
+  - value: "16,500"
+    label: Workforce identities
+    text: Across three directories.
+  - value: "13,800"
+    label: People behind them
+  - value: "108"
+    label: Applications federated
+    text: To the cloud identity provider.
+  - value: "24"
+    label: Legacy applications
+    text: On the retained directory.
+  - value: "18"
+    label: Applications retired
+```
+````
