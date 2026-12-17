@@ -61,6 +61,14 @@ def test_steps_are_numbered_in_rows_of_four_and_link_to_their_sections():
     assert 'href="#sec-identity-fabric"' in scene_to_svg(scene)
 
 
+def test_landscape_keeps_steps_and_figures_on_one_row():
+    for name in ("steps", "stats"):
+        diagram = _load(name).model_copy(update={"orientation": "landscape"})
+        items = _boxes(build_scene(diagram))
+        assert len({box.y for box in items}) == 1, name
+        assert len(items) == len(diagram.items)
+
+
 def test_cycle_closes_the_loop():
     scene = build_scene(_load("cycle"))
     assert len(scene.lines) == len(_boxes(scene)) == 5

@@ -132,8 +132,13 @@ def _line(x1, y1, x2, y2, arrow="filled", stroke=LINE_COLOUR, points=()) -> Scen
     return SceneLine(x1=x1, y1=y1, x2=x2, y2=y2, arrow=arrow, points=points, glued=False, stroke=stroke)
 
 
+def _per_row(diagram: InfographicDiagram, default: int) -> int:
+    """Items per row: ``landscape`` keeps every item on one row (a poster's band)."""
+    return len(diagram.items) if diagram.orientation == "landscape" else default
+
+
 def _steps(diagram: InfographicDiagram):
-    width, gap, per_row = 150.0, 34.0, 4
+    width, gap, per_row = 150.0, 34.0, _per_row(diagram, 4)
     texts = [_text_block(item, width) for item in diagram.items]
     height = max(_block_height(t, 48.0) for t in texts) + 10
     boxes, lines = [], []
@@ -257,7 +262,7 @@ def _timeline(diagram: InfographicDiagram):
 
 
 def _stats(diagram: InfographicDiagram):
-    width, gap, per_row = 150.0, 14.0, 3
+    width, gap, per_row = 150.0, 14.0, _per_row(diagram, 3)
     boxes = []
     blocks = []
     for item in diagram.items:

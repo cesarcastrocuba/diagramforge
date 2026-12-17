@@ -17,7 +17,8 @@ Handbook*.
 ## Steps
 
 Use `steps` for an ordered path: the sections of a chapter, the stages of a method. Items are
-numbered and run left to right in rows of four (2 to 8 items).
+numbered and run left to right in rows of four (2 to 8 items); with `orientation: landscape` they
+run on one row, as a band across a poster (`stats` too, instead of rows of three).
 
 ````markdown
 ```diagram
