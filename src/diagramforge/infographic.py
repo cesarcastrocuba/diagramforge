@@ -160,8 +160,8 @@ def _steps(diagram: InfographicDiagram):
 
 def _cycle(diagram: InfographicDiagram):
     count = len(diagram.items)
-    width = 140.0
-    texts = [_text_block(item, width, 2, 3) for item in diagram.items]
+    width = 160.0
+    texts = [_text_block(item, width, 3, 5) for item in diagram.items]
     height = max(_block_height(t, 44.0) for t in texts)
     radius = max(120.0, (width + 30) * count / (2 * math.pi))
     # Place the centres on the circle, then shift them so the drawing hugs its boxes.
@@ -227,7 +227,7 @@ def _pyramid(diagram: InfographicDiagram):
     y = MARGIN
     for index, item in enumerate(diagram.items):
         width = top + step * index
-        texts = _text_block(item, width, 2, 2)
+        texts = _text_block(item, width, 2, 3)
         height = _block_height(texts, 42.0)
         x = MARGIN + (base - width) / 2
         boxes.append(_box(f"level-{index + 1}", x, y, width, height, _tint(index), texts, item, shape="rect"))
