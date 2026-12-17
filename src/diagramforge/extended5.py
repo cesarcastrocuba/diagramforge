@@ -21,8 +21,12 @@ SECURITY_TYPES = {
     "incident-timeline": ("incident_timeline", "incident_timeline"),
 }
 
-# Types with a module of their own, laid out the same way: the security pack and the mind map.
-MODULE_TYPES = {**SECURITY_TYPES, "mindmap": ("mindmap", "mindmap")}
+# The infographic pack (DG-DEC-006): six types sharing one module.
+INFOGRAPHIC_TYPES = {name: ("infographic", "infographic") for name in ("steps", "cycle", "compare", "pyramid", "timeline", "stats")}
+
+# Types with a module of their own, laid out the same way: the security pack, the mind map and
+# the infographics.
+MODULE_TYPES = {**SECURITY_TYPES, "mindmap": ("mindmap", "mindmap"), **INFOGRAPHIC_TYPES}
 
 EXTENDED_TYPES = frozenset(
     {"swimlane", "dataflow", "capability-map", "units", "context-map", "layered-view", "value-stream", "class-diagram", "er-diagram", "state-machine", "module-dependencies"}

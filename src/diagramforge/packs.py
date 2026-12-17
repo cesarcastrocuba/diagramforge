@@ -62,6 +62,15 @@ PACKS: tuple[DiagramPack, ...] = (
         ),
         types=("attack-tree", "coverage-matrix", "incident-timeline"),
     ),
+    DiagramPack(
+        name="infographic",
+        title="Infographic",
+        description=(
+            "A few items to read at a glance: steps, a cycle, options side by side, a pyramid "
+            "of levels, a timeline and key figures."
+        ),
+        types=("steps", "cycle", "compare", "pyramid", "timeline", "stats"),
+    ),
 )
 """Every pack, in the order the documentation shows them."""
 

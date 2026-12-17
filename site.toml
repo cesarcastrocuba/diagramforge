@@ -46,6 +46,12 @@ output = "pack-security.html"
 menu = "Diagram packs"
 
 [[pages]]
+source = "docs/site/pack-infographic.md"
+title = "Infographic pack"
+output = "pack-infographic.html"
+menu = "Diagram packs"
+
+[[pages]]
 source = "docs/site/index.md"
 title = "Writing diagrams"
 output = "writing.html"

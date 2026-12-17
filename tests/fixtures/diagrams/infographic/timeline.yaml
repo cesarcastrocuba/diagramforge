@@ -1,0 +1,12 @@
+type: timeline
+title: Directory consolidation
+alt: Four moments of the directory consolidation, from the start to month 20.
+items:
+  - label: Start
+    text: 3 directories, 2 identity providers, 11 trust and sync relationships.
+  - label: Month 9
+    text: Both two-way forest trusts removed.
+  - label: Month 19
+    text: Acquired directory decommissioned after 30 days without authentication traffic.
+  - label: Month 20
+    text: Programme finished, inside the 24-month integration plan.

@@ -98,6 +98,12 @@ DIAGRAM_TYPE_NAMES = {
     "attack-tree": "Attack tree",
     "coverage-matrix": "Coverage matrix",
     "incident-timeline": "Incident timeline",
+    "steps": "Steps",
+    "cycle": "Cycle",
+    "compare": "Compare",
+    "pyramid": "Pyramid",
+    "timeline": "Timeline",
+    "stats": "Key figures",
 }
 
 _FENCE_ANY = re.compile(r"^(?P<indent>[ \t]*)(?P<fence>`{3,}|~{3,})(?P<info>.*)$")

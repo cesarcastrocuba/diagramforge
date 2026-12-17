@@ -18,6 +18,9 @@ versions use semantic versioning.
 - A box can carry a `link` and a `note` (`SceneBox.link`, `SceneBox.note`); the SVG wraps it in
   `<a class="diagram-node">` with a `<title>` and `data-note`. Only `#fragment`, relative and
   http(s) links are drawn. Drawings without links or notes are byte-identical.
+- `infographic` pack (`DG-DEC-006`) with six types sharing one model, a list of `items` (label,
+  text, value, link, note) laid out automatically: `steps`, `cycle`, `compare`, `pyramid`,
+  `timeline` and `stats` (key figures). No Mermaid export. Adds types; no existing drawing changes.
 - Version 0.6.0.
 
 ## [0.5.0] - 2026-12-17

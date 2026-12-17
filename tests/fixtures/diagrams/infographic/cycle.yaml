@@ -1,0 +1,14 @@
+type: cycle
+title: Identity fabric
+alt: The five commitments of chapter 6's key takeaway, each leading to the next.
+items:
+  - label: Design the fabric
+    text: One authoritative source per population.
+  - label: Set assurance by risk
+    text: Phishing-resistant where it matters.
+  - label: Standardize federation
+    text: Current OAuth 2.0 and OpenID Connect profiles.
+  - label: Keep tokens short
+    text: Audience-bound and, where it matters, sender-constrained.
+  - label: Defend identity
+    text: Identity systems are the crown jewels.

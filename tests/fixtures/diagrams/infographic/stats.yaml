@@ -1,0 +1,17 @@
+type: stats
+title: Identity estate after the acquisition
+alt: Key figures of the worked example in chapter 6.
+items:
+  - value: "16,500"
+    label: Workforce identities
+    text: Across three directories.
+  - value: "13,800"
+    label: People behind them
+  - value: "108"
+    label: Applications federated
+    text: To the cloud identity provider.
+  - value: "24"
+    label: Legacy applications
+    text: On the retained directory.
+  - value: "18"
+    label: Applications retired

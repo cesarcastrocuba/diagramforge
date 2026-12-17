@@ -70,6 +70,12 @@ DEFAULT_LEGEND: Dict[str, str] = {
     "attack-tree": "auto",
     "coverage-matrix": "auto",
     "incident-timeline": "auto",
+    "steps": "none",
+    "cycle": "none",
+    "compare": "none",
+    "pyramid": "none",
+    "timeline": "none",
+    "stats": "none",
 }
 
 
