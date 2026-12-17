@@ -5,6 +5,30 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-17
+
+### Added
+
+- `diagramforge report FILE [--json] [--baseline SAVED]`: the quality report per diagram
+  (smallest text, crossings, bends, line length, pills, white space, phase 16 steps), with its
+  JSON Schema in the wheel (`diagramforge.report.REPORT_SCHEMA`) and `report.load_baseline`.
+- `diagramforge layout FILE`: the YAML with every computed `at`; `--suggest` adds only the missing
+  `at` entries, keeping comments and key order, and `--write` saves them
+  (`placement.suggested_text`, also for every block of a Markdown file).
+- `diagramforge icons list [PACK] [--search TEXT]` and `diagramforge icons show ID`, on
+  `icons.icon_rows` and `icons.icon_details` (`IconLookupError` with a `code`).
+- `check`, `report` and `layout` read a Markdown file's fenced `diagram` blocks one by one;
+  `check --json` gives each problem its block's `line`.
+- 435 tests, the recognition corpus and the 24 design specs of the diagram phases, moved from
+  DocForge (`DG-DEC-007`); DocForge keeps the tests that need a document.
+
+### Changed
+
+- The guides name only `diagramforge` commands. DocForge's page on diagrams moves here as the
+  guide "Diagrams in documents" (`in-documents.html`); DocForge's old `diagrams/` addresses
+  redirect to it. No drawing changes.
+- Version 0.7.0.
+
 ## [0.6.0] - 2026-12-17
 
 ### Added

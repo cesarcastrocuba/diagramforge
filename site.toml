@@ -71,6 +71,12 @@ output = "icons.html"
 menu = "Guides"
 
 [[pages]]
+source = "docs/site/in-documents.md"
+title = "Diagrams in documents"
+output = "in-documents.html"
+menu = "Guides"
+
+[[pages]]
 source = "docs/decisions.md"
 title = "Decisions"
 menu = "Project"

@@ -1,6 +1,6 @@
 """A quality report per diagram block (diagrams phase 18 R4).
 
-``docforge diagram --report`` (DocForge) measures what an author judges by eye: the
+``diagramforge check --report`` (and ``docforge diagram --report`` in DocForge) measures what an author judges by eye: the
 smallest printed text, crossings, bends, line length, pills that had to give
 way, how evenly the white space is spread, and the steps phase 16 took. It
 reads a finished scene and never changes any output.
@@ -10,9 +10,12 @@ from __future__ import annotations
 
 import math
 import re
+from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 REPORT_VERSION = 1
+# The JSON Schema of a report (``diagramforge report --json``), shipped in the wheel.
+REPORT_SCHEMA = Path(__file__).parent / "schemas" / "diagram-report.schema.json"
 METRICS = (
     "smallest_text",
     "crossings",
@@ -137,6 +140,19 @@ def compare(report: Sequence[Dict], baseline: Sequence[Dict]) -> List[Dict]:
                 delta[metric] = round(now - then, 2)
         rows.append({**entry, "delta": delta})
     return rows
+
+
+def load_baseline(path) -> List[Dict]:
+    """The diagrams of a saved report: a ``--report --json`` output, its data, or the bare list.
+
+    Raises ``FileNotFoundError`` when the file is missing.
+    """
+    import json
+
+    before = json.loads(Path(path).read_text(encoding="utf-8"))
+    if isinstance(before, dict):
+        before = before.get("data", before).get("diagrams", [])
+    return list(before)
 
 
 def format_table(report: Sequence[Dict]) -> str:

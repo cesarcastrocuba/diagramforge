@@ -36,14 +36,18 @@ such as DocForge is installed):
 
 ```text
 diagramforge render payments.yaml --to svg|png|pdf|drawio|mermaid   # -o OUT, --width, --no-source
-diagramforge check payments.yaml ...                                # --json; exit 1 on an error
+diagramforge check payments.yaml notes.md ...                       # --json; exit 1 on an error
+diagramforge report payments.yaml                                   # quality metrics; --json, --baseline SAVED
+diagramforge layout payments.yaml                                   # every computed at; --suggest [--write]
 diagramforge import picture.svg|flow.mmd|flow.d2|page.drawio        # back to YAML; --recognise for a bare picture
 diagramforge compare payments.yaml original.png                     # the redraw beside the original
 diagramforge types                                                  # the types, pack by pack; --pack NAME, --json
 diagramforge icons status | diagramforge icons sync aws --accept-terms
+diagramforge icons list azure --search kubernetes | diagramforge icons show azure/aks
 diagramforge graphviz --check                                       # book figures, below
 ```
 
+A Markdown file stands for its fenced `diagram` blocks, read one by one.
 `python -m diagramforge` is the same command. The icon cache is `$DIAGRAMFORGE_ICON_DIR`, else
 `$XDG_CACHE_HOME/diagramforge/icons` or `~/.cache/diagramforge/icons`; a cache synced earlier under
 the DocForge name still counts.
@@ -119,10 +123,9 @@ here. `with host.use_host(...)` scopes a host to one block, such as one document
 ## Documentation
 
 [`docs/diagrams/`](docs/diagrams/index.md): the YAML language, the types, icons, embedding and
-layout. A lone diagram file is drawn, checked, imported and compared with the
-`diagramforge` command above; the pages also show DocForge's `docforge diagram` and `docforge icons`
-where they do more, on a whole document (every block of a draft, `--print-layout`, `--suggest`,
-`--report`, `--fenced`, `icons list` and `icons show`).
+layout, all with the `diagramforge` command above. Design specs of each phase, written while the
+engine lived in DocForge, are in [`docs/specs/`](docs/specs/README.md). How DocForge puts a
+diagram in a document is the guide [Diagrams in documents](docs/diagrams/in-documents.md).
 
 Documentation site: <https://cesarcastrocuba.github.io/diagramforge/>, with every example drawn
 above its YAML. The `pages` workflow writes the pages with `python -m diagramforge.sitepages

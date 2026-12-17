@@ -1,8 +1,8 @@
 # Icons in diagrams
 
-DocForge diagrams accept a vendor service icon per element, boundary and
+A diagram accepts a vendor service icon per element, boundary and
 deployment node. The icons are **data, not files**: the repository ships an index
-per pack and `diagramforge icons sync` (or `docforge icons sync`) copies only the icons you ask for into your
+per pack and `diagramforge icons sync` copies only the icons you ask for into your
 cache, after you accept the vendor's terms.
 
 ```yaml
@@ -18,7 +18,7 @@ boundaries:
 An icon id is `<pack>/<name>` in lower case. The index also accepts an alias or
 the vendor file name in lower case with dashes, so `azure/kubernetes-services`
 resolves to the canonical `azure/aks`. A diagram keeps the spelling its author
-used; `docforge icons show` reports the canonical id. The optional diagram-level
+used; `diagramforge icons show` reports the canonical id. The optional diagram-level
 `icons:` map pins one release per pack; without a pin the newest synced release
 is used, and the release manifest records which one.
 
@@ -26,23 +26,23 @@ is used, and the release manifest records which one.
 
 ```bash
 # List every indexed icon and whether it is synced
-uv run docforge icons list
-uv run docforge icons list azure --search kubernetes
+diagramforge icons list
+diagramforge icons list azure --search kubernetes
 
 # Where the cache is, which releases are synced, whether terms are accepted
 diagramforge icons status
 
 # The resolved SVG and PNG paths, title, pack, release and hash
-uv run docforge icons show azure/aks
+diagramforge icons show azure/aks
 
 # Download one pack and extract only its indexed icons
 diagramforge icons sync azure
 ```
 
-`diagramforge icons` has `status` and `sync`; `list` and `show` are DocForge's. Every
-`docforge icons` command takes `--json` and returns the usual `Result`/`Problem` envelope, and
-each one has a matching function in `docforge.api`: `icons_sync`, `icons_list`,
-`icons_status` and `icons_show`.
+`status`, `list` and `show` take `--json`. The same data comes from the library:
+`diagramforge.icons.pack_rows`, `icon_rows` and `icon_details` (which raises `IconLookupError`
+with a `code` such as `icon_unknown` or `icon_not_synced`), and `sync_pack`. DocForge's
+`docforge icons` commands call these.
 
 ## Terms, cache and offline use
 
@@ -84,9 +84,9 @@ archive for the same release re-extracts and rewrites it.
 | `aws` | 2026-07-31 | 101 icons | <https://aws.amazon.com/architecture/icons/> |
 | `gcp` | legacy-2026-11 | 114 icons | <https://cloud.google.com/icons> |
 | `k8s` | main | 34 icons | <https://github.com/kubernetes/community/tree/main/icons> |
-| `generic` | 1.0 | 14 icons, committed | DocForge's own drawings |
+| `generic` | 1.0 | 14 icons, committed | The project's own drawings |
 
-`generic` ships with DocForge: `generic/user`, `generic/browser`,
+`generic` ships with DiagramForge: `generic/user`, `generic/browser`,
 `generic/phone`, `generic/server`, `generic/database`, `generic/queue`,
 `generic/cloud`, `generic/internet`, plus the group fallbacks
 `generic/account`, `generic/region`, `generic/network`, `generic/subnet`,
@@ -175,7 +175,7 @@ technology string is matched case-insensitively against the index's
 `technologies` and `aliases` first, then the longest alias contained in the
 string. An explicit `icon:` always wins, and `icon: none` opts one element out.
 
-`docforge diagram <draft> --print-layout` prints each element with the canonical
+`diagramforge layout <file>` prints each element with the canonical
 icon it resolved to, so the author can freeze the choice in the YAML.
 
 ## D2
@@ -187,28 +187,23 @@ ignored with a note that names the line.
 
 ## Validation
 
-`docforge validate`, `docforge diagram` and the API check every icon:
+`diagramforge check` (and a host's checks, such as DocForge's `validate`) checks every icon:
 
 - an unknown pack or name is an **error**, with up to three full ids taken from
   the index's names, aliases and vendor file names, closest first (for example
   "did you mean 'gcp/gke'?"). A name that belongs to another pack is named:
   "unknown icon 'azure/gke'; 'gke' is a Google Cloud icon: gcp/gke";
 - a known icon whose pack is not synced is a **warning**: "icon pack azure is
-  not installed; run `docforge icons sync azure`", and the diagram renders
+  not installed; run `diagramforge icons sync azure`", and the diagram renders
   without the icon;
 - a pin to a release that is not synced is a **warning** with the same fallback.
 
-`docforge icons list` shows what is available, and `docforge icons show` explains
+`diagramforge icons list` shows what is available, and `diagramforge icons show` explains
 one id.
 
 ## Provenance
 
-When a release is published, `manifest.json` records every icon it used:
-
-```json
-"icons": [{"id": "azure/aks", "pack": "azure", "release": "V25", "sha256": "..."}]
-```
-
-`docforge verify` compares each record with the cache and reports an icon whose
-release is missing or whose bytes changed, so a diagram can be reproduced with
-the exact artwork it was published with.
+`diagramforge.icons.icons_used` lists every icon the diagrams of a Markdown body resolve, with its
+pack, release and bytes, so a host can record them when it publishes. DocForge writes each id,
+pack, release and SHA-256 to the release's `manifest.json` and `docforge verify` checks them against the cache, so a diagram can be
+reproduced with the exact artwork it was published with.

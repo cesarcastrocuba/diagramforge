@@ -924,3 +924,71 @@ __all__ = [
     "terms_accepted",
     "terms_path",
 ]
+
+
+class IconLookupError(LookupError):
+    """An icon or pack a listing asked for does not exist or is not synced; ``code`` says which."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def icon_rows(pack: Optional[str] = None, search: Optional[str] = None) -> List[Dict]:
+    """The indexed icons of every pack, or of one, optionally searched; one row per icon.
+
+    Raises ``IconLookupError`` (``icon_pack_unknown``) for a pack nobody indexed.
+    """
+    packs = available_packs()
+    if pack is not None and pack not in packs:
+        raise IconLookupError(
+            "icon_pack_unknown",
+            f"unknown icon pack '{pack}'; known icon packs: {', '.join(packs) or '(none)'}",
+        )
+    if search:
+        entries = find_icons(search, pack)
+    else:
+        entries = [entry for name in ([pack] if pack else packs) for entry in load_index(name)]
+    return [
+        {
+            "id": entry.id,
+            "title": entry.title,
+            "pack": entry.pack,
+            "category": entry.category,
+            "synced": icon_files(entry.id) is not None,
+        }
+        for entry in entries
+    ]
+
+
+def icon_details(icon_id: str, *, command: str = "diagramforge") -> Dict:
+    """The resolved files, title, pack, release, digest and size of one synced icon.
+
+    Raises ``IconLookupError``: ``icon_unknown`` (with the "did you mean" hint) or
+    ``icon_not_synced`` (naming ``<command> icons sync <pack>``).
+    """
+    entry = index_entry(icon_id)
+    if entry is None:
+        problems = icon_problems(icon_id)
+        message = problems[0].message if problems else f"unknown icon '{icon_id}'"
+        raise IconLookupError("icon_unknown", message)
+    files = icon_files(icon_id)
+    if files is None:
+        raise IconLookupError(
+            "icon_not_synced",
+            f"icon '{entry.id}' is not synced; run `{command} icons sync {entry.pack}`",
+        )
+    svg_path, png_path, release = files
+    svg = svg_path.read_bytes()
+    width, height = icon_size_from_svg(svg)
+    return {
+        "id": entry.id,
+        "title": entry.title,
+        "pack": entry.pack,
+        "release": release,
+        "svg": str(svg_path),
+        "png": str(png_path) if png_path is not None else None,
+        "sha256": hashlib.sha256(svg).hexdigest(),
+        "width": width,
+        "height": height,
+    }

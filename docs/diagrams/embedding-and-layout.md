@@ -1,22 +1,22 @@
 # Embedding and layout
 
-Where a diagram goes in each output, how it fits the page, and how DocForge places the elements when the YAML gives no positions.
+How a diagram is drawn in Word and PowerPoint, how it fits a page, and how DiagramForge places the
+elements when the YAML gives no positions. Where a diagram goes inside a document (slides,
+captions, landscape pages) is the host forge's job: DocForge's is in
+[Diagrams in documents](in-documents.md).
 
 ## In presentations
 
-A `content` slide may hold one diagram block, alone on the slide; the title and
-the speaker `Note:` stay. DocForge draws it with native PowerPoint shapes and
-connectors glued to the boxes, scaled into the body region and centred; a
-relation that shares its pair with another one keeps its offset scene geometry
-and is the one case where a connector is not glued, so the pair stays visible as
-two lines. The deck check reports `deck_diagram_count` (more than one block),
-`deck_diagram_mixed` (a diagram next to text, a table, a chart or an image) and
-`deck_diagram_layout` (any layout but `content`), and warns `deck_diagram_small`
-when fitting the diagram would print its smallest text below 8 pt.
+`diagramforge.pptx` draws the scene with native PowerPoint shapes and connectors glued to the
+boxes, scaled into the region the host gives it and centred. A relation that shares its pair
+with another one keeps its offset scene geometry and is the one case where a connector is not
+glued, so the pair stays visible as two lines. Given a slide region, the layout reports the
+smallest text it would print there (`scene_slide_font_size`, the `smallest_text` of
+`diagramforge report`).
 
 ## In Word
 
-The DOCX draws the same scene as native DrawingML shapes inside one inline group,
+`diagramforge.docx` draws the same scene as native DrawingML shapes inside one inline group,
 so the diagram flows with the text instead of floating over it and its caption
 cannot drift away from it. Boxes are rounded rectangles, a database is a `can`,
 a person's head is an ellipse, boundaries are dashed frames, and every relation
@@ -30,28 +30,11 @@ Word. The caption is a centred, italic paragraph under the drawing.
 
 ## Page orientation
 
-A diagram wider than the three columns a portrait page prints cleanly gets a page
-of its own, turned sideways, instead of being scaled down until its text is
-unreadable. The heading that introduces it travels with it, so a heading never
-stays alone at the bottom of the page before the diagram; a short sentence (or a
-line ending in a colon) between the heading and the diagram goes with them, while
-a word or two of section body stays where it is. The first `h1` of a document is
-its title and never moves. The paper size comes from the template (A4 or Letter), never from a
-constant, and the footer with its page numbers continues.
-
-- PDF: the heading and the figure are set on the template's named
-  `diagram-landscape` page, whose size is the template's own paper turned
-  sideways, with the same margins and page counters; the flow returns to portrait
-  after them.
-- Word: a next-page section break before the run of wide figures and another after
-  it; the middle section is landscape with the page size swapped, and the section
-  after returns to the original portrait settings, columns included.
-- Presentations: no change, the slide already fits the diagram.
-
-`auto` (the default) chooses landscape only for a diagram the portrait page would
-have to shrink past the three-column measure, and only when the landscape page
-prints it larger. A diagram that never raised `diagram_too_wide` stays on a
-portrait page. Force one or the other per diagram:
+A diagram wider than the three columns a portrait page prints cleanly is better on a page of its
+own, turned sideways, than scaled down until its text is unreadable. `diagramforge.page` decides:
+`auto` (the default) chooses landscape only for a diagram the portrait page would have to shrink
+past the three-column measure, and only when the landscape page prints it larger. A diagram that
+never raised `diagram_too_wide` stays on a portrait page. Force one or the other per diagram:
 
 ```yaml
 type: c4-container
@@ -61,8 +44,9 @@ elements:
   - {id: a, kind: container, label: API, at: [0, 0]}
 ```
 
-The same field works for every diagram type. `--print-layout` keeps it, so a
-frozen layout still renders the way you saw it.
+The same field works for every diagram type. `diagramforge layout` keeps it, so a frozen layout
+still renders the way you saw it. The host turns the page: DocForge sets the heading and the
+figure on a landscape page in PDF and in Word.
 
 ## Two-way relations
 
@@ -86,7 +70,7 @@ Mermaid `BiRel` and D2 `<->` import as one two-way relation.
 ## Automatic layout
 
 `at` is optional. When no element has `at`, the diagram uses `layout: auto` and
-DocForge places every element with a deterministic layered layout: longest-path
+DiagramForge places every element with a deterministic layered layout: longest-path
 ranks over the relations (a cycle is broken at the relation that closes it, in
 YAML order), persons pinned to the first rank, four barycenter sweeps with ties
 in YAML order, boundary members kept contiguous inside each rank, external
@@ -132,7 +116,7 @@ computed coordinates to adjust them:
 
 ```bash
 # Print the same YAML with the computed at filled in and layout removed
-uv run docforge diagram diagrams/payments.yaml --print-layout
+diagramforge layout diagrams/payments.yaml
 ```
 
 ## Flow arrangement
@@ -180,7 +164,7 @@ with no `at`. `span` needs a grid, so the flow copies keep `size` and leave
 ```bash
 # Write diagram YAML (layout: auto, no at) ready to paste in a draft
 diagramforge import architecture.mmd -o diagrams/payments.yaml
-uv run docforge diagram import architecture.d2 --fenced
+diagramforge import architecture.d2 -o diagrams/architecture.yaml
 ```
 
 Mermaid C4 (`C4Context`, `C4Container`, `C4Component`) maps `Person`, `System`,
@@ -213,20 +197,21 @@ no outgoing makes an end, both makes an event), `{...}` is a decision and every
 other node is a task. Every step must be declared inside a subgraph.
 
 ```bash
-uv run docforge diagram import order.mmd --type swimlane --fenced
+diagramforge import order.mmd --type swimlane -o diagrams/order.yaml
 ```
 
 ## Import from draw.io, PlantUML or an image
 
 ```bash
 diagramforge import retouched.drawio -o diagrams/harbour.yaml
-uv run docforge diagram import context.puml --fenced
+diagramforge import context.puml -o diagrams/context.yaml
 diagramforge import figure.svg -o diagrams/figure.yaml
 ```
 
 - **draw.io** (`.drawio`, plain or compressed pages; the first page is read). A
-  file written by `diagramforge render --to drawio` (or `docforge diagram --to drawio`) keeps each element's,
-  frame's and relation's fields as `docforge_*` cell data (draw.io shows them
+  file written by `diagramforge render --to drawio` keeps each element's,
+  frame's and relation's fields as `docforge_*` cell data (the format ids keep that name, so
+  older files still read) (draw.io shows them
   under *Edit Data*), so it comes back with the same elements, frames,
   relations and `at` cells after any amount of moving and recolouring in
   draw.io. Any other draw.io file is read from what it draws: containers
@@ -243,7 +228,7 @@ diagramforge import figure.svg -o diagrams/figure.yaml
   `sync`, `->>` to `async`, `-->` to `reply`, `B <- A` to A's message to B, and
   `alt`/`opt`/`loop`/`par`/`group` ... `end` to fragments; `else`, notes and
   activation are left out with a note. Other PlantUML diagrams are refused.
-- **Images.** Every SVG `docforge diagram` writes carries its YAML in a
+- **Images.** Every SVG `diagramforge render` writes carries its YAML in a
   `<metadata>` element, and every PNG in an `iTXt` chunk, so importing them
   gives the YAML back byte for byte. `--no-source` leaves it out, for figures
   that must not carry their source. An SVG or PNG exported by draw.io with its
@@ -267,8 +252,8 @@ diagramforge compare diagrams/figure.yaml whiteboard.png -o compare.png
   Recognition reads boxes, cylinders, people, lines with their arrowheads and
   labels (in a pill or written on the line), dashed frames and the C4 key under
   the figure (which it leaves out). It is meant for clean figures drawn with
-  boxes, such as C4 diagrams, not photos of whiteboards. Over the DocForge
-  fixtures (DocForge's `tests/recognition_corpus.py`), box figures exported at 1600 px
+  boxes, such as C4 diagrams, not photos of whiteboards. Over the test
+  fixtures (`tests/recognition_corpus.py`), box figures exported at 1600 px
   give 100 % of the elements, 98 % of the labels and 91 % of the relations;
   the same figures as small JPEGs drop to about 80 %, 60 % and 40 %. Figures
   drawn with icons and no boxes (most deployment diagrams) find about a third
@@ -277,5 +262,5 @@ diagramforge compare diagrams/figure.yaml whiteboard.png -o compare.png
   reported as `import_low_confidence`, a line with no clear arrowhead as
   `import_no_arrowhead`, and an icon that cannot be named becomes `icon: none`
   with `import_icon_unknown`. The notes name the Tesseract and OpenCV versions:
-  the same image and versions give the same YAML. DocForge's `tests/recognition_corpus.py`
-  measures the accuracy over the DocForge fixtures.
+  the same image and versions give the same YAML. `tests/recognition_corpus.py`
+  measures the accuracy over the test fixtures.

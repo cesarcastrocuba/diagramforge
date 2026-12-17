@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "diagramforge"
-version = "0.6.0"
+version = "0.7.0"
 description = "Architecture diagrams as YAML: one layout, drawn as SVG, PDF, PNG and native Word and PowerPoint shapes"
 readme = "README.md"
 requires-python = ">=3.14"
@@ -29,6 +29,7 @@ vision = ["opencv-python-headless>=4.9", "numpy>=1.26"]
 all = ["diagramforge[docx,pptx,pdf]"]
 dev = [
   "diagramforge[docx,pptx,pdf]",
+  "jsonschema>=4.22",
   "pytest>=8",
   "ruff>=0.6",
 ]
@@ -44,6 +45,7 @@ where = ["src"]
 diagramforge = [
   "py.typed",
   "tokens/*.json",
+  "schemas/*.json",
   "icons/packs/*/*.md",
   "icons/packs/*/*.yaml",
   "icons/packs/*/svg/*.svg",
