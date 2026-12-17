@@ -112,6 +112,7 @@ def test_reveal_command_lists_and_stages(
 def test_svg_draws_the_house_style() -> None:
     svg = graphviz.svg((FIXTURES / "reveal.dot").read_text(encoding="utf-8"))
     assert '<g id="node1" class="node">' in svg
+    assert 'transform="scale(1 1)' in svg  # drawn in points, so the viewBox fits the drawing
     assert {part.name for part in reveal.parts(svg)} == {part.name for part in reveal.parts(SVG)}
 
 

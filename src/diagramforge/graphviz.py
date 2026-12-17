@@ -273,7 +273,10 @@ def svg(source: str, style: str | dict = DEFAULT_STYLE) -> str:
     node, edge and cluster in its own ``<g>`` named by its ``<title>``.
     """
 
-    text = compose(source, style)
+    values = dict(STYLES[style] if isinstance(style, str) else style)
+    # SVG is measured in points: at the PNG's dpi Graphviz scales the drawing but not its viewBox.
+    values["dpi"] = 72
+    text = compose(source, values)
     try:
         done = subprocess.run(["dot", "-Tsvg"], input=text.encode(), capture_output=True, check=True)
     except FileNotFoundError as error:
