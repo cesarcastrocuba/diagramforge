@@ -13,6 +13,11 @@ versions use semantic versioning.
 - `diagramforge mindmap file.md [--depth N] [--title T] [-o map.yaml]` and
   `diagramforge.mindmap.outline_to_mindmap` write the mind map of a Markdown or Quarto file's
   headings, leaving out code blocks and callout titles, with ids from the headings' anchors.
+  `--link-base page.html` links each node to its section and every node carries the first sentence
+  of its section as a note.
+- A box can carry a `link` and a `note` (`SceneBox.link`, `SceneBox.note`); the SVG wraps it in
+  `<a class="diagram-node">` with a `<title>` and `data-note`. Only `#fragment`, relative and
+  http(s) links are drawn. Drawings without links or notes are byte-identical.
 - Version 0.6.0.
 
 ## [0.5.0] - 2026-12-17

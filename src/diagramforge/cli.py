@@ -185,7 +185,9 @@ def _mindmap(args: argparse.Namespace) -> int:
 
     try:
         text = args.file.read_text(encoding="utf-8")
-        diagram = outline_to_mindmap(text, depth=args.depth, title=args.title)
+        diagram = outline_to_mindmap(
+            text, depth=args.depth, title=args.title, link_base=args.link_base, notes=not args.no_notes
+        )
     except (OSError, UnicodeDecodeError, DiagramError) as error:
         print(f"diagramforge mindmap: {error}", file=sys.stderr)
         return 1
@@ -261,6 +263,8 @@ def parser() -> argparse.ArgumentParser:
     mindmap.add_argument("file", type=Path, help="Markdown (or Quarto) file")
     mindmap.add_argument("--depth", type=int, default=2, help="levels of headings under the topic (default: 2)")
     mindmap.add_argument("--title", help="topic when the file has several top-level headings")
+    mindmap.add_argument("--link-base", help="page the file becomes; nodes link to its #anchors")
+    mindmap.add_argument("--no-notes", action="store_true", help="leave out each section's first sentence")
     mindmap.add_argument("-o", "--output", type=Path, help="YAML file to write (default: standard output)")
     mindmap.set_defaults(run=_mindmap)
 

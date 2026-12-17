@@ -137,3 +137,47 @@ def test_cli_writes_the_map(tmp_path, capsys):
     diagram = parse_diagram(out.read_text(encoding="utf-8"))
     assert [node.id for node in diagram.nodes] == ["sec-identity", "sec-fabric", "sec-federation", "further-reading"]
     assert main(["mindmap", str(tmp_path / "missing.md")]) == 1
+
+
+def test_links_and_notes_reach_the_svg():
+    source = (FIXTURES / "mindmap.yaml").read_text(encoding="utf-8").replace(
+        "{id: passkeys, label: Passkeys, parent: assurance}",
+        '{id: passkeys, label: Passkeys, parent: assurance, link: "ch06.html#sec-passkeys", '
+        'note: "Passkeys are FIDO credentials & more."}',
+    )
+    diagram = parse_diagram(source)
+    svg = scene_to_svg(build_scene(diagram))
+    assert '<a href="ch06.html#sec-passkeys" class="diagram-node" data-node="passkeys"' in svg
+    assert 'data-note="Passkeys are FIDO credentials &amp; more."' in svg
+    assert "<title>Passkeys are FIDO credentials &amp; more.</title>" in svg
+    assert svg.count("<a ") == 1 and svg.count("</a>") == 1
+    assert diagram_to_yaml(parse_diagram(diagram_to_yaml(diagram))) == diagram_to_yaml(diagram)
+    # A drawing without links or notes has no wrapper at all.
+    assert "diagram-node" not in scene_to_svg(build_scene(_load()))
+
+
+def test_an_unsafe_link_is_an_error_and_never_drawn():
+    source = (FIXTURES / "mindmap.yaml").read_text(encoding="utf-8").replace(
+        "{id: passkeys, label: Passkeys, parent: assurance}",
+        '{id: passkeys, label: Passkeys, parent: assurance, link: "javascript:alert(1)", note: "N"}',
+    )
+    diagram = parse_diagram(source)
+    assert any(p.severity == "error" and "link" in p.message for p in check_diagram(diagram))
+    svg = scene_to_svg(build_scene(diagram))
+    assert "javascript" not in svg
+    assert '<g class="diagram-node" data-node="passkeys" data-note="N">' in svg
+
+
+def test_outline_links_anchors_and_notes_first_sentences():
+    diagram = outline_to_mindmap(
+        (FIXTURES / "chapter.qmd").read_text(encoding="utf-8"), depth=2, link_base="ch06.html"
+    )
+    by_id = {node.id: node for node in diagram.nodes}
+    assert by_id["sec-identity"].link == "ch06.html#sec-identity"
+    assert by_id["sec-identity"].note == "Intro words."
+    # A subsection without an anchor links to the closest anchored heading above it.
+    assert by_id["sources-of-truth"].link == "ch06.html#sec-fabric"
+    assert by_id["sources-of-truth"].note == "Sources are authoritative."
+    assert by_id["sec-fabric"].note is None
+    plain = outline_to_mindmap((FIXTURES / "chapter.qmd").read_text(encoding="utf-8"), notes=False)
+    assert all(node.link is None and node.note is None for node in plain.nodes)

@@ -6,6 +6,10 @@ Intro words.
 
 ### 6.1.1 Sources of Truth
 
+**Definition.** Sources are authoritative. A second sentence.
+
+- not a note
+
 ```markdown
 # Not a heading: inside a code block
 ```

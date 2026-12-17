@@ -73,6 +73,8 @@ class MindmapNode(BaseModel):
     label: str = Field(..., min_length=1)
     parent: Optional[str] = Field(None, pattern=ELEMENT_ID_PATTERN)
     side: Optional[Literal["left", "right"]] = None
+    link: Optional[str] = Field(None, min_length=1, max_length=2000)
+    note: Optional[str] = Field(None, min_length=1, max_length=600)
 
     @property
     def at(self) -> None:
@@ -296,6 +298,8 @@ def build_mindmap_scene(diagram: MindmapDiagram, caption: bool = True) -> Scene:
                 shape="round",
                 stroke_width=1.5 if depth <= 1 else 1.0,
                 text_color=TEXT_COLOUR,
+                link=node.link,
+                note=node.note,
             )
         )
         if node.parent is None:
@@ -370,7 +374,16 @@ def check_mindmap(diagram: MindmapDiagram):
             walk(kid, depth + 1)
 
     walk(children[None][0], 0)
+    from diagramforge.svg import safe_link
+
     for node in diagram.nodes:
+        if node.link and not safe_link(node.link):
+            problems.append(
+                problem(
+                    "diagram_mindmap_rule",
+                    f"node '{node.id}' link must be a #fragment, a relative path or an http(s) address",
+                )
+            )
         if node.side and node.parent is not None and depth_of[node.id] != 1:
             problems.append(
                 problem(
@@ -434,6 +447,10 @@ def mindmap_to_yaml(diagram: MindmapDiagram) -> str:
             entry["parent"] = node.parent
         if node.side:
             entry["side"] = node.side
+        if node.link:
+            entry["link"] = node.link
+        if node.note:
+            entry["note"] = node.note
         nodes.append(entry)
     data["nodes"] = nodes
     return dump_extended(data)
@@ -491,7 +508,40 @@ def outline_headings(markdown: str) -> List[Tuple[int, str, Optional[str]]]:
     Headings inside a fenced div (``::: {.callout-note}`` in Quarto or Pandoc) are a box's title,
     not part of the outline, so they are left out.
     """
-    headings: List[Tuple[int, str, Optional[str]]] = []
+    return [(level, text, anchor) for level, text, anchor, _note in outline_sections(markdown)]
+
+
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"'“‘(])")
+
+
+def _first_sentence(lines: List[str]) -> Optional[str]:
+    # A leading bold label ("**Definition.**") names the paragraph's role, not its content.
+    text = _plain(re.sub(r"^\*\*[^*]{1,40}[.:]\*\*\s*", "", " ".join(lines)))
+    if not text:
+        return None
+    sentence = _SENTENCE_END.split(text, maxsplit=1)[0].strip()
+    return sentence[:600] if sentence else None
+
+
+def outline_sections(markdown: str) -> List[Tuple[int, str, Optional[str], Optional[str]]]:
+    """``(level, text, anchor, note)``: each heading and the first sentence of its first paragraph.
+
+    The note is the section's own words, the first sentence of the first plain paragraph under the
+    heading (not a list, table, quote, code block or fenced div), or None when the section opens
+    with a subsection.
+    """
+    headings: List[Tuple[int, str, Optional[str], Optional[str]]] = []
+    paragraph: List[str] = []
+    waiting = False  # the last heading has no note yet
+
+    def close_paragraph() -> None:
+        nonlocal waiting
+        if waiting and paragraph and headings:
+            level, text, anchor, _none = headings[-1]
+            headings[-1] = (level, text, anchor, _first_sentence(paragraph))
+            waiting = False
+        paragraph.clear()
+
     fence: Optional[str] = None
     divs = 0
     for raw in markdown.splitlines():
@@ -502,17 +552,26 @@ def outline_headings(markdown: str) -> List[Tuple[int, str, Optional[str]]]:
                 fence = None
             continue
         if marker:
+            close_paragraph()
             fence = marker.group(1)
             continue
         div = _DIV.match(line)
         if div:
+            close_paragraph()
             divs = divs + 1 if div.group(2) else max(0, divs - 1)
             continue
         if divs:
             continue
         heading = _HEADING.match(line)
         if not heading:
+            stripped = line.strip()
+            if not stripped:
+                close_paragraph()
+            elif waiting and (paragraph or not re.match(r"^([-*+]\s|[>|]|\d+[.)]\s|<|!\[|\\)", stripped)):
+                paragraph.append(stripped)
             continue
+        close_paragraph()
+        waiting = False
         text = heading.group(2)
         attrs = _ATTRS.search(text)
         anchor = None
@@ -522,7 +581,9 @@ def outline_headings(markdown: str) -> List[Tuple[int, str, Optional[str]]]:
             text = text[: attrs.start()]
         text = _plain(text)
         if text:
-            headings.append((len(heading.group(1)), text, anchor))
+            headings.append((len(heading.group(1)), text, anchor, None))
+            waiting = True
+    close_paragraph()
     return headings
 
 
@@ -532,6 +593,8 @@ def outline_to_mindmap(
     depth: int = 3,
     title: Optional[str] = None,
     alt: Optional[str] = None,
+    link_base: Optional[str] = None,
+    notes: bool = True,
 ) -> MindmapDiagram:
     """A mind map of a Markdown file's headings.
 
@@ -539,10 +602,17 @@ def outline_to_mindmap(
     ``title`` is the topic and the top-level headings are the main branches. ``depth`` is how
     many levels of headings under the topic the map keeps. A node's id comes from the heading's
     anchor (``{#sec-...}``) when it has one, else from its words.
+
+    With ``link_base`` (the page the Markdown becomes, such as ``ch06-identity.html``), a node
+    whose heading has an anchor links to ``link_base#anchor``; a heading without one links to the
+    closest anchored heading above it. With ``notes``, each node carries the first sentence of its
+    section as a note.
     """
     if depth < 1:
         raise DiagramError("depth must be 1 or more")
-    headings = outline_headings(markdown)
+    sections = outline_sections(markdown)
+    headings = [(level, text, anchor) for level, text, anchor, _note in sections]
+    note_of = {index: note for index, (*_rest, note) in enumerate(sections)}
     if not headings:
         raise DiagramError("the Markdown has no headings to map")
     top = min(level for level, _text, _anchor in headings)
@@ -557,31 +627,43 @@ def outline_to_mindmap(
         used[base] = count + 1
         return base if count == 0 else f"{base}-{count + 1}"
 
+    def extras(index: int, anchor: Optional[str], inherited: Optional[str]) -> Dict[str, str]:
+        out: Dict[str, str] = {}
+        target = anchor or inherited
+        if link_base is not None and target:
+            out["link"] = f"{link_base}#{target}"
+        if notes and note_of.get(index):
+            out["note"] = str(note_of[index])
+        return out
+
     nodes: List[MindmapNode] = []
     if len(tops) == 1:
         level0, text0, anchor0 = tops[0]
+        first = headings.index(tops[0])
         root_id = unique(anchor0 or _slug(text0))
-        nodes.append(MindmapNode(id=root_id, label=text0))
-        rest = headings[headings.index(tops[0]) + 1 :]
+        nodes.append(MindmapNode(id=root_id, label=text0, **extras(first, anchor0, None)))
+        rest = list(enumerate(headings))[first + 1 :]
         base_level = level0
     else:
         root_label = title or "Outline"
         root_id = unique(_slug(root_label))
         nodes.append(MindmapNode(id=root_id, label=root_label))
-        rest = headings
+        rest = list(enumerate(headings))
         base_level = top - 1
-    stack: List[Tuple[int, str]] = [(base_level, root_id)]
-    for level, text, anchor in rest:
+    root_anchor = tops[0][2] if len(tops) == 1 else None
+    stack: List[Tuple[int, str, Optional[str]]] = [(base_level, root_id, root_anchor)]
+    for index, (level, text, anchor) in rest:
         if level <= base_level:
-            continue
-        if level - base_level > depth:
             continue
         while stack and stack[-1][0] >= level:
             stack.pop()
+        inherited = next((a for _l, _i, a in reversed(stack) if a), None)
+        if level - base_level > depth:
+            continue
         parent = stack[-1][1] if stack else root_id
         node_id = unique(anchor or _slug(text))
-        nodes.append(MindmapNode(id=node_id, label=text, parent=parent))
-        stack.append((level, node_id))
+        nodes.append(MindmapNode(id=node_id, label=text, parent=parent, **extras(index, anchor, inherited)))
+        stack.append((level, node_id, anchor or inherited))
     diagram = MindmapDiagram(
         title=title if len(tops) == 1 and title else None,
         alt=alt or f"Mind map of {nodes[0].label}: its sections and their parts.",
