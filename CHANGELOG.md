@@ -5,6 +5,8 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-17
+
 ### Added
 
 - `mindmap` diagram type in the `generic` pack (`DG-DEC-005`): one topic in the middle, main
