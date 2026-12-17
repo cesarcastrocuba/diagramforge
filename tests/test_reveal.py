@@ -11,8 +11,8 @@ import pytest
 from diagramforge import graphviz, reveal
 from diagramforge.cli import main
 
-FIXTURES = Path(__file__).parent / "fixtures" / "graphviz"
-SVG = (FIXTURES / "reveal.svg").read_text(encoding="utf-8")
+FIXTURES = Path(__file__).parent / "fixtures" / "reveal"
+SVG = (FIXTURES / "figure.svg").read_text(encoding="utf-8")
 
 
 def steps_of(svg: str) -> dict[str, int]:
@@ -110,7 +110,7 @@ def test_reveal_command_lists_and_stages(
 
 @pytest.mark.skipif(shutil.which("dot") is None, reason="Graphviz is not installed")
 def test_svg_draws_the_house_style() -> None:
-    svg = graphviz.svg((FIXTURES / "reveal.dot").read_text(encoding="utf-8"))
+    svg = graphviz.svg((FIXTURES / "figure.dot").read_text(encoding="utf-8"))
     assert '<g id="node1" class="node">' in svg
     assert 'transform="scale(1 1)' in svg  # drawn in points, so the viewBox fits the drawing
     assert {part.name for part in reveal.parts(svg)} == {part.name for part in reveal.parts(SVG)}
