@@ -9,6 +9,7 @@ engine to anyone with a diagram file and nothing else, using the built-in look
 - ``diagramforge import picture.svg|flow.mmd|flow.d2`` writes the diagram back as YAML.
 - ``diagramforge compare diagram.yaml original.png`` puts the redraw beside the original.
 - ``diagramforge types [--pack NAME] [--json]`` lists the diagram types, pack by pack.
+- ``diagramforge mindmap chapter.md [--depth N]`` writes a mind map of a Markdown file's headings.
 - ``diagramforge icons status`` and ``diagramforge icons sync <pack>`` manage the icon cache.
 - ``diagramforge reveal figure.dot|figure.svg`` lists the parts a video can reveal, or stages them
   with ``--plan "a b | c"`` (``diagramforge.reveal``).
@@ -178,6 +179,26 @@ def _icons_sync(args: argparse.Namespace) -> int:
     return 0
 
 
+def _mindmap(args: argparse.Namespace) -> int:
+    from diagramforge.mindmap import outline_to_mindmap
+    from diagramforge.model import DiagramError, diagram_to_yaml
+
+    try:
+        text = args.file.read_text(encoding="utf-8")
+        diagram = outline_to_mindmap(text, depth=args.depth, title=args.title)
+    except (OSError, UnicodeDecodeError, DiagramError) as error:
+        print(f"diagramforge mindmap: {error}", file=sys.stderr)
+        return 1
+    source = diagram_to_yaml(diagram)
+    if args.output is None:
+        sys.stdout.write(source)
+        return 0
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(source, encoding="utf-8")
+    print(args.output)
+    return 0
+
+
 def _types(args: argparse.Namespace) -> int:
     from diagramforge.model import DIAGRAM_TYPE_NAMES
     from diagramforge.packs import PACKS, get_pack
@@ -235,6 +256,13 @@ def parser() -> argparse.ArgumentParser:
     compare.add_argument("image", type=Path, help="the original picture")
     compare.add_argument("-o", "--output", type=Path, help="output PNG (default: <yaml>.compare.png)")
     compare.set_defaults(run=_compare)
+
+    mindmap = commands.add_parser("mindmap", help="write a mind map of a Markdown file's headings")
+    mindmap.add_argument("file", type=Path, help="Markdown (or Quarto) file")
+    mindmap.add_argument("--depth", type=int, default=2, help="levels of headings under the topic (default: 2)")
+    mindmap.add_argument("--title", help="topic when the file has several top-level headings")
+    mindmap.add_argument("-o", "--output", type=Path, help="YAML file to write (default: standard output)")
+    mindmap.set_defaults(run=_mindmap)
 
     types = commands.add_parser("types", help="the diagram types, pack by pack")
     types.add_argument("--pack", help="only this pack, such as generic, architecture or security")

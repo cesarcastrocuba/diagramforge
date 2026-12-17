@@ -1,0 +1,24 @@
+# Identity Architecture {#sec-identity}
+
+Intro words.
+
+## 6.1 The Identity Fabric {#sec-fabric}
+
+### 6.1.1 Sources of Truth
+
+```markdown
+# Not a heading: inside a code block
+```
+
+::: {.callout-tip}
+## Key Takeaway
+Not part of the outline.
+:::
+
+### 6.1.2 Directories, *Brokers* and [Proxies](https://example.org)
+
+#### Too deep for depth 2
+
+## 6.2 Federation {#sec-federation .unnumbered}
+
+## Further Reading

@@ -5,6 +5,16 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- `mindmap` diagram type in the `generic` pack (`DG-DEC-005`): one topic in the middle, main
+  branches split to both sides in their own colours, every leaf on its own row, automatic layout,
+  no key, native Mermaid `mindmap` export. Adds a type; no existing drawing changes.
+- `diagramforge mindmap file.md [--depth N] [--title T] [-o map.yaml]` and
+  `diagramforge.mindmap.outline_to_mindmap` write the mind map of a Markdown or Quarto file's
+  headings, leaving out code blocks and callout titles, with ids from the headings' anchors.
+- Version 0.6.0.
+
 ## [0.5.0] - 2026-12-17
 
 ### Added

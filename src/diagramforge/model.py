@@ -94,6 +94,7 @@ DIAGRAM_TYPE_NAMES = {
     "er-diagram": "Entity-relationship",
     "state-machine": "State machine",
     "module-dependencies": "Module dependencies",
+    "mindmap": "Mind map",
     "attack-tree": "Attack tree",
     "coverage-matrix": "Coverage matrix",
     "incident-timeline": "Incident timeline",

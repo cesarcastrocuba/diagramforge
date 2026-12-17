@@ -304,6 +304,10 @@ def diagram_to_mermaid(diagram) -> str:
         body = _er_diagram(diagram)
     elif kind == "state-machine":
         body = _state_diagram(diagram)
+    elif kind == "mindmap":
+        from diagramforge.mindmap import mindmap_to_mermaid
+
+        body = mindmap_to_mermaid(diagram)
     elif hasattr(diagram, "elements") and hasattr(diagram, "relations"):
         frames = list(getattr(diagram, "boundaries", None) or getattr(diagram, "nodes", None) or ())
         body = _flowchart(diagram, frames)

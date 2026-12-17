@@ -1,0 +1,15 @@
+type: mindmap
+title: Identity architecture
+alt: A mind map of identity architecture, its four parts and their topics.
+nodes:
+  - {id: identity, label: Identity architecture}
+  - {id: fabric, label: The identity fabric, parent: identity}
+  - {id: sources, label: Sources of truth, parent: fabric}
+  - {id: brokers, label: Directories and brokers, parent: fabric}
+  - {id: assurance, label: Authentication assurance, parent: identity}
+  - {id: levels, label: Assurance levels, parent: assurance}
+  - {id: passkeys, label: Passkeys, parent: assurance}
+  - {id: federation, label: Federation, parent: identity}
+  - {id: saml, label: SAML 2.0, parent: federation}
+  - {id: oidc, label: OpenID Connect, parent: federation}
+  - {id: attacks, label: The identity attack surface, parent: identity}

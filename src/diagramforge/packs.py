@@ -28,8 +28,8 @@ PACKS: tuple[DiagramPack, ...] = (
     DiagramPack(
         name="generic",
         title="Generic",
-        description="Diagrams of any field: interactions, processes, data flows and unit charts.",
-        types=("sequence", "swimlane", "dataflow", "units"),
+        description="Diagrams of any field: interactions, processes, data flows, unit charts and mind maps.",
+        types=("sequence", "swimlane", "dataflow", "units", "mindmap"),
     ),
     DiagramPack(
         name="architecture",
