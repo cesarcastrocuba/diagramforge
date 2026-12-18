@@ -19,6 +19,13 @@ icon = "signpost-split"
 source = "README.md"
 title = "Overview"
 icon = "house"
+nav = false
+
+[[pages]]
+source = "docs/site/index.md"
+title = "Get started"
+output = "writing.html"
+icon = "rocket-takeoff"
 
 [[pages]]
 source = "docs/site/types.md"
@@ -52,17 +59,11 @@ output = "pack-infographic.html"
 menu = "Diagram packs"
 
 [[pages]]
-source = "docs/site/index.md"
-title = "Writing diagrams"
-output = "writing.html"
-menu = "Guides"
-icon = "book"
-
-[[pages]]
 source = "docs/site/embedding-and-layout.md"
 title = "Embedding and layout"
 output = "embedding-and-layout.html"
 menu = "Guides"
+icon = "book"
 
 [[pages]]
 source = "docs/site/icons.md"
@@ -95,6 +96,11 @@ menu = "Project"
 [[pages]]
 source = "CONTRIBUTING.md"
 title = "Contributing"
+menu = "Project"
+
+[[pages]]
+source = "SECURITY.md"
+title = "Security"
 menu = "Project"
 
 [[pages]]
