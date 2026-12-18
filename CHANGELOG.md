@@ -7,7 +7,7 @@ versions use semantic versioning.
 
 ### Changed
 
-- CoreForge `v0.23.0` and DesignForge `v0.13.1`, the versions the CoreForge registry sets (`coreforge repin`, CoreForge `CF-DEC-016`).
+- CoreForge `v0.23.0` and DesignForge `v0.13.2`, the versions the CoreForge registry sets (`coreforge repin`, CoreForge `CF-DEC-016`).
 
 ## [0.7.0] - 2026-12-17
 
