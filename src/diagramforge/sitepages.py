@@ -1,8 +1,9 @@
 """The pages of the DiagramForge documentation site, with every example drawn.
 
 ``python -m diagramforge.sitepages OUT`` copies the guides under ``docs/diagrams/`` into ``OUT``
-and puts the drawing of each complete YAML example (a fenced ``yaml`` block that starts with
-``type:``) above its source. CoreForge's docs-site generator then builds the site from ``OUT``
+and puts the drawing of each complete example above its source: a fenced ``yaml`` block that
+starts with ``type:``, or a ``diagram`` block shown inside a ``markdown`` fence (how a draft embeds
+it, as the infographic pack shows). CoreForge's docs-site generator then builds the site from ``OUT``
 (``site.toml``). The drawings are SVG data URLs, so a page needs no extra files and two drawings
 on one page cannot clash.
 """
@@ -24,6 +25,7 @@ GUIDES = Path("docs/diagrams")
 """The guides, relative to the repository root where the site is built."""
 
 _EXAMPLE = re.compile(r"^```yaml\n(type:.*?)^```\n", re.S | re.M)
+_EMBEDDED = re.compile(r"^````markdown\n```diagram\n(type:.*?)^```\n````\n", re.S | re.M)
 
 
 def drawing(source: str) -> str:
@@ -42,7 +44,8 @@ def drawing(source: str) -> str:
 def draw_examples(markdown: str) -> str:
     """Put the drawing of every complete YAML example above its source block."""
 
-    return _EXAMPLE.sub(lambda match: drawing(match.group(1)) + match.group(0), markdown)
+    drawn = _EXAMPLE.sub(lambda match: drawing(match.group(1)) + match.group(0), markdown)
+    return _EMBEDDED.sub(lambda match: drawing(match.group(1)) + match.group(0), drawn)
 
 
 def write_pages(out: Path, guides: Path = GUIDES) -> list[Path]:

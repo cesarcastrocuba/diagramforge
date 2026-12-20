@@ -53,3 +53,31 @@ def test_every_guide_example_draws_and_site_toml_lists_every_page(tmp_path):
 def test_cli_writes_the_pages(tmp_path, capsys):
     assert sitepages.main([str(tmp_path), "--guides", str(ROOT / "docs" / "diagrams")]) == 0
     assert "sitepages: 9 page(s)" in capsys.readouterr().out
+
+
+EMBEDDED = """## Steps
+
+````markdown
+```diagram
+type: steps
+title: Three steps
+alt: Plan, build, check.
+items:
+  - label: Plan
+  - label: Build
+  - label: Check
+```
+````
+"""
+
+
+def test_a_diagram_block_shown_inside_a_markdown_fence_is_drawn_above_it():
+    page = sitepages.draw_examples(EMBEDDED)
+    assert page.count('<figure class="diagram-example">') == 1
+    assert page.index("<figure") < page.index("````markdown")
+    assert 'alt="Plan, build, check."' in page
+
+
+def test_every_infographic_example_is_drawn():
+    text = (ROOT / "docs/diagrams/pack-infographic.md").read_text(encoding="utf-8")
+    assert sitepages.draw_examples(text).count('<figure class="diagram-example">') == text.count("```diagram\n")

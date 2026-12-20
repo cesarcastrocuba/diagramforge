@@ -5,6 +5,15 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- The documentation site draws the six infographic examples: `diagramforge.sitepages` now also draws a
+  `diagram` block shown inside a `markdown` fence, not only a `yaml` block (the page had six code
+  blocks and no drawing).
+- The cloud examples on the architecture pack page show the AWS, Azure, Google Cloud and Kubernetes
+  icons: the Pages build syncs the four icon packs (accepting their terms) before drawing, as
+  DocForge's site does. Before, all four fell back to the generic style and looked alike.
+
 ### Changed
 
 - DesignForge `v0.14.0` (`84a4e68`: poster component and the viewer's section preview), the version the CoreForge registry sets next (`coreforge repin`).
