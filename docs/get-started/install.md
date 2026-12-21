@@ -35,4 +35,4 @@ diagramforge types
 ```
 
 `python -m diagramforge` is the same command. To work on DiagramForge itself, see
-[Contributing](../contributing.md).
+[Contributing](../../CONTRIBUTING.md).

@@ -6,7 +6,7 @@ Your first day on DiagramForge: set up, run the checks, make a change and see it
 
 [`AGENTS.md`](../AGENTS.md) sets the roles (Owner, Implementer, Reviewer) and the rules: DiagramForge
 imports no forge, callers pin a released commit, a change to a golden SVG is announced, and no
-build result is ever invented. [Contributing](contributing.md) has the branch and pull request
+build result is ever invented. [Contributing](../CONTRIBUTING.md) has the branch and pull request
 conventions.
 
 ## 2. Set up and check

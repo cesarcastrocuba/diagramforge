@@ -70,6 +70,12 @@ GENERATED = {
 }
 """Repository files the generated Project pages show: a link to one goes to its page."""
 INTERNAL = ("docs/specs/",)
+GENERATED_PAGES = frozenset({
+    "packs/index.qmd", "examples/samples.qmd", "reference/commands.qmd", ps.DEPENDENCIES,
+    *(f"project/{name}.qmd" for name in ("status", "roadmap", "releases", "changelog", "decisions",
+                                          "security", "licences")),
+})
+"""Pages the build writes, which a docs page links by their site path (``../project/status.qmd``)."""
 PACK_NAMES = tuple(pack.name for pack in PACKS)
 
 Page = tuple[str, str, str]
@@ -176,9 +182,13 @@ def published(path: str) -> str | None:
         return ROOT_PAGES[path]
     if path in GENERATED:
         return GENERATED[path]
-    if not path.startswith("docs/") or path.startswith(INTERNAL) or not path.endswith(".md"):
+    if not path.startswith("docs/") or path.startswith(INTERNAL):
         return None
     relative = path[len("docs/"):]
+    if relative in GENERATED_PAGES:
+        return relative
+    if not relative.endswith(".md"):
+        return None
     match = re.fullmatch(r"packs/([a-z-]+)\.md", relative)
     if match and match.group(1) in PACK_NAMES:
         return f"packs/{match.group(1)}/index.md"
