@@ -47,8 +47,8 @@ diagramforge check payments.yaml
 ```
 
 It prints each problem with its rule name and ends with `DIAGRAMS_OK` or `DIAGRAMS_FAILED`; the
-exit code is 1 when there is an error. Misspell `label` as `lable` and it says
-`unknown field 'elements.0.lable' (did you mean 'label'?)`.
+exit code is 1 when there is an error. Write `labels` instead of `label` and it says
+`unknown field 'elements.0.labels' (did you mean 'label'?)`.
 
 ## 3. Draw it
 

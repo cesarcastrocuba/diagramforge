@@ -5,7 +5,7 @@ The messages you are most likely to meet, what they mean and what to do.
 ## `diagram_syntax: ... unknown field`
 
 A key is misspelt or does not belong to this type. The message names the field and, when it can,
-the right one: `unknown field 'elements.0.lable' (did you mean 'label'?)`. Fix the key and run
+the right one: `unknown field 'elements.0.labels' (did you mean 'label'?)`. Fix the key and run
 `diagramforge check` again. [Writing a diagram](../concepts/writing.md) lists the fields.
 
 ## `diagram_overlap` or `diagram_line_crosses_element`
