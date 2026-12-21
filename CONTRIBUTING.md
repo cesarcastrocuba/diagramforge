@@ -42,7 +42,7 @@ or this table drift.
 | Python supported | 3.14 or later |
 | Python in CI | 3.14 |
 | Runner | ubuntu-24.04 |
-| CoreForge | v0.23.0, v0.24.0 |
+| CoreForge | v0.24.0 |
 | DesignForge | v0.16.1 |
 <!-- coreforge:stack:end -->
 

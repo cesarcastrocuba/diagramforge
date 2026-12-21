@@ -258,7 +258,7 @@ def page_description(body: str, limit: int = 160) -> str:
     """The first prose paragraph as plain text, cut at a word near ``limit`` characters."""
     for block in re.split(r"\n\s*\n", body):
         block = block.strip()
-        if not block or block.startswith(("#", "|", "```", "-", "*", ">", "<", "!", ":::", "1.", "`")):
+        if not block or block.startswith(("#", "|", "```", "~~~", "- ", "* ", ">", "<", "!", ":::", "1.")):
             continue
         text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", block)
         text = re.sub(r"[`*_]", "", " ".join(text.split()))
@@ -337,7 +337,7 @@ def pack_and_type_pages(sections_map: dict[tuple[str, str], str]) -> dict[str, s
                     f"[All diagram types](../types.md)")
             first, _, rest = text.strip().partition("\n\n")
             pages[type_here] = docs_page(heading, f"{first}\n\n{chip}\n\n{rest}\n", source, raw=body)
-        table = ("\n## Types {#types}\n\n| Type | `type` | When to use it |\n| --- | --- | --- |\n"
+        table = ("\n## Types {#types}\n\n| Type | Name in the YAML | When to use it |\n| --- | --- | --- |\n"
                  + "\n".join(rows) + "\n")
         body = rewrite(intro, source, here, sections_map) + table + "\n" + rewrite("".join(kept), source, here, sections_map)
         pages[here] = docs_page(title, body, source, raw=raw)
