@@ -13,9 +13,10 @@ Every diagram type belongs to one pack, named like DocForge's document packs (`D
 | `generic` | sequence, swimlane, dataflow (with trust boundaries), units, mind map |
 | `architecture` | C4 context, container and component, deployment, layered view, capability map, value stream, context map, class, entity relationship, state machine, module dependencies |
 | `security` | attack tree, coverage matrix, incident timeline |
+| `infographic` | steps, cycle, compare, pyramid, timeline, stats |
 
-`diagramforge types` lists them; [`docs/diagrams/types.md`](docs/diagrams/types.md) links one
-page per pack, each type with when to use it and a complete example.
+`diagramforge types` lists them; [All diagram types](docs/packs/types.md) links one
+page per pack and one per type, each type with when to use it and a complete example.
 
 ## Using it
 
@@ -122,15 +123,17 @@ here. `with host.use_host(...)` scopes a host to one block, such as one document
 
 ## Documentation
 
-[`docs/diagrams/`](docs/diagrams/index.md): the YAML language, the types, icons, embedding and
-layout, all with the `diagramforge` command above. Design specs of each phase, written while the
-engine lived in DocForge, are in [`docs/specs/`](docs/specs/README.md). How DocForge puts a
-diagram in a document is the guide [Diagrams in documents](docs/diagrams/in-documents.md).
-
 Documentation site: <https://cesarcastrocuba.github.io/diagramforge/>, with every example drawn
-above its YAML. The `pages` workflow writes the pages with `python -m diagramforge.sitepages
-docs/site` and builds `site.toml` with CoreForge's docs-site generator and the DesignForge site
-theme, so it has the same header and footer as the other forges' sites.
+above its YAML. Its pages are under [`docs/`](docs/get-started/quickstart.md): Get started (install,
+quickstart, how a diagram is written and laid out), one page per pack and per type, guides
+([Diagrams in documents](docs/guides/in-documents.md), Word and PowerPoint, import, icons, quality,
+book figures, step-by-step reveal), reference and the Project pages. Design specs of each phase,
+written while the engine lived in DocForge, stay off the site in [`docs/specs/`](docs/specs/README.md).
+
+The site follows the common template of the forge sites (CoreForge `coreforge.quartosite`,
+DesignForge `designforge.quartosite`): `python -m docsite build` writes the Quarto project in
+`_docsite/` (type pages, samples, commands and Project pages generated from the package and its
+data) and the `pages` workflow renders and deploys it (`DG-DEC-008`).
 
 ## Working here
 

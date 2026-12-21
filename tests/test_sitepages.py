@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import base64
 import re
-import tomllib
 from pathlib import Path
 
 from diagramforge import sitepages
@@ -40,21 +39,6 @@ def test_a_complete_example_is_drawn_above_its_source():
     assert "```yaml\nlayout: {direction: TB}\n```" in page
 
 
-def test_every_guide_example_draws_and_site_toml_lists_every_page(tmp_path):
-    written = sitepages.write_pages(tmp_path, ROOT / "docs" / "diagrams")
-    assert {p.name for p in written} == {p.name for p in (ROOT / "docs" / "diagrams").glob("*.md")}
-    assert "diagram-example" in (tmp_path / "pack-architecture.md").read_text(encoding="utf-8")
-    config = tomllib.loads((ROOT / "site.toml").read_text(encoding="utf-8"))
-    sources = {page["source"] for page in config["pages"]}
-    assert {f"docs/site/{p.name}" for p in written} <= sources
-    assert all((ROOT / s).is_file() for s in sources if not s.startswith("docs/site/"))
-
-
-def test_cli_writes_the_pages(tmp_path, capsys):
-    assert sitepages.main([str(tmp_path), "--guides", str(ROOT / "docs" / "diagrams")]) == 0
-    assert "sitepages: 9 page(s)" in capsys.readouterr().out
-
-
 EMBEDDED = """## Steps
 
 ````markdown
@@ -79,5 +63,10 @@ def test_a_diagram_block_shown_inside_a_markdown_fence_is_drawn_above_it():
 
 
 def test_every_infographic_example_is_drawn():
-    text = (ROOT / "docs/diagrams/pack-infographic.md").read_text(encoding="utf-8")
+    text = (ROOT / "docs/packs/infographic.md").read_text(encoding="utf-8")
     assert sitepages.draw_examples(text).count('<figure class="diagram-example">') == text.count("```diagram\n")
+
+
+def test_example_sources_lists_every_complete_example_in_page_order():
+    sources = sitepages.example_sources(EXAMPLE + EMBEDDED)
+    assert [s.splitlines()[0] for s in sources] == ["type: c4-context", "type: steps"]

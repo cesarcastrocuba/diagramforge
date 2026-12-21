@@ -1,12 +1,17 @@
 name: pages
 
-# Builds the DiagramForge documentation site with CoreForge's docs-site generator and the
-# DesignForge site theme through CoreForge's reusable Pages workflow (build, deploy to
-# https://cesarcastrocuba.github.io/diagramforge/, then site-check). Pull requests only build.
+# Builds the DiagramForge documentation site on the common template of the forge sites
+# (DG-DEC-008: Quarto, CoreForge's coreforge.quartosite and coreforge.projectsite, DesignForge's
+# designforge.quartosite) through CoreForge's reusable Pages workflow: build, deploy to
+# https://cesarcastrocuba.github.io/diagramforge/ from main, then site-check. Pull requests only
+# build. Every six hours the Project pages (releases, status, roadmap, decisions, dependencies)
+# follow their sources.
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "20 */6 * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -23,16 +28,23 @@ jobs:
       id-token: write
     uses: cesarcastrocuba/coreforge/.github/workflows/reusable-pages.yml@9d8ca7679ff2edf2a5784c87643c46ed81dece78 # v0.23.0
     with:
+      quarto-version: "1.11.9"
+      apt-packages: >-
+        libpango-1.0-0 libpangocairo-1.0-0 libpangoft2-1.0-0 libcairo2 poppler-utils fonts-liberation
+      # Vendor icons are downloaded after accepting their terms and never committed (icons.md), so
+      # the cloud examples draw each vendor's own icons. `fetch-project` gathers the Project pages'
+      # facts; a source that fails is named on its page. chrome.py is Quarto's post-render step.
       build-command: |
         python -m pip install --upgrade pip
-        python -m pip install . -r requirements-site.txt
-        python -m pip install --no-deps -r requirements-theme.txt
-        python -m designforge.sitetheme export _theme
-        # The cloud examples draw each vendor's own icons, as DocForge's site does. The packs are
-        # downloaded after accepting their terms and are never committed (icons.md).
+        python -m pip install ".[all]" -r requirements-site.txt -r requirements-theme.txt
         for pack in aws azure gcp k8s; do python -m diagramforge icons sync "$pack" --accept-terms; done
-        python -m diagramforge.sitepages docs/site
-        coreforge-docsite site.toml --theme-dir _theme --out _site
+        python -m docsite fetch-project
+        python -m docsite build
+        python -m docsite check
+        quarto render _docsite
+      # The run's read-only token, so the GitHub API reads of fetch-project are not rate-limited.
+      expose-token: true
+      site-dir: _docsite/_site
       deploy: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
-      check-pages: types.html pack-generic.html pack-architecture.html pack-security.html writing.html icons.html in-documents.html
+      check-pages: getting-started.html packs/types.html packs/architecture/c4-container.html examples/samples.html reference/commands.html project/status.html
       product: diagramforge

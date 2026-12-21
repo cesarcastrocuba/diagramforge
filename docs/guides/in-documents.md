@@ -58,7 +58,7 @@ relations:
 ```
 ````
 
-The YAML is the same as in a diagram file; see [Writing diagrams](index.md) for every field.
+The YAML is the same as in a diagram file; see [Writing a diagram](../concepts/writing.md) for every field.
 
 ## Where a diagram goes
 
@@ -79,7 +79,7 @@ when fitting the diagram would print its smallest text below 8 pt.
 The DOCX draws the same scene as native Word shapes inside one inline group, so the diagram flows
 with the text and its caption, a centred italic paragraph, stays under it. The drawing is scaled
 down to the section's text width, never up. How the shapes are drawn, and why Word's arrows are
-not glued to the boxes, is in DiagramForge's [Embedding and layout](embedding-and-layout.md#in-word).
+not glued to the boxes, is in DiagramForge's [Word and PowerPoint](office.md#in-word).
 
 ### Page orientation
 
@@ -150,14 +150,14 @@ uv run docforge icons show azure/aks
 ```
 
 What each option measures or prints is described in the guides:
-[the quality report](index.md#quality-report), [automatic layout](embedding-and-layout.md)
+[the quality report](quality.md#quality-report), [automatic layout](../concepts/layout.md)
 and [icons](icons.md#commands).
 
 ## Checks
 
 `validate` and `docforge diagram --check` report every diagram problem
 `diagramforge check` finds, with its rule name (`diagram_syntax`, `diagram_overlap`, the notation and icon
-checks and the others listed in [Writing diagrams](index.md#notation-checks)). DocForge
+checks and the others listed in [Quality report and checks](quality.md#checks-and-notation-warnings)). DocForge
 adds what only a document knows:
 
 | Rule | When |
