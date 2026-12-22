@@ -641,9 +641,9 @@ def redirects(sections_map: dict[tuple[str, str], str]) -> dict[str, str]:
 
 LAYER_CSS = """/* DiagramForge's layer on the template: the drawn examples and the samples grid. */
 .diagram-example { margin: 1.2rem 0 .6rem; padding: 1rem; background: transparent; border: 1px solid var(--border); border-radius: 12px; overflow-x: auto; }
-/* Drawings use dark text and lines: in the dark scheme they keep a light panel to stay readable. */
-body.quarto-dark .diagram-example { background: #fff; }
-@media (prefers-color-scheme: dark) { body:not(.quarto-light) .diagram-example { background: #fff; } }
+/* Dark scheme: the drawing is inverted with its hues kept, so text and lines turn light (as in the books). */
+body.quarto-dark .diagram-example img { filter: invert(1) hue-rotate(180deg); }
+@media (prefers-color-scheme: dark) { body:not(.quarto-light) .diagram-example img { filter: invert(1) hue-rotate(180deg); } }
 .diagram-example img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
 .dg-samples { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1.2rem; margin: 1rem 0 2rem; }
 .dg-sample { display: flex; flex-direction: column; gap: .45rem; padding: .8rem; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: inherit; text-decoration: none; }

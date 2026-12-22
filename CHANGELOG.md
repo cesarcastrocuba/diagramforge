@@ -7,7 +7,7 @@ versions use semantic versioning.
 
 ### Fixed
 
-- Site: the favicon is the rendered DesignForge mark (it was the unrendered template, shown black), and drawn examples sit on a transparent panel (a light panel stays in the dark scheme so dark lines remain readable).
+- Site: the favicon is the rendered DesignForge mark (it was the unrendered template, shown black), and drawn examples sit on a transparent panel (in the dark scheme the drawing is inverted with its hues kept, so text and lines turn light, as in the books).
 
 ### Changed
 
