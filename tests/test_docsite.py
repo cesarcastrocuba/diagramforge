@@ -69,3 +69,9 @@ def test_the_commands_page_lists_every_command():
     for action in cli.parser()._subparsers._group_actions:  # noqa: SLF001
         for name in action.choices:
             assert f"`diagramforge {name}`" in page
+
+
+def test_the_favicon_is_rendered_with_its_colours(site):
+    favicon = (site / build.THEME / "favicon.svg").read_text(encoding="utf-8")
+    assert "{{" not in favicon
+    assert 'viewBox="0 0 64 64"' in favicon
