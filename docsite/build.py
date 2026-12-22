@@ -19,9 +19,6 @@ counted or listed by hand: the packs, types, commands and versions are read at b
 
 from __future__ import annotations
 
-import argparse
-import json
-import posixpath
 import re
 from collections.abc import Callable
 from html import escape
@@ -30,6 +27,8 @@ from typing import Any
 
 from coreforge import projectsite as ps
 from coreforge import quartosite as qs
+from coreforge import sitebuild as sb
+from coreforge.sitebuild import demote, first_sentence, header, page_description, slug, split_sections
 from coreforge.site import Link as LlmsLink
 from coreforge.site import llms_txt, robots_txt
 
@@ -123,12 +122,6 @@ REFERENCE: list[Page] = [
 # --------------------------------------------------------------------------- packs and types
 
 
-def slug(heading: str) -> str:
-    """The id Pandoc gives a heading: lower case, punctuation dropped, spaces as hyphens."""
-    text = re.sub(r"[^\w\s-]", "", heading.strip().lower())
-    return re.sub(r"\s+", "-", text).lstrip("0123456789-")
-
-
 TYPE_LINK = re.compile(r"\[`([a-z0-9-]+)`\]\(([a-z-]+)\.md#([a-z0-9-]+)\)")
 
 
@@ -142,144 +135,42 @@ def type_page(pack: str, name: str) -> str:
     return f"packs/{pack}/{name}.md"
 
 
-def split_sections(markdown: str) -> tuple[str, str, list[tuple[str, str]]]:
-    """A page as its title, the text before the first ``##`` and its ``##`` sections
-    ``(heading, body)``; a ``##`` inside a code fence is not a heading."""
-    lines = markdown.splitlines(keepends=True)
-    title = lines[0][2:].strip() if lines and lines[0].startswith("# ") else ""
-    intro: list[str] = []
-    sections: list[tuple[str, list[str]]] = []
-    fence = ""
-    for line in lines[1:] if title else lines:
-        stripped = line.lstrip()
-        match = re.match(r"(`{3,}|~{3,})", stripped)
-        if match:
-            mark = match.group(1)
-            if not fence:
-                fence = mark
-            elif stripped.rstrip().startswith(fence[0] * len(fence)) and stripped.strip() == stripped.strip()[0] * len(stripped.strip()):
-                fence = ""
-        if not fence and line.startswith("## "):
-            sections.append((line[3:].strip(), []))
-            continue
-        (sections[-1][1] if sections else intro).append(line)
-    return title, "".join(intro), [(heading, "".join(body)) for heading, body in sections]
-
-
-def first_sentence(markdown: str) -> str:
-    """The first sentence of the first paragraph, as plain text."""
-    description = page_description(markdown, 400)
-    match = re.match(r"(.+?[.!?])(\s|$)", description)
-    return match.group(1) if match else description
-
-
 # --------------------------------------------------------------------------- links
 
 
-def published(path: str) -> str | None:
-    """The site path of the repository file ``path``; None when it is not a page of the site."""
-    if path in ROOT_PAGES:
-        return ROOT_PAGES[path]
-    if path in GENERATED:
-        return GENERATED[path]
-    if not path.startswith("docs/") or path.startswith(INTERNAL):
-        return None
-    relative = path[len("docs/"):]
-    if relative in GENERATED_PAGES:
-        return relative
-    if not relative.endswith(".md"):
-        return None
+def _pack_page(relative: str) -> str | None:
+    """A pack page (``docs/packs/<pack>.md``) is the pack's index; its type sections are pages."""
     match = re.fullmatch(r"packs/([a-z-]+)\.md", relative)
-    if match and match.group(1) in PACK_NAMES:
-        return f"packs/{match.group(1)}/index.md"
-    return relative if (DOCS / relative).is_file() else None
+    return f"packs/{match.group(1)}/index.md" if match and match.group(1) in PACK_NAMES else None
 
 
-def github_url(path: str) -> str:
-    kind = "tree" if path.endswith("/") or "." not in posixpath.basename(path) else "blob"
-    return f"{REPOSITORY}/{kind}/main/{path.strip('/')}"
-
-
-LINK = re.compile(r"(?<!!)\[([^\]\n]*)\]\(([^)\s]+)\)")
-CODE_SPAN = re.compile(r"(`+)(?:(?!\1).)+?\1")
-
-
-def site_target(path: str, anchor: str, sections: dict[tuple[str, str], str]) -> tuple[str | None, str]:
-    """Where a link to ``path#anchor`` goes on the site: a type's section is the type's page."""
-    match = re.fullmatch(r"docs/packs/([a-z-]+)\.md", path)
-    if match and anchor and (match.group(1), anchor) in sections:
-        return type_page(match.group(1), sections[(match.group(1), anchor)]), ""
-    return published(path), anchor
+SITE = sb.Docs(
+    root=REPO,
+    repository=REPOSITORY,
+    root_pages=ROOT_PAGES,
+    generated=GENERATED,
+    generated_pages=GENERATED_PAGES,
+    internal=INTERNAL,
+    special=_pack_page,
+)
+published = SITE.published
 
 
 def rewrite(text: str, source: str, here: str, sections: dict[tuple[str, str], str] | None = None) -> str:
-    """Rewrite the relative links of ``source`` (a repository path) for the page at ``here`` (a
-    site path): a page of the site becomes its relative address, any other repository file its
-    GitHub address. Code blocks and code spans are left alone."""
+    """Rewrite the links of ``source`` for the page at ``here``; a link to a type's section of a
+    pack page goes to the type's page."""
     sections = type_sections() if sections is None else sections
 
-    def fix(match: re.Match[str]) -> str:
-        label, href = match.group(1), match.group(2)
-        if re.match(r"^[a-z][a-z0-9+.-]*:", href) or href.startswith(("#", "{")):
-            return match.group(0)
-        target, _, anchor = href.partition("#")
-        resolved = posixpath.normpath(posixpath.join(posixpath.dirname(source), target))
-        if resolved.startswith(".."):
-            return match.group(0)
-        site, anchor = site_target(resolved, anchor, sections)
-        if site is not None:
-            new = posixpath.relpath(site, posixpath.dirname(here) or ".")
-            return f"[{label}]({new}{'#' + anchor if anchor else ''})"
-        return f"[{label}]({github_url(resolved)}{'#' + anchor if anchor else ''})"
+    def target(path: str, anchor: str) -> tuple[str | None, str] | None:
+        match = re.fullmatch(r"docs/packs/([a-z-]+)\.md", path)
+        if match and anchor and (match.group(1), anchor) in sections:
+            return type_page(match.group(1), sections[(match.group(1), anchor)]), ""
+        return None
 
-    def line_links(line: str) -> str:
-        # A link whose text is code (``[`x`](x.md)``) is a link; a link written inside code is not.
-        spans = [code.span() for code in CODE_SPAN.finditer(line)]
-        return LINK.sub(lambda m: m.group(0) if any(a < m.start() < b for a, b in spans) else fix(m), line)
-
-    out, fence = [], ""
-    for line in text.splitlines(keepends=True):
-        match = re.match(r"\s*(`{3,}|~{3,})", line)
-        if match:
-            if not fence:
-                fence = match.group(1)
-            elif line.strip() == fence:
-                fence = ""
-            out.append(line)
-            continue
-        out.append(line if fence else line_links(line))
-    return "".join(out)
+    return SITE.rewrite(text, source, here, target)
 
 
 # --------------------------------------------------------------------------- page parts
-
-
-def page_description(body: str, limit: int = 160) -> str:
-    """The first prose paragraph as plain text, cut at a word near ``limit`` characters."""
-    for block in re.split(r"\n\s*\n", body):
-        block = block.strip()
-        if not block or block.startswith(("#", "|", "```", "~~~", "- ", "* ", ">", "<", "!", ":::", "1.")):
-            continue
-        text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", block)
-        text = re.sub(r"[`*_]", "", " ".join(text.split()))
-        if len(text) <= limit:
-            return text
-        return text[: limit - 1].rsplit(" ", 1)[0].rstrip(",;:") + "…"
-    return ""
-
-
-def _html(block: str) -> str:
-    return "\n```{=html}\n" + block + "\n```\n"
-
-
-def header(title: str, description: str = "", **extra: Any) -> str:
-    data: dict[str, Any] = {"title": title}
-    if description:
-        data["description"] = description
-    data.update(extra)
-    # JSON values are YAML too.
-    lines = [f"{key}: {json.dumps(value, ensure_ascii=False)}" for key, value in data.items()]
-    return "---\n" + "\n".join(lines) + "\n---\n\n"
 
 
 BARE_DIAGRAM = re.compile(r"(?<!````markdown\n)^```diagram\n(type:.*?)^```\n", re.S | re.M)
@@ -299,20 +190,8 @@ def docs_page(title: str, body: str, source: str, *, raw: str, extra: dict[str, 
     meta = page_meta(RAW + source, raw, last_changed(REPO, source))
     tools = page_tools(REPOSITORY, source, title)
     description = page_description(body)
-    return (header(title, description, **(extra or {})) + _html(meta) + "\n"
-            + draw(body).strip() + "\n\n" + _html(tools))
-
-
-def demote(markdown: str) -> str:
-    """``###`` and deeper move up one level (a type section becomes a page)."""
-    out, fence = [], False
-    for line in markdown.splitlines(keepends=True):
-        if line.lstrip().startswith(("```", "~~~")):
-            fence = not fence
-        if not fence and re.match(r"#{3,6} ", line):
-            line = line[1:]
-        out.append(line)
-    return "".join(out)
+    return (header(title, description, **(extra or {})) + sb.html_block(meta) + "\n"
+            + draw(body).strip() + "\n\n" + sb.html_block(tools))
 
 
 def pack_and_type_pages(sections_map: dict[tuple[str, str], str]) -> dict[str, str]:
@@ -367,7 +246,7 @@ def packs_index() -> str:
             + f"Every diagram type belongs to one of {len(PACKS)} packs, the types of one field. A diagram's "
             "YAML names only its `type`, never its pack; `diagramforge types` lists them. "
             "[All diagram types](types.md) shows every type in one table.\n"
-            + _html(shelf(cards)))
+            + sb.html_block(shelf(cards)))
 
 
 def sample_cards(sections_map: dict[tuple[str, str], str]) -> list[tuple[Any, list[tuple[str, str, str, str]]]]:
@@ -395,7 +274,7 @@ def samples_page(sections_map: dict[tuple[str, str], str]) -> str:
             f'<span class="dg-sample-title">{escape(title)}</span><code>{escape(name)}</code></a>'
             for name, title, href, figure in cards)
         parts.append(f"\n## {pack.title} pack {{#{pack.name}}}\n\n{pack.description}\n"
-                     + _html(f'<div class="dg-samples">{items}</div>'))
+                     + sb.html_block(f'<div class="dg-samples">{items}</div>'))
     return "\n".join(parts)
 
 
@@ -403,47 +282,11 @@ def commands_page() -> str:
     """Every ``diagramforge`` command, its usage and options, from the command's own parser."""
     from diagramforge import cli
 
-    top = cli.parser()
-    parts = [header("Commands", "Every diagramforge command with its usage and options, read from the command itself."),
-             "`diagramforge` (or `python -m diagramforge`) draws, checks and imports diagrams. This page is "
+    intro = ("`diagramforge` (or `python -m diagramforge`) draws, checks and imports diagrams. This page is "
              "written from the command's own argument parser when the site is built, so it matches the "
-             "release. A Markdown file stands for its fenced `diagram` blocks.\n"]
-
-    def options(parser: argparse.ArgumentParser) -> str:
-        rows = []
-        for action in parser._actions:  # noqa: SLF001 - argparse has no public list
-            if isinstance(action, (argparse._HelpAction, argparse._SubParsersAction)):  # noqa: SLF001
-                continue
-            name = ", ".join(action.option_strings) or action.dest
-            choices = f" One of {', '.join(f'`{c}`' for c in action.choices)}." if action.choices else ""
-            default = (f" Default `{action.default}`." if action.default not in (None, False, argparse.SUPPRESS)
-                       and action.option_strings else "")
-            rows.append(f"| `{name}` | {(action.help or '').replace('|', '\\|')}{choices}{default} |")
-        return ("| Argument | What it does |\n| --- | --- |\n" + "\n".join(rows) + "\n") if rows else ""
-
-    def walk(parser: argparse.ArgumentParser, prefix: str) -> None:
-        for action in parser._actions:  # noqa: SLF001
-            if not isinstance(action, argparse._SubParsersAction):  # noqa: SLF001
-                continue
-            helps = {choice.dest: choice.help for choice in action._choices_actions}  # noqa: SLF001
-            for name, sub in action.choices.items():
-                full = f"{prefix} {name}"
-                if name == "graphviz":
-                    parts.append(f"\n## `{full}`\n\n{helps.get(name, '')}. Its options are in "
-                                 "[Book figures (Graphviz)](../guides/book-figures.md).\n")
-                    continue
-                nested = any(isinstance(a, argparse._SubParsersAction) for a in sub._actions)  # noqa: SLF001
-                if nested:
-                    parts.append(f"\n## `{full}`\n\n{helps.get(name, '').capitalize()}.\n")
-                    walk(sub, full)
-                    continue
-                usage = " ".join(sub.format_usage().split()).replace("usage: ", "")
-                level = "###" if prefix.count(" ") else "##"
-                parts.append(f"\n{level} `{full}`\n\n{(helps.get(name) or '').capitalize()}.\n\n"
-                             f"```text\n{usage}\n```\n\n" + options(sub))
-
-    walk(top, "diagramforge")
-    return "\n".join(parts)
+             "release. A Markdown file stands for its fenced `diagram` blocks.")
+    return sb.commands_page(cli.parser(), "diagramforge", intro,
+                            instead={"graphviz": "Its options are in [Book figures (Graphviz)](../guides/book-figures.md)."})
 
 
 # --------------------------------------------------------------------------- home
@@ -500,10 +343,10 @@ def home_page(sections_map: dict[tuple[str, str], str]) -> str:
                         colour=cover_hue(i)) for i, p in enumerate(PACKS)]
     return "\n".join([
         front_matter("DiagramForge", DESCRIPTION, body_classes="portal-home site-portal"),
-        _html(top + routes),
+        sb.html_block(top + routes),
         "## Packs {#packs}\n",
-        _html(shelf(cards)),
-        _html(band),
+        sb.html_block(shelf(cards)),
+        sb.html_block(band),
     ])
 
 
@@ -619,21 +462,7 @@ def redirects(sections_map: dict[tuple[str, str], str]) -> dict[str, str]:
     for pack in PACKS:
         anchors = {a: f"packs/{pack.name}/{n}.html" for (p, a), n in sections_map.items() if p == pack.name}
         table[f"pack-{pack.name}.html"] = (f"packs/{pack.name}/index.html", anchors)
-    pages = {}
-    for old, (new, anchors) in table.items():
-        target = SITE_URL + new
-        mapping = json.dumps({k: SITE_URL + v for k, v in anchors.items()})
-        pages[old] = (
-            "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
-            f"<title>Moved: {escape(new)}</title>\n<link rel=\"canonical\" href=\"{escape(target)}\">\n"
-            "<meta name=\"robots\" content=\"noindex\">\n"
-            f"<script>(function(){{var m={mapping};var h=location.hash.slice(1);"
-            f"location.replace(m[h]||(\"{target}\"+location.hash));}})();</script>\n"
-            f"<noscript><meta http-equiv=\"refresh\" content=\"0; url={escape(target)}\"></noscript>\n"
-            "</head>\n<body>\n"
-            f"<p>This page moved: <a href=\"{escape(target)}\">{escape(target)}</a>.</p>\n</body>\n</html>\n"
-        )
-    return pages
+    return sb.redirect_pages(SITE_URL, table)
 
 
 # --------------------------------------------------------------------------- the build
@@ -654,31 +483,8 @@ body.quarto-dark .diagram-example img { filter: invert(1) hue-rotate(180deg); }
 .dg-sample code { align-self: flex-start; font-size: .78rem; }
 """
 
-CHROME = """# Quarto's post-render step: the template's chrome on every page (DesignForge DF-DEC-014).
-import os
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from docsite.build import apply_chrome  # noqa: E402
-
-apply_chrome(Path(os.environ.get("QUARTO_PROJECT_OUTPUT_DIR", "_site")))
-"""
-
-NOT_FOUND = """---
-title: "Page not found"
-description: "This page is not on the DiagramForge site."
-search: false
-sitemap: false
----
-
-The address may be old or mistyped. Search the site, or go back to the home page.
-
-::: {.site-actions}
-<button class="site-btn" type="button" data-handbook-search>Search the site</button>
-[Home](index.qmd){.site-btn .site-btn-ghost}
-:::
-"""
+CHROME = sb.chrome_script("docsite.build")
+NOT_FOUND = sb.not_found_page("DiagramForge")
 
 
 def _has_hero(html: str) -> bool:
@@ -755,36 +561,11 @@ def build_site(out: Path = OUT, log: Callable[[str], None] = print) -> dict[str,
     return {"pages": len(pages), "types": sum(len(p.types) for p in PACKS)}
 
 
-HREF = re.compile(r'href="([^"]+)"|src="([^"]+)"')
-
-
 def check_site(out: Path = OUT) -> list[str]:
     """Every relative link of the generated pages resolves to a page or file of the site, and every
     diagram type has its page."""
     out = Path(out)
-    problems = []
-    for page in sorted([*out.rglob("*.md"), *out.rglob("*.qmd")]):
-        if any(part.startswith(("_", ".")) for part in page.relative_to(out).parts):
-            continue
-        text = page.read_text(encoding="utf-8")
-        text = re.sub(r"```(?!\{=html\}).*?```", "", text, flags=re.S)
-        text = re.sub(r"`[^`\n]*`", "", text)
-        targets = [m.group(2) for m in LINK.finditer(text)]
-        targets += [a or b for a, b in HREF.findall(text)]
-        for href in targets:
-            if re.match(r"^[a-z][a-z0-9+.-]*:", href) or href.startswith(("#", "{")):
-                continue
-            path = href.split("#")[0]
-            if not path:
-                continue
-            target = (page.parent / path).resolve()
-            candidates = [target]
-            if target.suffix == ".html":
-                candidates += [target.with_suffix(".qmd"), target.with_suffix(".md")]
-            if path.endswith("/"):
-                candidates += [target / "index.qmd", target / "index.md"]
-            if not any(c.exists() for c in candidates):
-                problems.append(f"{page.relative_to(out)}: {href}")
+    problems = sb.check_links(out)
     for pack in PACKS:
         for name in pack.types:
             if not (out / type_page(pack.name, name)).is_file():
