@@ -19,7 +19,8 @@ versions use semantic versioning.
   Onboarding, Architecture and Codebase guide.
 - `diagramforge.sitepages` keeps only the drawing of examples (`drawing`, `draw_examples`, new
   `example_sources`); `write_pages` and its command went with `site.toml`.
-- CoreForge `v0.24.1` (its registry records that DiagramForge uses Quarto) and DesignForge `v0.16.1` for the site.
+- CoreForge `v0.24.2` (its registry records that DiagramForge uses Quarto; the code tier takes reviewed pip-audit exceptions) and DesignForge `v0.16.1` for the site.
+- Code checks leave out Pillow advisory CVE-2026-137940 (no fixed release; DiagramForge never calls `ImageMath`), reviewed by the Owner; remove it once Pillow ships a fix.
 
 ### Fixed
 

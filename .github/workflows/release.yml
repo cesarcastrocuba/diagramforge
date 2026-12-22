@@ -30,7 +30,7 @@ jobs:
       contents: write # create the tag and its release
       id-token: write # sign the artifact attestations
       attestations: write # store the artifact attestations
-    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-release.yml@52d607e7081e47e517bd6c1f55344f8a2c82da81 # v0.24.1
+    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-release.yml@5842e0626fa6c7910fdcbe01a93cd93979907651 # v0.24.2
     with:
       version: ${{ inputs.version }}
       sha: ${{ inputs.sha }}

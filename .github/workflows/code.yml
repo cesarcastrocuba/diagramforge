@@ -17,9 +17,13 @@ jobs:
   code:
     permissions:
       contents: read
-    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-code.yml@52d607e7081e47e517bd6c1f55344f8a2c82da81 # v0.24.1
+    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-code.yml@5842e0626fa6c7910fdcbe01a93cd93979907651 # v0.24.2
     with:
       enforce: true
+      # Reviewed 2026-12-22 (Owner): no fixed Pillow release yet; DiagramForge never calls ImageMath.
+      # Remove once Pillow ships a fix.
+      audit-ignore: |
+        CVE-2026-137940=Pillow 13.0.0 ImageMath divide/modulo by -1; no fixed release, ImageMath unused
       install: python -m pip install -e ".[dev]"
       # Installs on the stack's minimum Python (3.14) and runs this; see CoreForge sdlc/README.md.
       # PLAT-DEC-007: the suite with coverage, report-only.
