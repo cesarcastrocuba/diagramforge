@@ -5,6 +5,23 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- The documentation site is on the common template of the forge sites (`DG-DEC-008`): Quarto, six
+  sections (Get started, Packs, Guides, Examples, Reference, Project), one page per diagram type,
+  Samples (every type drawn), Commands read from the command's parser, Project pages generated from
+  data, page tools and the left drawer on phones and tablets. Built by `python -m docsite` (new, at
+  the repository root) instead of `site.toml`; every old address redirects to its new page.
+- The guides moved from `docs/diagrams/` to `docs/` by section; "Embedding and layout" is split
+  into Word and PowerPoint, Layout and routing, and Import a diagram; the quality report and the
+  notation checks have their own guide. New pages: What is DiagramForge, Install, Quickstart, FAQ,
+  Troubleshooting, Look and the host, Book figures, Step-by-step reveal, Python API, Glossary,
+  Onboarding, Architecture and Codebase guide.
+- `diagramforge.sitepages` keeps only the drawing of examples (`drawing`, `draw_examples`, new
+  `example_sources`); `write_pages` and its command went with `site.toml`.
+- CoreForge `v0.24.2` (its registry records that DiagramForge uses Quarto; the code tier takes reviewed pip-audit exceptions) and DesignForge `v0.16.1` for the site.
+- Code checks leave out Pillow advisory CVE-2026-137940 (no fixed release; DiagramForge never calls `ImageMath`), reviewed by the Owner; remove it once Pillow ships a fix.
+
 ### Fixed
 
 - The documentation site draws the six infographic examples: `diagramforge.sitepages` now also draws a

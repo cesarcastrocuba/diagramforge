@@ -56,10 +56,10 @@ def test_types_command(capsys):
 def test_the_docs_have_one_page_per_pack_and_the_overview_lists_every_type():
     from pathlib import Path
 
-    docs = Path(__file__).resolve().parents[1] / "docs" / "diagrams"
+    docs = Path(__file__).resolve().parents[1] / "docs" / "packs"
     overview = (docs / "types.md").read_text(encoding="utf-8")
     for pack in PACKS:
-        assert (docs / f"pack-{pack.name}.md").is_file()
-        assert f"(pack-{pack.name}.md)" in overview
+        assert (docs / f"{pack.name}.md").is_file()
+        assert f"({pack.name}.md)" in overview
         for diagram_type in pack.types:
-            assert f"[`{diagram_type}`](pack-{pack.name}.md#" in overview
+            assert f"[`{diagram_type}`]({pack.name}.md#" in overview

@@ -1,4 +1,4 @@
-# Diagrams
+# Writing a diagram
 
 Describe a C4 context, container or component diagram, a deployment diagram or a
 sequence diagram as YAML inside a `diagram` fenced block. The same layout is
@@ -9,7 +9,7 @@ The examples below use the `diagramforge` command (`render`, `check`, `report`, 
 `import`, `compare`, `icons`; see the README). It reads a diagram YAML file or a Markdown file,
 whose fenced `diagram` blocks it reads one by one. A forge that embeds diagrams in its documents
 has its own commands on top: DocForge's are in
-[Diagrams in documents](in-documents.md).
+[Diagrams in documents](../guides/in-documents.md).
 
 ````markdown
 ```diagram
@@ -98,7 +98,7 @@ The key wraps into rows inside the diagram width, adds height below the drawing
 and never moves an element. Turn it off, or on for a sequence, swimlane or data
 flow diagram, with `legend: none` / `legend: auto`; the default is `auto` for the
 C4, deployment, capability-map, layered-view and units types and the three types of the
-[security pack](pack-security.md), and `none` for the rest.
+[security pack](../packs/security.md), and `none` for the rest.
 
 `key: bottom | top-left | right` moves the key, like the legend of a hand-drawn
 view. `bottom` (the default) keeps it under the drawing. `top-left` draws the
@@ -382,29 +382,6 @@ These checks cover models and views:
 A level 1 view in the classic style can be too tight for a merged label. Use
 `relation_labels: technology` or the cloud style there.
 
-## Quality report
-
-`diagramforge report <file>` measures each diagram (each block of a Markdown file) and writes
-nothing. It reports:
-
-- the smallest text, on its slide region in a deck;
-- crossing pairs;
-- bends, in total and the most on one line;
-- the total line length;
-- pills hidden or shortened;
-- the whitespace balance (the widest gap between tracks over the narrowest);
-- the phase 16 steps taken.
-
-`--json` prints the same data for CI, following the JSON Schema the package ships,
-[`diagram-report.schema.json`](https://github.com/cesarcastrocuba/diagramforge/blob/main/src/diagramforge/schemas/diagram-report.schema.json)
-(`diagramforge.report.REPORT_SCHEMA`). `--baseline <saved.json>` shows each metric's change
-against an earlier report.
-
-```bash
-diagramforge report diagrams/payments.yaml --json > before.json
-diagramforge report diagrams/payments.yaml --baseline before.json
-```
-
 ## Vendor diagram guidance
 
 DiagramForge follows the diagram advice of the three cloud vendors:
@@ -501,81 +478,7 @@ diagramforge icons list azure --search kubernetes
 Pin a release per pack with a diagram-level `icons:` map, such as
 `icons: {azure: V25}`. An unknown id is an error with suggestions; a pack that
 is not synced is a warning and the diagram draws without that icon. See
-[Icons in diagrams](icons.md) for the terms, the cache layout and
+[Icons in diagrams](../guides/icons.md) for the terms, the cache layout and
 offline use with `--from`.
 
-## Themes
-
-`style: classic` (the default) keeps the filled C4 boxes with white text.
-`style: outline` draws white shapes with a coloured 2 pt outline and the text in
-that colour, following the newer C4 examples. A draft can set
-`diagram_style: outline` in its front matter to apply the theme to every diagram;
-a diagram's own `style` wins over it.
-
-```yaml
-type: c4-container
-style: outline
-elements:
-  - {id: api, kind: container, label: Payments API, technology: Java, at: [0, 0]}
-```
-
-| Kind | Stroke and text |
-| --- | --- |
-| person | `#2E7D32` |
-| software system (internal) | `#1565C0` |
-| container, database, queue, container shapes | `#1565C0` |
-| component | `#1E88E5` |
-| external system, external person | `#B71C1C` |
-| deployment node frame | `#424242`, solid |
-| boundary frame | `#1565C0`, dashed, label in the same colour |
-| relation lines | `#424242`, dashed, arrow filled; a `bidirectional` relation keeps a head at each end |
-
-The fill is white, the outline is 2 pt for elements and 1.25 pt for frames, and
-the name, type line and description all take the outline colour. Sequence,
-swimlane and data flow diagrams honour the theme too: participants and steps are
-outlined, data flow processes stay outlined circles, and a trust boundary stays
-red and dashed. A two-headed `bidirectional` relation stays two-headed on its
-dashed graphite line, and its legend entry is `Bidirectional relationship`. The
-legend draws its swatches with the same style. Shape and border style still
-distinguish every kind in black-and-white print.
-
-An unknown `style` value is a `diagram_syntax` problem that names the allowed
-values, and an unknown `diagram_style` front-matter value is a front-matter
-error with the same message.
-
-## Notation checks
-
-`diagramforge check` also reports three notation warnings, for C4 and deployment diagrams
-only. Warnings are printed but never fail the check (nor a host's build):
-
-| Rule | When |
-| --- | --- |
-| `diagram_vague_label` | a relation label is a generic word such as "Uses", "Calls" or "Connects to" |
-| `diagram_missing_description` | a person, system, container or component has no `description` |
-| `diagram_missing_technology` | a container, component, database or queue has no `technology`, or a relation between two containers does |
-
-A relation ends on the visible outline of the shape it touches, not on the
-rectangle around it: the arrowhead of a line into a database stops on the curve
-of its top, one into a circle on the circle, and one into a diamond on its edge.
-
-```bash
-# Render one diagram YAML file to out/payments.svg
-diagramforge render diagrams/payments.yaml -o out/payments.svg
-
-# Check a diagram file, or every block of a Markdown file; exits 1 on an error, 0 on warnings only
-diagramforge check diagrams/payments.yaml notes/architecture.md
-```
-
-`check` reports diagram problems with their rule name (`diagram_syntax`,
-`diagram_kind`, `diagram_duplicate_id`, `diagram_unknown_reference`,
-`diagram_overlap`, `diagram_boundary_overlap`, `diagram_boundary_nesting`,
-`diagram_self_relation`, `diagram_line_crosses_element`,
-`diagram_line_hugs_element`, `diagram_text_overflow`,
-`diagram_line_crossings` (an info count for the compact layout),
-plus `diagram_node_cycle`, `diagram_node_parent` for deployment nodes and nested
-boundaries, and `diagram_fragment` for sequence fragments). Relations between the
-same pair of elements are offset so they do not overlap. A diagram wider than three grid
-columns (660 pt, from `3*CELL_W + 2*GAP_X + 2*MARGIN`) is wider than a portrait page prints
-cleanly. A host that prints pages decides what to do: DocForge gives such a diagram a landscape
-page of its own (see [Embedding and layout](embedding-and-layout.md#page-orientation)) and its
-`validate` warns `diagram_too_wide` only when it is still too wide there.
+The colours and the outline theme are in [Look and the host](look-and-host.md).

@@ -2,7 +2,7 @@
 
 The diagram types of security architecture, secure delivery and detection and response: how an
 attacker reaches a goal, what the controls or detections cover, and what happened during an
-incident. The `dataflow` type of the [generic pack](pack-generic.md#data-flow), with its trust
+incident. The `dataflow` type of the [generic pack](generic.md#data-flow), with its trust
 boundaries, is the usual diagram of a threat model. See [Diagram types](types.md) for every pack.
 On the documentation site each example is drawn above its YAML.
 

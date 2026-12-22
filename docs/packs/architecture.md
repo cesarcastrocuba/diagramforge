@@ -107,7 +107,7 @@ deployment diagram, and `nodes` is an error for every other type.
 | Process | `sequence` |
 | Scenarios (+1) | `sequence` |
 
-`sequence` is in the [generic pack](pack-generic.md#sequence).
+`sequence` is in the [generic pack](generic.md#sequence).
 
 ## Layered views
 
