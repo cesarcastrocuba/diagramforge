@@ -11,6 +11,7 @@ versions use semantic versioning.
 
 ### Changed
 
+- The site builder uses CoreForge `0.25.0`'s `coreforge.sitebuild` (`CF-DEC-018`) for what every forge site builds the same way (link rewriting, Commands page, redirects, link check, post-render step, 404 page); the pages are the same, except that the command summaries keep acronyms (YAML, Mermaid, Markdown) capitalised. CoreForge pinned to `v0.25.0`.
 - The documentation site is on the common template of the forge sites (`DG-DEC-008`): Quarto, six
   sections (Get started, Packs, Guides, Examples, Reference, Project), one page per diagram type,
   Samples (every type drawn), Commands read from the command's parser, Project pages generated from

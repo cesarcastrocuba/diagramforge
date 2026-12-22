@@ -1,7 +1,8 @@
 name: pages
 
 # Builds the DiagramForge documentation site on the common template of the forge sites
-# (DG-DEC-008: Quarto, CoreForge's coreforge.quartosite and coreforge.projectsite, DesignForge's
+# (DG-DEC-008: Quarto, CoreForge's coreforge.quartosite, coreforge.projectsite and
+# coreforge.sitebuild, DesignForge's
 # designforge.quartosite) through CoreForge's reusable Pages workflow: build, deploy to
 # https://cesarcastrocuba.github.io/diagramforge/ from main, then site-check. Pull requests only
 # build. Every six hours the Project pages (releases, status, roadmap, decisions, dependencies)
@@ -26,7 +27,7 @@ jobs:
       contents: read
       pages: write
       id-token: write
-    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-pages.yml@5842e0626fa6c7910fdcbe01a93cd93979907651 # v0.24.2
+    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-pages.yml@055eb5081085fe290a1ad0bfa081bb2831d1fb25 # v0.25.0
     with:
       quarto-version: "1.11.9"
       apt-packages: >-

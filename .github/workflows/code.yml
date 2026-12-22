@@ -17,7 +17,7 @@ jobs:
   code:
     permissions:
       contents: read
-    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-code.yml@5842e0626fa6c7910fdcbe01a93cd93979907651 # v0.24.2
+    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-code.yml@055eb5081085fe290a1ad0bfa081bb2831d1fb25 # v0.25.0
     with:
       enforce: true
       # Reviewed 2026-12-22 (Owner): no fixed Pillow release yet; DiagramForge never calls ImageMath.
