@@ -7,6 +7,7 @@ versions use semantic versioning.
 
 ### Fixed
 
+- Site: DesignForge `v0.16.2`, so the feature cards on the home take the full width and a code block without a language reads in the dark scheme.
 - Site: the favicon is the rendered DesignForge mark (it was the unrendered template, shown black), and drawn examples sit on a transparent panel (in the dark scheme the drawing is inverted with its hues kept, so text and lines turn light, as in the books).
 
 ### Changed
