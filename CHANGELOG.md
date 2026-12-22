@@ -19,7 +19,7 @@ versions use semantic versioning.
   Onboarding, Architecture and Codebase guide.
 - `diagramforge.sitepages` keeps only the drawing of examples (`drawing`, `draw_examples`, new
   `example_sources`); `write_pages` and its command went with `site.toml`.
-- CoreForge `v0.24.0` and DesignForge `v0.16.1` for the site, the versions the CoreForge registry sets.
+- CoreForge `v0.24.1` (its registry records that DiagramForge uses Quarto) and DesignForge `v0.16.1` for the site.
 
 ### Fixed
 
