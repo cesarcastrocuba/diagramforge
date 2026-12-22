@@ -640,7 +640,10 @@ def redirects(sections_map: dict[tuple[str, str], str]) -> dict[str, str]:
 
 
 LAYER_CSS = """/* DiagramForge's layer on the template: the drawn examples and the samples grid. */
-.diagram-example { margin: 1.2rem 0 .6rem; padding: 1rem; background: #fff; border: 1px solid var(--border); border-radius: 12px; overflow-x: auto; }
+.diagram-example { margin: 1.2rem 0 .6rem; padding: 1rem; background: transparent; border: 1px solid var(--border); border-radius: 12px; overflow-x: auto; }
+/* Drawings use dark text and lines: in the dark scheme they keep a light panel to stay readable. */
+body.quarto-dark .diagram-example { background: #fff; }
+@media (prefers-color-scheme: dark) { body:not(.quarto-light) .diagram-example { background: #fff; } }
 .diagram-example img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
 .dg-samples { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1.2rem; margin: 1rem 0 2rem; }
 .dg-sample { display: flex; flex-direction: column; gap: .45rem; padding: .8rem; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: inherit; text-decoration: none; }
@@ -710,9 +713,12 @@ def build_site(out: Path = OUT, log: Callable[[str], None] = print) -> dict[str,
 
     out = Path(out)
     sections_map = type_sections()
-    favicon = Path(str(_designforge_asset("html/favicon.svg")))
-    images = [favicon] + [p for p in [DOCS / "assets" / SOCIAL] if p.is_file()]
+    from designforge.design import favicon_svg
+
+    images = [p for p in [DOCS / "assets" / SOCIAL] if p.is_file()]
     write_theme(out / THEME, layer=LAYER_CSS, layer_name=LAYER, images=images)
+    # The asset is a template ({{accent_solid}}, {{viewbox}}); the rendered mark carries the colours.
+    (out / THEME / "favicon.svg").write_text(favicon_svg(), encoding="utf-8")
     pages: dict[str, str] = {}
     for source in sorted([*DOCS.rglob("*.md"), *(REPO / p for p in ROOT_PAGES)]):
         path = source.relative_to(REPO).as_posix()
@@ -747,12 +753,6 @@ def build_site(out: Path = OUT, log: Callable[[str], None] = print) -> dict[str,
         target.write_text(text, encoding="utf-8")
     log(f"Wrote {len(pages)} files in {out}")
     return {"pages": len(pages), "types": sum(len(p.types) for p in PACKS)}
-
-
-def _designforge_asset(name: str) -> Any:
-    from designforge.assets import asset_dir
-
-    return asset_dir(name)
 
 
 HREF = re.compile(r'href="([^"]+)"|src="([^"]+)"')
