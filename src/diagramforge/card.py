@@ -804,9 +804,11 @@ def describe(card: CardDiagram) -> str:
     return f"{card.title}: {main} and {len(card.panels)} panels."
 
 
-def render_card_svg(card: CardDiagram, scheme: str = "light", font_css: str = "", id_prefix: str = "card") -> str:
+def render_card_svg(card: CardDiagram, scheme: str = "light", font_css: str = "", id_prefix: str = "card",
+                    background: bool = True) -> str:
     """The card as one SVG. ``font_css`` may carry ``@font-face`` rules (an embedded Inter);
-    ``id_prefix`` keeps ids unique when several cards are inlined in one page."""
+    ``id_prefix`` keeps ids unique when several cards are inlined in one page; ``background=False``
+    leaves the page under the card showing (a printed page with its own paper colour)."""
     if scheme not in SCHEMES:
         raise DiagramError(f"unknown scheme '{scheme}'; use light or dark")
     s = SCHEMES[scheme]
@@ -864,7 +866,7 @@ def render_card_svg(card: CardDiagram, scheme: str = "light", font_css: str = ""
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {_n(width)} {_n(height)}" width="{_n(width)}" '
         f'height="{_n(height)}" font-family="{FONT_FAMILY}" role="img" aria-label="{title}">'
         f"<title>{title}</title>{style}"
-        f'<rect width="{_n(width)}" height="{_n(height)}" fill="{s["bg"]}"/>'
+        + (f'<rect width="{_n(width)}" height="{_n(height)}" fill="{s["bg"]}"/>' if background else "") +
         f"{header}{main}{side}{chips}</svg>"
     )
 
