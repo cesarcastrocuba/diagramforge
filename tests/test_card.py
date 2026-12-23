@@ -30,7 +30,7 @@ def load(name: str) -> dict:
 
 
 def test_fixtures_validate_and_render_every_text():
-    for name in ("reference-card", "process", "compare", "steps", "levels", "cycle", "timeline", "stats", "checklist"):
+    for name in ("reference-card", "process", "compare", "steps", "levels", "cycle", "timeline", "stats", "checklist", "case"):
         card = validate_card_data(load(name))
         svg = render_card_svg(card)
         drawn = " ".join(re.findall(r">([^<]+)</text>", svg))
@@ -159,3 +159,15 @@ def test_cycle_timeline_stats_and_checklist_draw_every_item():
     assert render_card_svg(narrow)
     with pytest.raises(DiagramError, match="one main block"):
         check_card(validate_card_data({**load("cycle"), "checklist": load("checklist")["checklist"]}))
+
+
+def test_case_tells_the_worked_example_in_its_parts():
+    case = load("case")
+    wide = render_card_svg(validate_card_data({**case, "panels": []}))
+    narrow = render_card_svg(validate_card_data(case))
+    labels = [p["label"] for p in case["case"]["items"]]
+    # Side by side with arrows when each part gets 150 pt, down a rail beside the panels otherwise.
+    assert wide.count("<polygon") == len(labels) - 1 and narrow.count('r="7"') == len(labels)
+    moments = [{"when": f"Hour {n}", "text": "A step."} for n in range(1, 13)]
+    timeline = validate_card_data({**load("timeline"), "timeline": {"items": moments}})
+    assert render_card_svg(timeline).count("Hour 12") == 1

@@ -174,7 +174,7 @@ pages and its PDF, and the PNG in its Word file.
 
 - `reference-card`: a header (`eyebrow`, `title`, `subtitle`, `icon`), a `table` (`caption`,
   `columns`, `rows` of `cells` with an optional `icon` and `link`), `panels` and `chips`.
-  Instead of the table, the main block may be one of seven other shapes, so that a set of cards
+  Instead of the table, the main block may be one of eight other shapes, so that a set of cards
   need not all look alike (a card has one main block):
   - `compare`: a `caption` (the question) and two to four `options`, each a `title`, an optional
     `icon` and labelled `fields` (`label`, `text`). Options sit side by side when each gets 170 pt
@@ -185,12 +185,15 @@ pages and its PDF, and the PNG in its Word file.
     the first item is the top.
   - `cycle`: an optional `caption`, an optional `centre` label and two to eight `items` (statements)
     around a ring of numbered stops, with the statements numbered beside it.
-  - `timeline`: an optional `caption` and two to eight `items` (`when`, `title`, `text`) on a line
+  - `timeline`: an optional `caption` and two to twelve `items` (`when`, `title`, `text`) on a line
     across the card when each moment gets 120 pt, down a numbered rail otherwise.
   - `stats`: an optional `caption`, an optional `measure` (what every value is) and two to eight
     `items` (`value`, `label`, `note`) as tiles with the value large.
   - `checklist`: an optional `caption` and two to twelve `items` (questions or criteria), each with
     an empty box, in two columns when each gets 280 pt.
+  - `case`: an optional `caption` and two to six `items` (`label`, `text`), a worked example told in
+    its parts (context, alternatives, outcome...), side by side with arrows when each gets 150 pt
+    and down a rail otherwise.
 - `process`: the same header, `phases` (each a `label`, `range`, `text` and numbered `steps` with
   `icon` and `link`), `panels` and `chips`.
 

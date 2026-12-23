@@ -38,7 +38,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from diagramforge.model import DiagramError, describe_validation_errors
 
 CARD_TYPES = ("reference-card", "process")
-MAIN_BLOCKS = ("table", "compare", "steps", "levels", "cycle", "timeline", "stats", "checklist")
+MAIN_BLOCKS = ("table", "compare", "steps", "levels", "cycle", "timeline", "stats", "checklist", "case")
 FONT_FAMILY = "Inter, 'Helvetica Neue', Arial, sans-serif"
 WIDTHS = {"landscape": 1200.0, "portrait": 640.0}
 MARGIN = 20.0
@@ -188,7 +188,7 @@ class CardTimeline(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     caption: Optional[str] = Field(None, max_length=300)
-    items: List[CardMoment] = Field(..., min_length=2, max_length=8)
+    items: List[CardMoment] = Field(..., min_length=2, max_length=12)
 
 
 class CardFigure(BaseModel):
@@ -216,6 +216,22 @@ class CardChecklist(BaseModel):
 
     caption: Optional[str] = Field(None, max_length=300)
     items: List[str] = Field(..., min_length=2, max_length=12)
+
+
+class CardPart(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    label: str = Field(..., min_length=1, max_length=60)
+    text: str = Field(..., min_length=1, max_length=600)
+
+
+class CardCase(BaseModel):
+    """A worked example told in its parts (context, alternatives, outcome, measures, what failed)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    caption: Optional[str] = Field(None, max_length=300)
+    items: List[CardPart] = Field(..., min_length=2, max_length=6)
 
 
 class CardChip(BaseModel):
@@ -264,6 +280,7 @@ class CardDiagram(BaseModel):
     timeline: Optional[CardTimeline] = None
     stats: Optional[CardStats] = None
     checklist: Optional[CardChecklist] = None
+    case: Optional[CardCase] = None
     phases: List[ProcessPhase] = Field(default_factory=list, max_length=6)
     panels: List[CardPanel] = Field(default_factory=list, max_length=4)
     chips_label: Optional[str] = Field(None, max_length=40)
@@ -829,8 +846,10 @@ def _timeline(block: CardTimeline, x: float, y: float, w: float, s, scheme) -> T
                 cursor += bh
             height = max(height, cursor - top)
         return "".join(parts), height + used
-    steps = CardSteps(items=[CardStep(number=str(i + 1), title=f"{item.when}" + (f" · {item.title}" if item.title else ""),
-                                      text=item.text) for i, item in enumerate(block.items)])
+    # Down a rail, as the steps draw it (a timeline may hold more moments than a path of steps).
+    steps = CardSteps.model_construct(caption=None, items=[CardStep.model_construct(
+        number=str(i + 1), title=item.when + (f" · {item.title}" if item.title else ""), text=item.text, link=None)
+        for i, item in enumerate(block.items)])
     markup, height = _steps(steps, x, top, w, s, scheme)
     return "".join(parts) + markup, height + used
 
@@ -902,6 +921,49 @@ def _checklist(block: CardChecklist, x: float, y: float, w: float, s, scheme) ->
             cursor += box_h + 8
         height = max(height, cursor - 8 - top)
     return "".join(parts), height + used
+
+
+def _case(block: CardCase, x: float, y: float, w: float, s, scheme) -> Tuple[str, float]:
+    """A worked example as a story: its parts side by side with arrows, or down a rail on a narrow card."""
+    markup, used = _caption(block.caption, x, y, w, s)
+    parts = [markup]
+    top = y + used
+    count, gap, pad, size = len(block.items), 22.0, 12.0, 10.0
+    if (w - (count - 1) * gap) / count >= 150:
+        col = (w - (count - 1) * gap) / count
+        boxes = [(wrap(i.label, col - 2 * pad, 10.5, "bold"), wrap(i.text, col - 2 * pad, size)) for i in block.items]
+        height = max(len(lab) * 10.5 * LEADING + len(txt) * size * LEADING for lab, txt in boxes) + 2 * pad + 10
+        for index, (label, text) in enumerate(boxes):
+            bx = x + index * (col + gap)
+            hue = _hue(index, scheme)
+            parts.append(_rect(bx, top, col, height, _tint(index, scheme), s["line"]))
+            parts.append(f'<rect x="{_n(bx + RADIUS)}" y="{_n(top)}" width="{_n(col - 2 * RADIUS)}" height="4" fill="{hue}"/>')
+            head, hh = _text(label, bx + pad, top + pad + 2, 10.5, hue, "bold")
+            body, _ = _text(text, bx + pad, top + pad + 8 + hh, size, s["ink"])
+            parts += [head, body]
+            if index < count - 1:
+                ax, ay = bx + col + 4, top + height / 2
+                parts.append(f'<polygon points="{_n(ax)},{_n(ay - 7)} {_n(ax + gap - 8)},{_n(ay)} {_n(ax)},{_n(ay + 7)}" '
+                             f'fill="{s["muted"]}"/>')
+        return "".join(parts), height + used
+    label_w = min(130.0, w * 0.26)
+    cursor = top
+    rail = x + 7
+    rows = []
+    for index, item in enumerate(block.items):
+        label = wrap(item.label, label_w - 22, 10.5, "bold")
+        text = wrap(item.text, w - label_w - 8, size)
+        rows.append((cursor, label, text))
+        cursor += max(len(label) * 10.5, len(text) * size) * LEADING + 14
+    parts.append(f'<line x1="{_n(rail)}" y1="{_n(top + 8)}" x2="{_n(rail)}" y2="{_n(rows[-1][0] + 8)}" '
+                 f'stroke="{s["line"]}" stroke-width="3"/>')
+    for index, (row_top, label, text) in enumerate(rows):
+        hue = _hue(index, scheme)
+        parts.append(f'<circle cx="{_n(rail)}" cy="{_n(row_top + 8)}" r="7" fill="{hue}"/>')
+        head, _ = _text(label, x + 22, row_top, 10.5, hue, "bold")
+        body, _ = _text(text, x + label_w + 8, row_top, size, s["ink"])
+        parts += [head, body]
+    return "".join(parts), cursor - 14 - top + used
 
 
 def _phases(card: CardDiagram, x: float, y: float, w: float, s, scheme, portrait: bool,
@@ -1015,6 +1077,8 @@ def describe(card: CardDiagram) -> str:
         main = f"{len(card.stats.items)} figures"
     elif card.checklist:
         main = f"a checklist of {len(card.checklist.items)} questions"
+    elif card.case:
+        main = f"a worked example in {len(card.case.items)} parts"
     else:
         main = f"a table of {len(card.table.rows) if card.table else 0} rows"
     return f"{card.title}: {main} and {len(card.panels)} panels."
@@ -1053,6 +1117,8 @@ def render_card_svg(card: CardDiagram, scheme: str = "light", font_css: str = ""
         main, main_h = _stats(card.stats, MARGIN, y, main_w, s, scheme)
     elif card.checklist:
         main, main_h = _checklist(card.checklist, MARGIN, y, main_w, s, scheme)
+    elif card.case:
+        main, main_h = _case(card.case, MARGIN, y, main_w, s, scheme)
     else:
         main, main_h = "", 0.0
     if side_w:
@@ -1120,6 +1186,8 @@ def card_visible_text(card: CardDiagram) -> List[str]:
         texts += [t for f in card.stats.items for t in (f.value, f.label, f.note) if t]
     if card.checklist:
         texts += [t for t in [card.checklist.caption] if t] + card.checklist.items
+    if card.case:
+        texts += [t for t in [card.case.caption] if t] + [t for p in card.case.items for t in (p.label, p.text)]
     for phase in card.phases:
         texts += [t for t in (phase.label, phase.range, phase.text) if t] + [s.label for s in phase.steps]
     for panel in card.panels:
