@@ -180,7 +180,7 @@ pages and its PDF, and the PNG in its Word file.
 A panel has a `kind` that sets its colour and bullets: `info` (a paragraph), `takeaways` and
 `outcomes` (check marks), `when` and `note` (arrows), `routes` (two-column `rows`, such as a reader
 and where to start). `orientation` is `landscape` (1200 pt, panels beside the table) or `portrait`
-(760 pt, panels under it); `--scheme dark` draws the dark version. An icon is a name from the
+(640 pt, panels under it); `--scheme dark` draws the dark version. An icon is a name from the
 `concepts` pack or `auto`, which matches the row's label against the pack's aliases; a row with no
 match gets its number in a coloured dot.
 

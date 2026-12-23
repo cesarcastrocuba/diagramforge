@@ -51,7 +51,8 @@ def test_dark_scheme_and_portrait():
     light, dark = render_card_svg(card, "light"), render_card_svg(card, "dark")
     assert 'fill="#FFFFFF"/>' in light and 'fill="#0B1220"/>' in dark
     portrait = render_card_svg(validate_card_data({**load("reference-card"), "orientation": "portrait"}))
-    assert 'width="760"' in portrait and 'width="1200"' in light
+    assert 'width="640"' in portrait and 'width="1200"' in light
+    assert 'id="card-light-table"' in light and 'id="ch1-dark-table"' in render_card_svg(card, "dark", id_prefix="ch1")
     with pytest.raises(DiagramError):
         render_card_svg(card, "sepia")
 

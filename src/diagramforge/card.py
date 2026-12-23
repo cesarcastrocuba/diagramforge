@@ -12,7 +12,7 @@ as a PNG, a Word file:
   map; a book card puts its chapter groups as phases and its chapters as steps.
 
 ``orientation`` is ``landscape`` (a screen, 1200 pt wide: the panels sit beside the table) or
-``portrait`` (a book page, 760 pt wide: the panels go under it). ``scheme`` is ``light`` or
+``portrait`` (a book page, 640 pt wide: the panels go under it). ``scheme`` is ``light`` or
 ``dark``. Icons come from the ``concepts`` pack (Bootstrap Icons 1.13.1, MIT): an explicit name,
 or ``auto`` to match the row's label against the pack's aliases. Text is wrapped with Inter's own
 advance widths (``tokens/inter-metrics.json``), so every machine breaks lines the same way; the
@@ -34,7 +34,7 @@ from diagramforge.model import DiagramError, describe_validation_errors
 
 CARD_TYPES = ("reference-card", "process")
 FONT_FAMILY = "Inter, 'Helvetica Neue', Arial, sans-serif"
-WIDTHS = {"landscape": 1200.0, "portrait": 760.0}
+WIDTHS = {"landscape": 1200.0, "portrait": 640.0}
 MARGIN = 20.0
 GAP = 14.0
 RADIUS = 10.0
@@ -406,7 +406,7 @@ def _panels(card: CardDiagram, x: float, y: float, w: float, s, scheme) -> Tuple
     return "".join(parts), cursor - y - (GAP if card.panels else 0)
 
 
-def _table(table: CardTable, x: float, y: float, w: float, s, scheme) -> Tuple[str, float]:
+def _table(table: CardTable, x: float, y: float, w: float, s, scheme, clip_id: str = "card-table-clip") -> Tuple[str, float]:
     parts: List[str] = []
     cursor = y
     if table.caption:
@@ -465,9 +465,9 @@ def _table(table: CardTable, x: float, y: float, w: float, s, scheme) -> Tuple[s
         cursor += height
     frame = (f'<rect x="{_n(x)}" y="{_n(table_top)}" width="{_n(w)}" height="{_n(cursor - table_top)}" '
              f'rx="{_n(RADIUS)}" fill="none" stroke="{s["line"]}" stroke-width="1.5"/>')
-    clip = f'<clipPath id="card-table-clip"><rect x="{_n(x)}" y="{_n(table_top)}" width="{_n(w)}" height="{_n(cursor - table_top)}" rx="{_n(RADIUS)}"/></clipPath>'
+    clip = f'<clipPath id="{clip_id}"><rect x="{_n(x)}" y="{_n(table_top)}" width="{_n(w)}" height="{_n(cursor - table_top)}" rx="{_n(RADIUS)}"/></clipPath>'
     body = (f'<rect x="{_n(x)}" y="{_n(table_top)}" width="{_n(w)}" height="{_n(cursor - table_top)}" '
-            f'rx="{_n(RADIUS)}" fill="{s["bg"]}"/><g clip-path="url(#card-table-clip)">' + "".join(head) + "".join(rows) + "</g>")
+            f'rx="{_n(RADIUS)}" fill="{s["bg"]}"/><g clip-path="url(#{clip_id})">' + "".join(head) + "".join(rows) + "</g>")
     return clip + "".join(parts) + body + frame, cursor - y
 
 
@@ -572,8 +572,9 @@ def describe(card: CardDiagram) -> str:
     return f"{card.title}: a table of {rows} rows and {len(card.panels)} panels."
 
 
-def render_card_svg(card: CardDiagram, scheme: str = "light", font_css: str = "") -> str:
-    """The card as one SVG. ``font_css`` may carry ``@font-face`` rules (an embedded Inter)."""
+def render_card_svg(card: CardDiagram, scheme: str = "light", font_css: str = "", id_prefix: str = "card") -> str:
+    """The card as one SVG. ``font_css`` may carry ``@font-face`` rules (an embedded Inter);
+    ``id_prefix`` keeps ids unique when several cards are inlined in one page."""
     if scheme not in SCHEMES:
         raise DiagramError(f"unknown scheme '{scheme}'; use light or dark")
     s = SCHEMES[scheme]
@@ -585,7 +586,7 @@ def render_card_svg(card: CardDiagram, scheme: str = "light", font_css: str = ""
     side_w = 0.0 if portrait or not card.panels else (360.0 if card.type == "reference-card" else 300.0)
     main_w = inner - (side_w + 18 if side_w else 0)
     if card.type == "reference-card" and card.table:
-        main, main_h = _table(card.table, MARGIN, y, main_w, s, scheme)
+        main, main_h = _table(card.table, MARGIN, y, main_w, s, scheme, f"{id_prefix}-{scheme}-table")
     elif card.type == "process":
         main, main_h = _phases(card, MARGIN, y, main_w, s, scheme, portrait)
     else:
