@@ -945,8 +945,8 @@ def _case(block: CardCase, x: float, y: float, w: float, s, scheme) -> Tuple[str
             body, _ = _text(text, bx + pad, top + pad + 8 + hh, size, s["ink"])
             parts += [head, body]
             if index < count - 1:
-                # A round badge with a chevron, on the gap between two parts, at the height of the labels.
-                cx, cy = bx + col + gap / 2, top + pad + 9
+                # A round badge with a chevron, on the gap between two parts, halfway down them.
+                cx, cy = bx + col + gap / 2, top + height / 2
                 parts.append(f'<circle cx="{_n(cx)}" cy="{_n(cy)}" r="11" fill="{s["bg"]}" stroke="{s["line"]}" '
                              f'stroke-width="1.2"/>')
                 parts.append(f'<path d="M{_n(cx - 2.5)} {_n(cy - 5)} L{_n(cx + 3)} {_n(cy)} L{_n(cx - 2.5)} {_n(cy + 5)}" '
