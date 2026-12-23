@@ -1,0 +1,63 @@
+# Solutions Architecture Handbook, chapter 13 (CC BY-SA 4.0): a levels card built by HandbookForge.
+type: reference-card
+orientation: landscape
+icon: shield-lock
+eyebrow: Solutions Architecture Handbook · Chapter 13 at a glance
+title: Security Architecture
+subtitle: Security is designed against specific threats and proven with evidence in the deployed topology.
+levels:
+  caption: ASVS levels
+  items:
+  - label: L3 — Advanced
+    text: Defense in depth for high-assurance contexts
+    note: Critical systems in finance, healthcare or critical infrastructure
+  - label: L2 — Standard
+    text: Protection against less common and more complex attacks
+    note: Most business applications, especially those handling sensitive or personal data
+  - label: L1 — Basic
+    text: First-layer defenses against commonly exploited weaknesses
+    note: Minimum baseline for any web application or API
+panels:
+- kind: info
+  title: What it is
+  text: Security architecture starts with assets, trust boundaries, threat actors and misuse paths. Controls are
+    chosen against plausible threats and verified in the deployed topology rather than copied from a checklist.
+    The architect designs controls into the solution, specifies how they will be verified and makes residual risk
+    visible to an accountable owner. Appendix G holds the detailed reference tables; Appendix F holds a baseline
+    of common security requirements.
+- kind: takeaways
+  title: Key takeaways
+  items:
+  - Security is designed against specific threats and proven with evidence in the deployed topology; every control
+    traces to a threat or obligation, has an owner and a verification method.
+  - Threat-modeling depth follows the change, from a lightweight abuse-path review to a STRIDE workshop or a full
+    attack-tree study.
+  - Authentication establishes who is calling; authorization decides what that caller may do to a specific resource,
+    and most serious access failures happen in that second step.
+  - Trust boundaries mark where identity, privilege or data classification changes; cryptography and key management
+    protect data and credentials as they cross them.
+  - 'Security testing and vulnerability management turn requirements and scan output into owned, prioritized decisions:
+    patch, mitigate or accept with an exception.'
+  - Residual risk is accepted explicitly by an accountable owner, and privacy obligations shape data flows, storage,
+    replication and logging.
+- kind: when
+  title: When to use this chapter
+  items:
+  - Defining security requirements or a control baseline for a new or changed solution.
+  - 'A design crosses a trust boundary: a new partner, tenant, external API or administrative path.'
+  - Choosing an ASVS level, a security test strategy or remediation objectives for vulnerabilities.
+  - Personal data is collected, shared across borders or retained, and privacy obligations must be designed in.
+  - A customer, auditor or supplier assessment asks for security evidence.
+chips_label: Sections
+chips:
+- text: 13.1 Threat Modeling and Security Requirements
+- text: 13.2 Identity and Authentication
+- text: 13.3 Authorization and Privileged Access
+- text: 13.4 Trust Boundaries and Cryptography
+- text: 13.5 Secure Development and Security Testing
+- text: 13.6 Vulnerability Management
+- text: 13.7 Detection, Response and Audit
+- text: 13.8 Third-Party and Supplier Security
+- text: 13.9 Privacy Engineering
+- text: 13.10 Worked Example
+footer: Edition 6.4.0 · every text quoted from the chapter

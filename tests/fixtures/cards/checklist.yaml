@@ -1,0 +1,60 @@
+# Solutions Architecture Handbook, chapter 4 (CC BY-SA 4.0): a checklist card built by HandbookForge.
+type: reference-card
+orientation: landscape
+icon: bank
+eyebrow: Solutions Architecture Handbook · Chapter 4 at a glance
+title: Architecture Governance
+subtitle: Governance is a feedback system that allocates decision rights and produces evidence.
+checklist:
+  caption: Architecture Review Checklist — Governance
+  items:
+  - Are decision classes, accountable roles and maximum review times published?
+  - Are repeatable rules automated, leaving human review for consequential trade-offs?
+  - Does every exception have an owner, compensating controls, expiry and remediation plan?
+  - Are approval conditions verified after deployment?
+  - Is there a control matrix with automatically generated evidence, ready for internal, external and customer audits?
+  - Does each component have one owning team, with an interaction mode for each significant team dependency and
+    accepted mismatches recorded?
+panels:
+- kind: info
+  title: What it is
+  text: Architecture governance is a system of decision rights, guardrails and feedback — not a committee that approves
+    every change. Teams own routine decisions within published guardrails; high-risk changes, such as public exposure
+    of sensitive data, a new cross-domain dependency or a material resilience exception, trigger a proportionate
+    review. This preserves delivery speed while keeping systemic risk visible.
+- kind: takeaways
+  title: Key takeaways
+  items:
+  - Governance is a feedback system that allocates decision rights and produces evidence; if it slows every change
+    without improving risk decisions, it is not governing.
+  - 'Authority follows the scope and reversibility of a change: teams decide locally within standards, platform,
+    data and security owners govern shared assets, and a small council resolves cross-domain conflicts.'
+  - Standards become observable through guardrails and fitness functions, which can block, advise or audit on a
+    schedule.
+  - An exception is a bounded deviation with compensating controls, an owner and an expiry, accepted by the role
+    that policy names.
+  - Measure governance by cycle time, exception age and escaped risk, not by meeting volume.
+  - 'Team structure constrains architecture as firmly as technology: check Conway''s Law alignment, team interaction
+    modes and cognitive load.'
+- kind: when
+  title: When to use this chapter
+  items:
+  - Designing decision rights, review tiers and automated guardrails for a solution or delivery organization.
+  - Preparing for an audit, customer assurance review or regulatory evidence request.
+  - Handling an exception, a cross-domain conflict or a material residual risk.
+  - Measuring whether governance is improving decisions rather than adding ceremony.
+  - Aligning team boundaries, interaction modes and cognitive load with the architecture.
+chips_label: Sections
+chips:
+- text: 4.1 Governance Operating Model
+- text: 4.2 Decision Rights and Accountability
+- text: 4.3 Standards and Guardrails
+- text: 4.4 Architecture Review and Assurance
+- text: 4.5 Exceptions and Risk Acceptance
+- text: 4.6 Architecture Repository and Traceability
+- text: 4.7 Architecture Fitness Functions
+- text: 4.8 Governance Lifecycle and Effectiveness
+- text: 4.9 Audit Readiness and Compliance Evidence
+- text: 4.10 Teams and Architecture
+- text: 4.11 Worked Example
+footer: Edition 6.4.0 · every text quoted from the chapter

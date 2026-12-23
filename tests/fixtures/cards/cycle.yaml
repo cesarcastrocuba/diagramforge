@@ -1,0 +1,56 @@
+# Solutions Architecture Handbook, chapter 19 (CC BY-SA 4.0): a cycle card built by HandbookForge.
+type: reference-card
+orientation: landscape
+icon: cpu
+eyebrow: Solutions Architecture Handbook · Chapter 19 at a glance
+title: AI and Machine Learning Architecture
+subtitle: An AI architecture is only as trustworthy as its data provenance, authorization, evaluation and fallback.
+cycle:
+  centre: Key Takeaway
+  items:
+  - An AI architecture is only as trustworthy as its data provenance, authorization, evaluation and fallback.
+  - Model quality is one attribute
+  - the system around the model determines whether the capability is safe, affordable and operable.
+panels:
+- kind: info
+  title: What it is
+  text: AI architecture is the design of a socio-technical system that uses models to produce predictions, recommendations,
+    generated content or actions. The model is one component; the architecture also decides which data may be used,
+    what context is retrieved, who may ask, how output is verified, what happens when the model is uncertain, and
+    how quality and cost are observed. An impressive demonstration is not evidence that those decisions are safe
+    or operable.
+- kind: takeaways
+  title: Key takeaways
+  items:
+  - An AI architecture is only as trustworthy as its data provenance, authorization, evaluation and fallback; model
+    quality is one attribute among several.
+  - AI solution patterns compose model, knowledge, tools and human oversight, and are chosen from risk, data boundaries,
+    latency and cost, not from products.
+  - 'For retrieval-based AI, the knowledge plane is the architecture: what may be indexed, how it is chunked, how
+    authorization survives retrieval and how the index follows source changes.'
+  - Select models and platforms with evidence from the actual workload, not from public benchmarks or vendor preference.
+  - AI security covers threats that arrive through content and actions, such as instructions hidden in retrieved
+    documents and tools invoked on the user's behalf.
+  - Reliability means acceptable outcomes as models, data, prompts and providers change, measured by evaluation
+    and monitoring; agents add the authority to act, so their tools and plans need tighter limits.
+- kind: when
+  title: When to use this chapter
+  items:
+  - Introducing a model, generative AI capability, retrieval system, agent or human-in-the-loop workflow.
+  - Choosing between a managed model API, a self-hosted model, fine-tuning, retrieval augmentation or a simpler
+    deterministic solution.
+  - Assessing AI security, privacy, evaluation, reliability, oversight or cost before production.
+  - Reviewing an AI solution or supplier against evidence rather than a demonstration.
+  - Designing agentic systems, including tool contracts, human approval and run limits.
+chips_label: Sections
+chips:
+- text: 19.1 AI Architecture Fundamentals
+- text: 19.2 AI Solution Architecture Patterns
+- text: 19.3 Data and Knowledge Architecture for AI
+- text: 19.4 Model and Platform Selection
+- text: 19.5 AI Security, Privacy and Governance
+- text: 19.6 Reliability, Evaluation and Operations
+- text: 19.7 AI Economics and Trade-offs
+- text: 19.8 Agentic AI Systems
+- text: 19.9 Worked Example
+footer: Edition 6.4.0 · every text quoted from the chapter

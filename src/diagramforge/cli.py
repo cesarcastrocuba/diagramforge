@@ -14,6 +14,7 @@ engine to anyone with a diagram file and nothing else, using the built-in look
 - ``diagramforge compare diagram.yaml original.png`` puts the redraw beside the original.
 - ``diagramforge types [--pack NAME] [--json]`` lists the diagram types, pack by pack.
 - ``diagramforge mindmap chapter.md [--depth N]`` writes a mind map of a Markdown file's headings.
+- ``diagramforge card card.yaml [--scheme dark] [--png]`` draws a reference card or a process card.
 - ``diagramforge icons status|sync|list|show`` manage the icon cache and look icons up.
 - ``diagramforge reveal figure.dot|figure.svg`` lists the parts a video can reveal, or stages them
   with ``--plan "a b | c"`` (``diagramforge.reveal``).
@@ -308,6 +309,33 @@ def _icons_show(args: argparse.Namespace) -> int:
     return 0
 
 
+def _card(args: argparse.Namespace) -> int:
+    import yaml
+
+    from diagramforge.card import check_card, render_card_svg, validate_card_data, write_card_png
+    from diagramforge.model import DiagramError
+
+    try:
+        data = yaml.safe_load(args.file.read_text(encoding="utf-8"))
+        if args.orientation:
+            data["orientation"] = args.orientation
+        card = validate_card_data(data)
+    except (OSError, yaml.YAMLError, DiagramError) as error:
+        print(f"diagramforge card: {error}", file=sys.stderr)
+        return 1
+    for level, message in check_card(card):
+        print(f"diagramforge card: {level}: {message}", file=sys.stderr)
+    svg = render_card_svg(card, args.scheme)
+    output = args.output or args.file.with_suffix(f".{args.scheme}.svg" if args.scheme == "dark" else ".svg")
+    output.write_text(svg, encoding="utf-8")
+    print(output)
+    if args.png:
+        png = output.with_suffix(".png")
+        write_card_png(svg, png, dpi=args.dpi)
+        print(png)
+    return 0
+
+
 def _mindmap(args: argparse.Namespace) -> int:
     from diagramforge.mindmap import outline_to_mindmap
     from diagramforge.model import DiagramError, diagram_to_yaml
@@ -409,6 +437,15 @@ def parser() -> argparse.ArgumentParser:
     mindmap.add_argument("--no-notes", action="store_true", help="leave out each section's first sentence")
     mindmap.add_argument("-o", "--output", type=Path, help="YAML file to write (default: standard output)")
     mindmap.set_defaults(run=_mindmap)
+
+    card = commands.add_parser("card", help="draw a reference card or a process card as SVG (and PNG)")
+    card.add_argument("file", type=Path, help="the card YAML (type reference-card or process)")
+    card.add_argument("--scheme", choices=("light", "dark"), default="light")
+    card.add_argument("--orientation", choices=("landscape", "portrait"), help="override the YAML's orientation")
+    card.add_argument("--png", action="store_true", help="also write a PNG beside the SVG (needs WeasyPrint and pdftoppm)")
+    card.add_argument("--dpi", type=int, default=200, help="PNG resolution (default: 200)")
+    card.add_argument("-o", "--output", type=Path, help="SVG to write (default: beside the YAML)")
+    card.set_defaults(run=_card)
 
     types = commands.add_parser("types", help="the diagram types, pack by pack")
     types.add_argument("--pack", help="only this pack, such as generic, architecture or security")

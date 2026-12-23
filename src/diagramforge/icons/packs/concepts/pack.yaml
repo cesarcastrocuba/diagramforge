@@ -1,0 +1,11 @@
+name: concepts
+title: Concept icons (Bootstrap Icons)
+release: "1.13.1"
+source_url: "https://github.com/twbs/icons/releases/tag/v1.13.1"
+archive: none
+archive_layout: svg/<name>.svg
+committed: true
+terms: >-
+  Bootstrap Icons 1.13.1, MIT License, (c) 2019-2024 The Bootstrap Authors. The SVG files are
+  unmodified; the licence text is in SOURCE.md. Drawn in one colour (currentColor) for the
+  reference-card and process types.

@@ -165,3 +165,50 @@ items:
     label: Applications retired
 ```
 ````
+
+## Cards
+
+Two more types make a whole page rather than a figure (`DG-DEC-009`). They are drawn by
+`diagramforge card`, not inside a document's `diagram` block: a book puts the SVG in its web
+pages and its PDF, and the PNG in its Word file.
+
+- `reference-card`: a header (`eyebrow`, `title`, `subtitle`, `icon`), a `table` (`caption`,
+  `columns`, `rows` of `cells` with an optional `icon` and `link`), `panels` and `chips`.
+  Instead of the table, the main block may be one of eight other shapes, so that a set of cards
+  need not all look alike (a card has one main block):
+  - `compare`: a `caption` (the question) and two to four `options`, each a `title`, an optional
+    `icon` and labelled `fields` (`label`, `text`). Options sit side by side when each gets 170 pt
+    and in a grid otherwise (two by two on a book page).
+  - `steps`: an optional `caption` and two to ten `items` (`number`, `title`, `text`, `link`) on a
+    numbered rail.
+  - `levels`: an optional `caption` and two to seven `items` (`label`, `text`, `note`) as a pyramid;
+    the first item is the top.
+  - `cycle`: an optional `caption`, an optional `centre` label and two to eight `items` (statements)
+    around a ring of numbered stops, with the statements numbered beside it.
+  - `timeline`: an optional `caption` and two to twelve `items` (`when`, `title`, `text`) on a line
+    across the card when each moment gets 120 pt, down a numbered rail otherwise.
+  - `stats`: an optional `caption`, an optional `measure` (what every value is) and two to eight
+    `items` (`value`, `label`, `note`) as tiles with the value large.
+  - `checklist`: an optional `caption` and two to twelve `items` (questions or criteria), each with
+    an empty box, in two columns when each gets 280 pt.
+  - `case`: an optional `caption` and two to six `items` (`label`, `text`), a worked example told in
+    its parts (context, alternatives, outcome...), side by side with arrows when each gets 150 pt
+    and down a rail otherwise.
+- `process`: the same header, `phases` (each a `label`, `range`, `text` and numbered `steps` with
+  `icon` and `link`), `panels` and `chips`.
+
+A panel has a `kind` that sets its colour and bullets: `info` (a paragraph), `takeaways` and
+`outcomes` (check marks), `when` and `note` (arrows), `routes` (two-column `rows`, such as a reader
+and where to start). `orientation` is `landscape` (1200 pt, panels beside the table) or `portrait`
+(640 pt, panels under it); `--scheme dark` draws the dark version. An icon is a name from the
+`concepts` pack or `auto`, which matches the row's label against the pack's aliases; a row with no
+match gets its number in a coloured dot.
+
+```bash
+diagramforge card card.yaml                    # card.svg
+diagramforge card card.yaml --scheme dark      # card.dark.svg
+diagramforge card card.yaml --orientation portrait --png -o page.svg   # page.svg and page.png
+```
+
+Every word on a card comes from its YAML; DiagramForge invents none. HandbookForge writes a book's
+cards from its manuscript and checks that every text is the book's own.

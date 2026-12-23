@@ -1,0 +1,67 @@
+# Secure Software Delivery Handbook, chapter 5 (CC BY-SA 4.0): a case card built by HandbookForge.
+type: reference-card
+orientation: landscape
+icon: book-half
+eyebrow: Secure Software Delivery Handbook · Chapter 5 at a glance
+title: Secure Coding Practices
+subtitle: Eliminate vulnerability classes instead of fixing instances
+case:
+  caption: Removing a Class of Injection Bugs
+  items:
+  - label: Context and constraints
+    text: The reference retailer's order service, a tier 1 JVM service owned by the order team, contained a reporting
+      and search module written several years earlier.
+  - label: Alternatives considered
+    text: Three approaches were compared.
+  - label: Outcome
+    text: The team chose structural removal. An inventory found 37 call sites that built SQL from strings, 22 of
+      them with dynamic filters and sort orders.
+  - label: Costs and measures
+    text: Migration took about 25 person-days spread over two quarters, plus three days for the platform team to
+      package the rule for other repositories.
+  - label: Failure scenario
+    text: Four months later, a developer under deadline pressure for a finance report added a native query with
+      string concatenation and a suppression comment that gave "temporary" as the reason and no expiry date.
+panels:
+- kind: info
+  title: What it is
+  text: 'Most exploited vulnerabilities in application code belong to a small number of classes that have been known
+    for decades: injection, broken access control, unsafe handling of memory, unsafe deserialization, path traversal
+    and their relatives. They persist not because developers are careless but because the languages, frameworks
+    and libraries in daily use make the unsafe way easy and the safe way an extra effort. Secure coding training
+    that asks every developer to remember every rule does not scale.'
+- kind: takeaways
+  title: Key takeaways
+  items:
+  - Working at the level of vulnerability classes, families of weaknesses with a common cause, lets teams remove
+    whole classes rather than chase individual bugs.
+  - Memory-safe languages remove a large share of serious vulnerabilities in C and C++ codebases, and memory-unsafe
+    components can be hardened, fuzzed or rewritten in part.
+  - Modern frameworks prevent many vulnerability classes when used as intended; vulnerabilities appear where teams
+    step outside their defaults.
+  - Errors are where assumptions break, so each control must have a defined behaviour when its dependency fails.
+  - A secure coding standard turns choices about classes, languages, frameworks and errors into short rules that
+    developers follow and tools check.
+- kind: when
+  title: When to use this chapter
+  items:
+  - The same kinds of vulnerabilities appear in scanner results and penetration test reports every year.
+  - Secure coding guidance is a long document that developers read once during onboarding.
+  - New components are written in memory-unsafe languages without a recorded decision.
+  - Frameworks are configured or bypassed in ways that switch off their built-in protections.
+  - Error handling leaks internal details or leaves the system in an insecure state after a failure.
+chips_label: Sections
+chips:
+- text: 5.1 Vulnerability Classes and Their Root Causes
+  link: '#sec-vulnerability-classes'
+- text: 5.2 Memory Safety and Language Choice
+  link: '#sec-memory-safety'
+- text: 5.3 Secure Framework Defaults
+  link: '#sec-secure-framework-defaults'
+- text: 5.4 Exceptional Conditions and Error Handling
+  link: '#sec-error-handling'
+- text: 5.5 Secure Coding Standards by Language Family
+  link: '#sec-coding-standards'
+- text: 5.6 Worked Example — Removing a Class of Injection Bugs
+  link: '#sec-secure-coding-worked-example'
+footer: Edition 1.3.0 · every text quoted from the chapter

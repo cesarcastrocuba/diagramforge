@@ -1,0 +1,48 @@
+# Illustrative test data (not taken from a book): a timeline card.
+type: reference-card
+orientation: landscape
+icon: clock-history
+eyebrow: DiagramForge test card
+title: Rollout of a schema change
+subtitle: 'Illustrative test data: a timeline card.'
+panels:
+- kind: info
+  title: What it is
+  text: 'An architecture decision is a deliberate choice between alternatives that has a significant and lasting
+    effect on a system’s structure, quality attributes, operating obligations or cost. It answers the question:
+    given our requirements and constraints, which approach will we take, and what are we accepting in return?'
+- kind: takeaways
+  title: Key takeaways
+  items:
+  - Architectural significance is the threshold that decides which choices the architecture must explain; the kind
+    of record (ADR, RFC, decision log or code review note) follows from it.
+  - Keep the inputs of a decision (requirements, constraints, concerns, patterns and alternatives) distinct from
+    the decision itself.
+  - Evaluate at least two viable alternatives against criteria derived from the requirements, match the depth of
+    the evaluation to the cost of being wrong, and avoid false precision in scoring.
+  - An ADR states the context, the alternatives, the choice, its consequences and the conditions for revisiting
+    it; an accepted decision that stops holding is superseded, not silently edited.
+  - Traceability is the set of links from a named concern to the recorded, implemented and measured evidence.
+- kind: when
+  title: When to use this chapter
+  items:
+  - Deciding whether a choice is architecturally significant enough to record.
+  - Comparing alternatives against explicit criteria and consequences.
+  - Writing, reviewing or superseding an Architecture Decision Record.
+  - Designing a system from quality attributes before deciding on a structure.
+footer: Edition 6.4.0 · every text quoted from the chapter
+timeline:
+  caption: Rollout
+  items:
+  - when: Day 1
+    title: Draft
+    text: The producer drafts the new version.
+  - when: Week 2
+    title: Shadow
+    text: Both versions are published.
+  - when: Month 3
+    title: Switch
+    text: Consumers move to the new version.
+  - when: Month 6
+    title: Retire
+    text: The old version stops.

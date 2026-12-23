@@ -85,6 +85,7 @@ archive for the same release re-extracts and rewrites it.
 | `gcp` | legacy-2026-11 | 114 icons | <https://cloud.google.com/icons> |
 | `k8s` | main | 34 icons | <https://github.com/kubernetes/community/tree/main/icons> |
 | `generic` | 1.0 | 14 icons, committed | The project's own drawings |
+| `concepts` | 1.13.1 | 81 icons, committed | Bootstrap Icons (MIT), for the cards' rows and steps |
 
 `generic` ships with DiagramForge: `generic/user`, `generic/browser`,
 `generic/phone`, `generic/server`, `generic/database`, `generic/queue`,
