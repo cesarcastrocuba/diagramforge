@@ -805,16 +805,19 @@ def _cycle(block: CardCycle, x: float, y: float, w: float, s, scheme) -> Tuple[s
         lines = wrap(block.centre, radius * 1.3, 11.0, "bold")
         centre, _ = _text(lines, cx, cy - len(lines) * 11.0 * LEADING / 2, 11.0, s["ink"], "bold", "middle")
         parts.append(centre)
-    cursor = top
+    listed = [wrap(item, text_w - 26, size) for item in block.items]
+    list_h = sum(max(len(lines) * size * LEADING, 18) + 10 for lines in listed) - 10
+    # The numbered statements sit level with the ring's centre when they are shorter than it.
+    cursor = top + max(0.0, (ring - list_h) / 2)
     for index, item in enumerate(block.items):
-        lines = wrap(item, text_w - 26, size)
+        lines = listed[index]
         parts.append(f'<circle cx="{_n(text_x + 9)}" cy="{_n(cursor + 8)}" r="9" fill="{_hue(index, scheme)}"/>')
         number, _ = _text([str(index + 1)], text_x + 9, cursor + 2, 9.0, s["bg"] if scheme == "dark" else "#FFFFFF",
                           "bold", "middle")
         body, bh = _text(lines, text_x + 26, cursor, size, s["ink"])
         parts += [number, body]
         cursor += max(bh, 18) + 10
-    return "".join(parts), max(ring, cursor - 10 - top) + used
+    return "".join(parts), max(ring, list_h) + used
 
 
 def _timeline(block: CardTimeline, x: float, y: float, w: float, s, scheme) -> Tuple[str, float]:
@@ -942,9 +945,13 @@ def _case(block: CardCase, x: float, y: float, w: float, s, scheme) -> Tuple[str
             body, _ = _text(text, bx + pad, top + pad + 8 + hh, size, s["ink"])
             parts += [head, body]
             if index < count - 1:
-                ax, ay = bx + col + 4, top + height / 2
-                parts.append(f'<polygon points="{_n(ax)},{_n(ay - 7)} {_n(ax + gap - 8)},{_n(ay)} {_n(ax)},{_n(ay + 7)}" '
-                             f'fill="{s["muted"]}"/>')
+                # A round badge with a chevron, on the gap between two parts, at the height of the labels.
+                cx, cy = bx + col + gap / 2, top + pad + 9
+                parts.append(f'<circle cx="{_n(cx)}" cy="{_n(cy)}" r="11" fill="{s["bg"]}" stroke="{s["line"]}" '
+                             f'stroke-width="1.2"/>')
+                parts.append(f'<path d="M{_n(cx - 2.5)} {_n(cy - 5)} L{_n(cx + 3)} {_n(cy)} L{_n(cx - 2.5)} {_n(cy + 5)}" '
+                             f'fill="none" stroke="{s["muted"]}" stroke-width="2" stroke-linecap="round" '
+                             f'stroke-linejoin="round"/>')
         return "".join(parts), height + used
     label_w = min(130.0, w * 0.26)
     cursor = top

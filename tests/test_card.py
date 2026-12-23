@@ -167,7 +167,7 @@ def test_case_tells_the_worked_example_in_its_parts():
     narrow = render_card_svg(validate_card_data(case))
     labels = [p["label"] for p in case["case"]["items"]]
     # Side by side with arrows when each part gets 150 pt, down a rail beside the panels otherwise.
-    assert wide.count("<polygon") == len(labels) - 1 and narrow.count('r="7"') == len(labels)
+    assert wide.count("stroke-linejoin=\"round\"") == len(labels) - 1 and narrow.count('r="7"') == len(labels)
     moments = [{"when": f"Hour {n}", "text": "A step."} for n in range(1, 13)]
     timeline = validate_card_data({**load("timeline"), "timeline": {"items": moments}})
     assert render_card_svg(timeline).count("Hour 12") == 1
