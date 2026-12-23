@@ -26,6 +26,7 @@ caller supplies the words and DiagramForge invents none.
 from __future__ import annotations
 
 import json
+import math
 import re
 from functools import cache
 from html import escape
@@ -37,7 +38,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from diagramforge.model import DiagramError, describe_validation_errors
 
 CARD_TYPES = ("reference-card", "process")
-MAIN_BLOCKS = ("table", "compare", "steps", "levels")
+MAIN_BLOCKS = ("table", "compare", "steps", "levels", "cycle", "timeline", "stats", "checklist")
 FONT_FAMILY = "Inter, 'Helvetica Neue', Arial, sans-serif"
 WIDTHS = {"landscape": 1200.0, "portrait": 640.0}
 MARGIN = 20.0
@@ -163,6 +164,60 @@ class CardLevels(BaseModel):
     items: List[CardLevel] = Field(..., min_length=2, max_length=7)
 
 
+class CardCycle(BaseModel):
+    """A loop: two to eight statements around a ring, with an optional label in its centre."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    caption: Optional[str] = Field(None, max_length=300)
+    centre: Optional[str] = Field(None, max_length=60)
+    items: List[str] = Field(..., min_length=2, max_length=8)
+
+
+class CardMoment(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    when: str = Field(..., min_length=1, max_length=60)
+    title: Optional[str] = Field(None, max_length=160)
+    text: Optional[str] = Field(None, max_length=600)
+
+
+class CardTimeline(BaseModel):
+    """Moments in order on a line (a time, a phase or a step each)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    caption: Optional[str] = Field(None, max_length=300)
+    items: List[CardMoment] = Field(..., min_length=2, max_length=8)
+
+
+class CardFigure(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    value: str = Field(..., min_length=1, max_length=24)
+    label: str = Field(..., min_length=1, max_length=160)
+    note: Optional[str] = Field(None, max_length=400)
+
+
+class CardStats(BaseModel):
+    """A band of figures: each a value, what it measures and a note."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    caption: Optional[str] = Field(None, max_length=300)
+    measure: Optional[str] = Field(None, max_length=120)  # what every value is, such as "Budget at p99"
+    items: List[CardFigure] = Field(..., min_length=2, max_length=8)
+
+
+class CardChecklist(BaseModel):
+    """Questions to tick, such as a review checklist."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    caption: Optional[str] = Field(None, max_length=300)
+    items: List[str] = Field(..., min_length=2, max_length=12)
+
+
 class CardChip(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -205,6 +260,10 @@ class CardDiagram(BaseModel):
     compare: Optional[CardCompare] = None
     steps: Optional[CardSteps] = None
     levels: Optional[CardLevels] = None
+    cycle: Optional[CardCycle] = None
+    timeline: Optional[CardTimeline] = None
+    stats: Optional[CardStats] = None
+    checklist: Optional[CardChecklist] = None
     phases: List[ProcessPhase] = Field(default_factory=list, max_length=6)
     panels: List[CardPanel] = Field(default_factory=list, max_length=4)
     chips_label: Optional[str] = Field(None, max_length=40)
@@ -232,9 +291,9 @@ def check_card(card: CardDiagram) -> List[Tuple[str, str]]:
     if len(blocks) > 1:
         problems.append(("error", f"a card has one main block; this one has {', '.join(blocks)}"))
     if card.type == "process" and blocks:
-        problems.append(("error", "a process card draws its phases; it takes no table, compare, steps or levels"))
+        problems.append(("error", "a process card draws its phases; it takes no other main block"))
     if card.type == "reference-card" and not blocks and not card.panels:
-        problems.append(("error", "a reference-card needs a main block (table, compare, steps, levels) or a panel"))
+        problems.append(("error", "a reference-card needs a main block (" + ", ".join(MAIN_BLOCKS) + ") or a panel"))
     if card.type == "process" and not card.phases:
         problems.append(("error", "a process card needs at least one phase"))
     if card.table:
@@ -696,6 +755,155 @@ def _levels(block: CardLevels, x: float, y: float, w: float, s, scheme) -> Tuple
     return "".join(parts), used + total
 
 
+def _cycle(block: CardCycle, x: float, y: float, w: float, s, scheme) -> Tuple[str, float]:
+    """A ring with a numbered stop per item and the centre label; the items, numbered, beside it."""
+    markup, used = _caption(block.caption, x, y, w, s)
+    parts = [markup]
+    top = y + used
+    ring = min(150.0 + 15 * len(block.items), w * 0.38)
+    radius = ring / 2 - 16
+    cx, cy = x + ring / 2, top + ring / 2
+    text_x, text_w, size = x + ring + 18, w - ring - 18, 10.5
+    parts.append(f'<circle cx="{_n(cx)}" cy="{_n(cy)}" r="{_n(radius)}" fill="none" stroke="{s["line"]}" '
+                 f'stroke-width="6"/>')
+    count = len(block.items)
+    for index in range(count):
+        # An arrowhead halfway to the next stop shows the direction of the loop.
+        angle = math.radians(-90 + 360 * (index + 0.5) / count)
+        ax, ay = cx + radius * math.cos(angle), cy + radius * math.sin(angle)
+        tangent = angle + math.pi / 2
+        tip = (ax + 6 * math.cos(tangent), ay + 6 * math.sin(tangent))
+        back = [(ax - 5 * math.cos(tangent) + 6 * math.cos(tangent + math.pi / 2 * s_), ay - 5 * math.sin(tangent)
+                 + 6 * math.sin(tangent + math.pi / 2 * s_)) for s_ in (1, -1)]
+        parts.append(f'<polygon points="{_n(tip[0])},{_n(tip[1])} {_n(back[0][0])},{_n(back[0][1])} '
+                     f'{_n(back[1][0])},{_n(back[1][1])}" fill="{s["muted"]}"/>')
+    for index in range(count):
+        angle = math.radians(-90 + 360 * index / count)
+        px, py = cx + radius * math.cos(angle), cy + radius * math.sin(angle)
+        parts.append(f'<circle cx="{_n(px)}" cy="{_n(py)}" r="14" fill="{_hue(index, scheme)}"/>')
+        number, _ = _text([str(index + 1)], px, py - 6.5, 11.0, s["bg"] if scheme == "dark" else "#FFFFFF",
+                          "bold", "middle")
+        parts.append(number)
+    if block.centre:
+        lines = wrap(block.centre, radius * 1.3, 11.0, "bold")
+        centre, _ = _text(lines, cx, cy - len(lines) * 11.0 * LEADING / 2, 11.0, s["ink"], "bold", "middle")
+        parts.append(centre)
+    cursor = top
+    for index, item in enumerate(block.items):
+        lines = wrap(item, text_w - 26, size)
+        parts.append(f'<circle cx="{_n(text_x + 9)}" cy="{_n(cursor + 8)}" r="9" fill="{_hue(index, scheme)}"/>')
+        number, _ = _text([str(index + 1)], text_x + 9, cursor + 2, 9.0, s["bg"] if scheme == "dark" else "#FFFFFF",
+                          "bold", "middle")
+        body, bh = _text(lines, text_x + 26, cursor, size, s["ink"])
+        parts += [number, body]
+        cursor += max(bh, 18) + 10
+    return "".join(parts), max(ring, cursor - 10 - top) + used
+
+
+def _timeline(block: CardTimeline, x: float, y: float, w: float, s, scheme) -> Tuple[str, float]:
+    """Moments on a line: across the block when each gets 120 pt, else down a rail."""
+    markup, used = _caption(block.caption, x, y, w, s)
+    parts = [markup]
+    top = y + used
+    count, size = len(block.items), 10.0
+    if w / count >= 120:
+        col = w / count
+        line_y = top + 34
+        parts.append(f'<line x1="{_n(x + col / 2)}" y1="{_n(line_y)}" x2="{_n(x + w - col / 2)}" y2="{_n(line_y)}" '
+                     f'stroke="{s["line"]}" stroke-width="4" stroke-linecap="round"/>')
+        height = 0.0
+        for index, item in enumerate(block.items):
+            cx = x + col * index + col / 2
+            hue = _hue(index, scheme)
+            when, _ = _text(wrap(item.when, col - 12, 10.5, "bold")[:2], cx, top, 10.5, hue, "bold", "middle")
+            parts.append(when)
+            parts.append(f'<circle cx="{_n(cx)}" cy="{_n(line_y)}" r="8" fill="{hue}" stroke="{s["bg"]}" stroke-width="3"/>')
+            cursor = line_y + 18
+            if item.title:
+                head, hh = _text(wrap(item.title, col - 12, 10.5, "bold"), cx, cursor, 10.5, s["ink"], "bold", "middle")
+                parts.append(head)
+                cursor += hh + 3
+            if item.text:
+                body, bh = _text(wrap(item.text, col - 12, size), cx, cursor, size, s["muted"], anchor="middle")
+                parts.append(body)
+                cursor += bh
+            height = max(height, cursor - top)
+        return "".join(parts), height + used
+    steps = CardSteps(items=[CardStep(number=str(i + 1), title=f"{item.when}" + (f" · {item.title}" if item.title else ""),
+                                      text=item.text) for i, item in enumerate(block.items)])
+    markup, height = _steps(steps, x, top, w, s, scheme)
+    return "".join(parts) + markup, height + used
+
+
+def _stats(block: CardStats, x: float, y: float, w: float, s, scheme) -> Tuple[str, float]:
+    """Figures as tiles: the value large, its label and a note under it."""
+    markup, used = _caption(block.caption, x, y, w, s)
+    parts = [markup]
+    cursor = y + used
+    if block.measure:
+        measure, mh = _text(wrap(block.measure, w, 9.5), x, cursor - 4, 9.5, s["muted"])
+        parts.append(measure)
+        cursor += mh + 4
+    count, gap, pad = len(block.items), 12.0, 12.0
+    columns = next(c for c in range(min(count, 4), 0, -1) if (w - (c - 1) * gap) / c >= 150 or c == 1)
+    col_w = (w - (columns - 1) * gap) / columns
+    for first in range(0, count, columns):
+        row = block.items[first:first + columns]
+        blocks = []
+        for item in row:
+            value = wrap(item.value, col_w - 2 * pad, 22.0, "bold")
+            label = wrap(item.label, col_w - 2 * pad, 10.5, "bold")
+            note = wrap(item.note, col_w - 2 * pad, 9.5) if item.note else []
+            blocks.append((value, label, note))
+        height = max(len(v) * 22 * 1.15 + len(lab) * 10.5 * LEADING + (len(n) * 9.5 * LEADING + 4 if n else 0)
+                     for v, lab, n in blocks) + 2 * pad + 6
+        for col, (value, label, note) in enumerate(blocks):
+            index = first + col
+            tx = x + col * (col_w + gap)
+            hue = _hue(index, scheme)
+            parts.append(_rect(tx, cursor, col_w, height, _tint(index, scheme), s["line"]))
+            parts.append(f'<rect x="{_n(tx)}" y="{_n(cursor + RADIUS)}" width="4" height="{_n(height - 2 * RADIUS)}" fill="{hue}"/>')
+            ty = cursor + pad
+            for line in value:
+                parts.append(f'<text x="{_n(tx + pad)}" y="{_n(ty + 20)}" font-size="22" font-weight="700" '
+                             f'fill="{hue}">{escape(line)}</text>')
+                ty += 22 * 1.15
+            ty += 6
+            body, lh = _text(label, tx + pad, ty, 10.5, s["ink"], "bold")
+            parts.append(body)
+            ty += lh + 4
+            if note:
+                body, _ = _text(note, tx + pad, ty, 9.5, s["muted"])
+                parts.append(body)
+        cursor += height + gap
+    return "".join(parts), cursor - gap - y
+
+
+def _checklist(block: CardChecklist, x: float, y: float, w: float, s, scheme) -> Tuple[str, float]:
+    """Questions with an empty box each, in two columns when each gets 280 pt."""
+    markup, used = _caption(block.caption, x, y, w, s)
+    parts = [markup]
+    top = y + used
+    columns = 2 if (w - 16) / 2 >= 280 and len(block.items) > 3 else 1
+    col_w = (w - (columns - 1) * 16) / columns
+    size = 10.5
+    per = -(-len(block.items) // columns)
+    height = 0.0
+    for col in range(columns):
+        cursor = top
+        for index, item in enumerate(block.items[col * per:(col + 1) * per], start=col * per):
+            lines = wrap(item, col_w - 52, size)
+            box_h = len(lines) * size * LEADING + 18
+            cx = x + col * (col_w + 16)
+            parts.append(_rect(cx, cursor, col_w, box_h, s["panel"], s["line"], radius=8))
+            parts.append(_rect(cx + 12, cursor + 9, 15, 15, s["bg"], _hue(index, scheme), radius=3, stroke_width=1.8))
+            body, _ = _text(lines, cx + 38, cursor + 9, size, s["ink"])
+            parts.append(body)
+            cursor += box_h + 8
+        height = max(height, cursor - 8 - top)
+    return "".join(parts), height + used
+
+
 def _phases(card: CardDiagram, x: float, y: float, w: float, s, scheme, portrait: bool,
             extra: float = 0.0) -> Tuple[str, float]:
     """``extra`` adds height to every phase, so the bands reach the foot of the side panels."""
@@ -799,6 +1007,14 @@ def describe(card: CardDiagram) -> str:
         main = f"a path of {len(card.steps.items)} steps"
     elif card.levels:
         main = f"a pyramid of {len(card.levels.items)} levels"
+    elif card.cycle:
+        main = f"a cycle of {len(card.cycle.items)} statements"
+    elif card.timeline:
+        main = f"a timeline of {len(card.timeline.items)} moments"
+    elif card.stats:
+        main = f"{len(card.stats.items)} figures"
+    elif card.checklist:
+        main = f"a checklist of {len(card.checklist.items)} questions"
     else:
         main = f"a table of {len(card.table.rows) if card.table else 0} rows"
     return f"{card.title}: {main} and {len(card.panels)} panels."
@@ -829,6 +1045,14 @@ def render_card_svg(card: CardDiagram, scheme: str = "light", font_css: str = ""
         main, main_h = _steps(card.steps, MARGIN, y, main_w, s, scheme)
     elif card.levels:
         main, main_h = _levels(card.levels, MARGIN, y, main_w, s, scheme)
+    elif card.cycle:
+        main, main_h = _cycle(card.cycle, MARGIN, y, main_w, s, scheme)
+    elif card.timeline:
+        main, main_h = _timeline(card.timeline, MARGIN, y, main_w, s, scheme)
+    elif card.stats:
+        main, main_h = _stats(card.stats, MARGIN, y, main_w, s, scheme)
+    elif card.checklist:
+        main, main_h = _checklist(card.checklist, MARGIN, y, main_w, s, scheme)
     else:
         main, main_h = "", 0.0
     if side_w:
@@ -886,6 +1110,16 @@ def card_visible_text(card: CardDiagram) -> List[str]:
             for item in block.items:
                 texts += [t for t in (getattr(item, "title", None) or getattr(item, "label", None), item.text,
                                       getattr(item, "note", None)) if t]
+    if card.cycle:
+        texts += [t for t in (card.cycle.caption, card.cycle.centre) if t] + card.cycle.items
+    if card.timeline:
+        texts += [t for t in [card.timeline.caption] if t]
+        texts += [t for m in card.timeline.items for t in (m.when, m.title, m.text) if t]
+    if card.stats:
+        texts += [t for t in (card.stats.caption, card.stats.measure) if t]
+        texts += [t for f in card.stats.items for t in (f.value, f.label, f.note) if t]
+    if card.checklist:
+        texts += [t for t in [card.checklist.caption] if t] + card.checklist.items
     for phase in card.phases:
         texts += [t for t in (phase.label, phase.range, phase.text) if t] + [s.label for s in phase.steps]
     for panel in card.panels:

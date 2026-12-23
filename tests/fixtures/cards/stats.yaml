@@ -1,0 +1,62 @@
+# Solutions Architecture Handbook, chapter 1 (CC BY-SA 4.0): a stats card built by HandbookForge.
+type: reference-card
+orientation: landscape
+icon: list-check
+eyebrow: Solutions Architecture Handbook · Chapter 1 at a glance
+title: Architecture Requirements
+subtitle: Architecture quality is bounded by the quality of its requirements.
+stats:
+  caption: Illustrative latency budget for the 2-second acknowledgment
+  measure: Budget at p99
+  items:
+  - value: 200 ms
+    label: Edge, TLS and identity
+    note: Measured outside the platform, includes token validation
+  - value: 250 ms
+    label: Checkout API and validation
+    note: Business rules and idempotency check
+  - value: 200 ms
+    label: Order store write
+    note: Durable acknowledgment is part of the target
+  - value: 1,350 ms
+    label: Headroom
+    note: Absorbs retries, garbage collection and dependency jitter
+  - value: 900 ms timeout
+    label: Payment adapter
+    note: Off the critical path; failure produces PAYMENT_PENDING
+panels:
+- kind: info
+  title: What it is
+  text: Requirements are the inputs that justify every architectural decision. A Solutions Architect must separate
+    business outcomes, functional behavior, quality attributes and hard constraints, then identify which of them
+    are architecturally significant.
+- kind: takeaways
+  title: Key takeaways
+  items:
+  - A requirement earns its place only when it names the outcome, the conditions, the measure and the evidence;
+    anything else is an assumption to validate or a constraint to record.
+  - Functional requirements cover capabilities, use cases, business rules, data processing and integration obligations,
+    each traceable to an owner and an acceptance test.
+  - A quality attribute becomes testable as a six-part scenario (source, stimulus, environment, artifact, response,
+    response measure); adjectives such as fast, secure or highly available are not evidence.
+  - Competing quality attributes are resolved explicitly before design commits to one of them, and latency, availability
+    and error budgets make the trade-off measurable.
+  - Constraints restrict the feasible designs whatever the preference; record each with its source, authority, validity
+    period, design impact and exception owner.
+  - Traceability links each significant requirement to its scenario, decision, test, dashboard and operational owner.
+- kind: when
+  title: When to use this chapter
+  items:
+  - Turning a business request, constraint or quality goal into measurable requirements.
+  - Reviewing whether an architecturally significant requirement is testable and traceable to decisions and tests.
+  - Preparing a quality attribute workshop or an architecture review where scenarios must be elicited and prioritized.
+  - Deciding whether a statement is a requirement, a constraint or an assumption that still needs evidence.
+chips_label: Sections
+chips:
+- text: 1.1 Functional Requirements
+- text: 1.2 Quality Attribute Requirements
+- text: 1.3 Quality Attribute Scenarios and Budgets
+- text: 1.4 Architecture Constraints
+- text: 1.5 Requirement Traceability
+- text: 1.6 Worked Example
+footer: Edition 6.4.0 · every text quoted from the chapter

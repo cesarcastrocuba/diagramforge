@@ -30,7 +30,7 @@ def load(name: str) -> dict:
 
 
 def test_fixtures_validate_and_render_every_text():
-    for name in ("reference-card", "process", "compare", "steps", "levels"):
+    for name in ("reference-card", "process", "compare", "steps", "levels", "cycle", "timeline", "stats", "checklist"):
         card = validate_card_data(load(name))
         svg = render_card_svg(card)
         drawn = " ".join(re.findall(r">([^<]+)</text>", svg))
@@ -140,3 +140,22 @@ def test_levels_and_steps_draw_every_item():
     svg = render_card_svg(steps)
     assert svg.count("<circle") >= len(steps.steps.items)
     assert "a path of" in svg and "a pyramid of" in render_card_svg(levels)
+
+
+def test_cycle_timeline_stats_and_checklist_draw_every_item():
+    cycle = render_card_svg(validate_card_data(load("cycle")))
+    # One numbered stop on the ring and one numbered clause beside it per item.
+    assert cycle.count('r="14"') == len(load("cycle")["cycle"]["items"])
+    wide = validate_card_data(load("timeline"))
+    narrow = validate_card_data({**load("timeline"), "orientation": "portrait", "panels": []})
+    # Across the card when each moment gets 120 pt; down a numbered rail otherwise.
+    assert render_card_svg(wide).count('r="8"') == 4
+    stats = load("stats")
+    svg = render_card_svg(validate_card_data(stats))
+    assert all(f">{f['value'].split()[0]}" in svg for f in stats["stats"]["items"])
+    assert stats["stats"]["measure"] in svg
+    checklist = render_card_svg(validate_card_data(load("checklist")))
+    assert len(re.findall(r'height="15" rx="3"[^>]*stroke-width="1.8"', checklist)) == len(load("checklist")["checklist"]["items"])
+    assert render_card_svg(narrow)
+    with pytest.raises(DiagramError, match="one main block"):
+        check_card(validate_card_data({**load("cycle"), "checklist": load("checklist")["checklist"]}))
