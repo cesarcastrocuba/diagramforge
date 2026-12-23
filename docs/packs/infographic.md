@@ -165,3 +165,30 @@ items:
     label: Applications retired
 ```
 ````
+
+## Cards
+
+Two more types make a whole page rather than a figure (`DG-DEC-009`). They are drawn by
+`diagramforge card`, not inside a document's `diagram` block: a book puts the SVG in its web
+pages and its PDF, and the PNG in its Word file.
+
+- `reference-card`: a header (`eyebrow`, `title`, `subtitle`, `icon`), a `table` (`caption`,
+  `columns`, `rows` of `cells` with an optional `icon` and `link`), `panels` and `chips`.
+- `process`: the same header, `phases` (each a `label`, `range`, `text` and numbered `steps` with
+  `icon` and `link`), `panels` and `chips`.
+
+A panel has a `kind` that sets its colour and bullets: `info` (a paragraph), `takeaways` and
+`outcomes` (check marks), `when` and `note` (arrows), `routes` (two-column `rows`, such as a reader
+and where to start). `orientation` is `landscape` (1200 pt, panels beside the table) or `portrait`
+(760 pt, panels under it); `--scheme dark` draws the dark version. An icon is a name from the
+`concepts` pack or `auto`, which matches the row's label against the pack's aliases; a row with no
+match gets its number in a coloured dot.
+
+```bash
+diagramforge card card.yaml                    # card.svg
+diagramforge card card.yaml --scheme dark      # card.dark.svg
+diagramforge card card.yaml --orientation portrait --png -o page.svg   # page.svg and page.png
+```
+
+Every word on a card comes from its YAML; DiagramForge invents none. HandbookForge writes a book's
+cards from its manuscript and checks that every text is the book's own.

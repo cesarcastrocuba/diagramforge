@@ -1,0 +1,666 @@
+"""Reference cards and process cards: a book or a chapter on one page (DG-DEC-009).
+
+Two types of the infographic pack, drawn straight to one SVG with a fixed layout, so the same
+YAML always gives the same page and the page can go into a web page, a PDF (Typst draws SVG) and,
+as a PNG, a Word file:
+
+- ``reference-card``: a header, a table whose rows may carry an icon, side panels (a definition,
+  key takeaways, when to use it) and a row of chips (the sections, each a link). The shape of a
+  "cheat sheet" or reference card.
+- ``process``: a header, phases down the left, each with its numbered steps as tiles (icon,
+  label, link), side panels (the objectives or outcomes) and chips. The shape of a phased process
+  map; a book card puts its chapter groups as phases and its chapters as steps.
+
+``orientation`` is ``landscape`` (a screen, 1200 pt wide: the panels sit beside the table) or
+``portrait`` (a book page, 760 pt wide: the panels go under it). ``scheme`` is ``light`` or
+``dark``. Icons come from the ``concepts`` pack (Bootstrap Icons 1.13.1, MIT): an explicit name,
+or ``auto`` to match the row's label against the pack's aliases. Text is wrapped with Inter's own
+advance widths (``tokens/inter-metrics.json``), so every machine breaks lines the same way; the
+caller supplies the words and DiagramForge invents none.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from functools import cache
+from html import escape
+from importlib.resources import files
+from typing import Dict, List, Literal, Optional, Tuple
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from diagramforge.model import DiagramError, describe_validation_errors
+
+CARD_TYPES = ("reference-card", "process")
+FONT_FAMILY = "Inter, 'Helvetica Neue', Arial, sans-serif"
+WIDTHS = {"landscape": 1200.0, "portrait": 760.0}
+MARGIN = 20.0
+GAP = 14.0
+RADIUS = 10.0
+LEADING = 1.36
+
+# Six hues (DesignForge's poster hues): a solid for light, a light one for dark.
+HUES = (
+    ("#0F766E", "#5EEAD4"),
+    ("#B45309", "#FBBF24"),
+    ("#6D28D9", "#C4B5FD"),
+    ("#15803D", "#86EFAC"),
+    ("#BE185D", "#F9A8D4"),
+    ("#1D4ED8", "#93C5FD"),
+)
+SCHEMES = {
+    "light": {
+        "bg": "#FFFFFF", "ink": "#0F172A", "muted": "#475569", "line": "#E2E8F0", "panel": "#F8FAFC",
+        "head": "#0F3D3A", "head_ink": "#FFFFFF", "chip": "#ECFDF5", "chip_ink": "#0F766E", "tint": "14",
+    },
+    "dark": {
+        "bg": "#0B1220", "ink": "#E2E8F0", "muted": "#94A3B8", "line": "#1E293B", "panel": "#111A2E",
+        "head": "#134E4A", "head_ink": "#F0FDFA", "chip": "#0F2A2A", "chip_ink": "#5EEAD4", "tint": "33",
+    },
+}
+# Panel kinds: (icon, light header, dark header, bullet icon, bullet hue index)
+PANELS = {
+    "info": ("info-circle", "#0F766E", "#115E59", None, 0),
+    "takeaways": ("bullseye", "#15803D", "#166534", "check-circle-fill", 3),
+    "outcomes": ("bullseye", "#15803D", "#166534", "check-circle-fill", 3),
+    "when": ("lightbulb", "#1D4ED8", "#1E3A8A", "arrow-right", 5),
+    "steps": ("signpost-split", "#6D28D9", "#4C1D95", None, 2),
+    "note": ("info-circle", "#1D4ED8", "#1E3A8A", "arrow-right", 5),
+    "routes": ("signpost-split", "#6D28D9", "#4C1D95", None, 2),
+}
+
+
+class CardPanel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["info", "takeaways", "outcomes", "when", "steps", "note", "routes"] = "note"
+    title: str = Field(..., min_length=1, max_length=80)
+    text: Optional[str] = Field(None, min_length=1, max_length=1200)
+    items: List[str] = Field(default_factory=list, max_length=10)
+    # Two-column rows (a reader and where to start): the first cell bold, the second beside it.
+    rows: List[List[str]] = Field(default_factory=list, max_length=16)
+    link: Optional[str] = Field(None, min_length=1, max_length=2000)
+
+
+class CardRow(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    cells: List[str] = Field(..., min_length=1, max_length=4)
+    icon: Optional[str] = Field(None, min_length=1, max_length=80)
+    link: Optional[str] = Field(None, min_length=1, max_length=2000)
+
+
+class CardTable(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    caption: Optional[str] = Field(None, max_length=200)
+    columns: List[str] = Field(..., min_length=1, max_length=4)
+    rows: List[CardRow] = Field(..., min_length=1, max_length=16)
+
+
+class CardChip(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(..., min_length=1, max_length=120)
+    link: Optional[str] = Field(None, min_length=1, max_length=2000)
+
+
+class ProcessStep(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    label: str = Field(..., min_length=1, max_length=120)
+    number: Optional[str] = Field(None, min_length=1, max_length=4)
+    icon: Optional[str] = Field(None, min_length=1, max_length=80)
+    link: Optional[str] = Field(None, min_length=1, max_length=2000)
+
+
+class ProcessPhase(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    label: str = Field(..., min_length=1, max_length=120)
+    range: Optional[str] = Field(None, max_length=60)
+    text: Optional[str] = Field(None, max_length=600)
+    steps: List[ProcessStep] = Field(..., min_length=1, max_length=12)
+
+
+class CardDiagram(BaseModel):
+    """A ``reference-card`` or a ``process`` card."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: Optional[str] = None
+    type: Literal["reference-card", "process"]
+    alt: Optional[str] = Field(None, min_length=1, max_length=1000)
+    eyebrow: Optional[str] = Field(None, max_length=160)
+    title: str = Field(..., min_length=1, max_length=160)
+    subtitle: Optional[str] = Field(None, max_length=400)
+    icon: Optional[str] = Field(None, max_length=80)
+    orientation: Literal["landscape", "portrait"] = "landscape"
+    table: Optional[CardTable] = None
+    phases: List[ProcessPhase] = Field(default_factory=list, max_length=6)
+    panels: List[CardPanel] = Field(default_factory=list, max_length=4)
+    chips_label: Optional[str] = Field(None, max_length=40)
+    chips: List[CardChip] = Field(default_factory=list, max_length=24)
+    footer: Optional[str] = Field(None, max_length=300)
+
+
+def validate_card_data(data: Dict[str, object]) -> CardDiagram:
+    try:
+        card = CardDiagram.model_validate(data)
+    except ValidationError as error:
+        raise DiagramError(describe_validation_errors(error, {"": CardDiagram})) from error
+    errors = [message for level, message in check_card(card) if level == "error"]
+    if errors:
+        raise DiagramError("; ".join(errors))
+    return card
+
+
+def check_card(card: CardDiagram) -> List[Tuple[str, str]]:
+    """Problems as (level, message): structure, links and icons that do not exist."""
+    from diagramforge.svg import safe_link
+
+    problems: List[Tuple[str, str]] = []
+    if card.type == "reference-card" and card.table is None and not card.panels:
+        problems.append(("error", "a reference-card needs a table or at least one panel"))
+    if card.type == "process" and not card.phases:
+        problems.append(("error", "a process card needs at least one phase"))
+    if card.table:
+        width = len(card.table.columns)
+        for index, row in enumerate(card.table.rows, start=1):
+            if len(row.cells) != width:
+                problems.append(("error", f"table row {index} has {len(row.cells)} cells; the table has {width} columns"))
+    links = [card.table and [r.link for r in card.table.rows] or [], [c.link for c in card.chips],
+             [p.link for p in card.panels], [s.link for ph in card.phases for s in ph.steps]]
+    for link in (link for group in links for link in group if link):
+        if not safe_link(link):
+            problems.append(("error", f"link '{link}' must be a #fragment, a relative path or an http(s) address"))
+    names = [card.icon] + [r.icon for r in (card.table.rows if card.table else [])]
+    names += [s.icon for ph in card.phases for s in ph.steps]
+    for name in names:
+        if name and name != "auto" and icon_path(name) is None:
+            problems.append(("error", f"unknown concept icon '{name}'; see `diagramforge icons list --pack concepts`"))
+    return problems
+
+
+# -- text -------------------------------------------------------------------------------------
+
+
+@cache
+def _metrics() -> Dict[str, Dict[str, float]]:
+    text = files("diagramforge").joinpath("tokens/inter-metrics.json").read_text(encoding="utf-8")
+    return json.loads(text)["widths"]
+
+
+def text_width(text: str, size: float, weight: str = "regular") -> float:
+    table = _metrics()[weight]
+    return sum(table.get(ch, 0.6) for ch in text) * size
+
+
+def wrap(text: Optional[str], width: float, size: float, weight: str = "regular") -> List[str]:
+    """Greedy word wrap with Inter's advance widths; a word longer than the line stays whole."""
+    if not text:
+        return []
+    lines: List[str] = []
+    current = ""
+    for word in text.split():
+        trial = f"{current} {word}" if current else word
+        if current and text_width(trial, size, weight) > width:
+            lines.append(current)
+            current = word
+        else:
+            current = trial
+    if current:
+        lines.append(current)
+    return lines
+
+
+# -- icons ------------------------------------------------------------------------------------
+
+
+@cache
+def _concepts() -> Tuple[Dict[str, str], Dict[str, str]]:
+    """(name -> svg file name, alias -> name) for the concepts pack."""
+    import yaml
+
+    root = files("diagramforge").joinpath("icons/packs/concepts/index.yaml")
+    data = yaml.safe_load(root.read_text(encoding="utf-8"))
+    names: Dict[str, str] = {}
+    aliases: Dict[str, str] = {}
+    for entry in data["icons"]:
+        name = entry["id"].split("/", 1)[1]
+        names[name] = entry["file"]
+        for alias in [name, *entry.get("aliases", [])]:
+            aliases.setdefault(alias.lower(), name)
+    return names, aliases
+
+
+def icon_path(name: str):
+    names, _ = _concepts()
+    name = name.split("/", 1)[1] if name.startswith("concepts/") else name
+    if name not in names:
+        return None
+    return files("diagramforge").joinpath("icons/packs/concepts").joinpath(names[name])
+
+
+def auto_icon(label: str) -> Optional[str]:
+    """The concept icon whose alias matches the label: the whole label first, then each word."""
+    _, aliases = _concepts()
+    key = label.lower().strip()
+    if key in aliases:
+        return aliases[key]
+    for part in re.split(r"[\s/,()]+", key):
+        if part in aliases:
+            return aliases[part]
+    return None
+
+
+def _resolve(name: Optional[str], label: str) -> Optional[str]:
+    if not name:
+        return None
+    if name == "auto":
+        return auto_icon(label)
+    return name.split("/", 1)[1] if name.startswith("concepts/") else name
+
+
+@cache
+def _icon_body(name: str) -> str:
+    path = icon_path(name)
+    if path is None:
+        return ""
+    svg = path.read_text(encoding="utf-8")
+    inner = re.search(r"<svg[^>]*>(.*)</svg>", svg, re.S)
+    return inner.group(1).strip() if inner else ""
+
+
+def _icon(name: Optional[str], x: float, y: float, size: float, color: str) -> str:
+    body = _icon_body(name) if name else ""
+    if not body:
+        return ""
+    return (f'<svg x="{_n(x)}" y="{_n(y)}" width="{_n(size)}" height="{_n(size)}" viewBox="0 0 16 16" '
+            f'fill="{color}" aria-hidden="true">{body}</svg>')
+
+
+# -- drawing ----------------------------------------------------------------------------------
+
+
+def _n(value: float) -> str:
+    return f"{value:.1f}".rstrip("0").rstrip(".")
+
+
+def _text(lines: List[str], x: float, top: float, size: float, color: str, weight: str = "regular",
+          anchor: str = "start") -> Tuple[str, float]:
+    """Lines from ``top``; returns the markup and the height used."""
+    out = []
+    step = size * LEADING
+    attr = {"regular": "", "semibold": ' font-weight="600"', "bold": ' font-weight="700"'}[weight]
+    for index, line in enumerate(lines):
+        baseline = top + size * 0.95 + index * step
+        out.append(f'<text x="{_n(x)}" y="{_n(baseline)}" font-size="{_n(size)}"{attr} fill="{color}" '
+                   f'text-anchor="{anchor}">{escape(line)}</text>')
+    return "".join(out), len(lines) * step
+
+
+def _rect(x, y, w, h, fill, stroke=None, radius=RADIUS, stroke_width=1.2) -> str:
+    edge = f' stroke="{stroke}" stroke-width="{_n(stroke_width)}"' if stroke else ""
+    return (f'<rect x="{_n(x)}" y="{_n(y)}" width="{_n(w)}" height="{_n(h)}" rx="{_n(radius)}" '
+            f'fill="{fill}"{edge}/>')
+
+
+def _link(markup: str, link: Optional[str], title: str = "") -> str:
+    if not link:
+        return markup
+    tip = f"<title>{escape(title)}</title>" if title else ""
+    return f'<a href="{escape(link, quote=True)}" target="_top">{tip}{markup}</a>'
+
+
+def _hue(index: int, scheme: str) -> str:
+    return HUES[index % len(HUES)][1 if scheme == "dark" else 0]
+
+
+def _tint(index: int, scheme: str) -> str:
+    return HUES[index % len(HUES)][0] + SCHEMES[scheme]["tint"]
+
+
+def _header(card: CardDiagram, width: float, s: Dict[str, str], y: float) -> Tuple[str, float]:
+    inner = width - 2 * MARGIN
+    icon_size = 40.0 if card.icon else 0.0
+    left = MARGIN + 20 + (icon_size + 16 if card.icon else 0)
+    text_w = MARGIN + inner - 20 - left
+    parts: List[str] = []
+    cursor = y + 16
+    eyebrow = wrap(card.eyebrow.upper() if card.eyebrow else None, text_w, 10.5, "semibold")
+    title = wrap(card.title, text_w, 24.0, "bold")
+    subtitle = wrap(card.subtitle, text_w, 12.5)
+    blocks = []
+    for lines, size, weight, gap in ((eyebrow, 10.5, "semibold", 4), (title, 24.0, "bold", 4), (subtitle, 12.5, "regular", 0)):
+        markup, used = _text(lines, left, cursor, size, s["head_ink"], weight)
+        blocks.append(markup)
+        cursor += used + (gap if lines else 0)
+    height = cursor - y + 14
+    parts.append(_rect(MARGIN, y, inner, height, s["head"], radius=12))
+    if card.icon:
+        parts.append(_icon(_resolve(card.icon, card.title), MARGIN + 20, y + (height - icon_size) / 2, icon_size, s["head_ink"]))
+    parts.extend(blocks)
+    return "".join(parts), height
+
+
+def _panel(panel: CardPanel, x: float, y: float, w: float, s: Dict[str, str], scheme: str) -> Tuple[str, float]:
+    icon, light, dark, bullet, hue = PANELS[panel.kind]
+    head_h = 30.0
+    pad = 12.0
+    size = 10.5
+    parts = [f'<path d="M{_n(x)},{_n(y + head_h)} V{_n(y + RADIUS)} Q{_n(x)},{_n(y)} {_n(x + RADIUS)},{_n(y)} '
+             f'H{_n(x + w - RADIUS)} Q{_n(x + w)},{_n(y)} {_n(x + w)},{_n(y + RADIUS)} V{_n(y + head_h)} Z" '
+             f'fill="{dark if scheme == "dark" else light}"/>']
+    parts.append(_icon(icon, x + pad, y + 7, 16, "#FFFFFF"))
+    title, _ = _text([panel.title], x + pad + 24, y + 7.5, 13.0, "#FFFFFF", "bold")
+    parts.append(title)
+    cursor = y + head_h + pad
+    body: List[str] = []
+    if panel.text:
+        markup, used = _text(wrap(panel.text, w - 2 * pad, size), x + pad, cursor, size, s["ink"])
+        body.append(markup)
+        cursor += used + (6 if panel.items else 0)
+    for item in panel.items:
+        indent = 20.0 if bullet else 0.0
+        lines = wrap(item, w - 2 * pad - indent, size)
+        if bullet:
+            body.append(_icon(bullet, x + pad, cursor + 1.5, 12.5, _hue(hue, scheme)))
+        markup, used = _text(lines, x + pad + indent, cursor, size, s["ink"])
+        body.append(markup)
+        cursor += used + 6
+    if panel.rows:
+        small = 9.5
+        # A wide panel (under a table or the phases) sets its rows in two columns.
+        columns = 2 if w >= 600 and len(panel.rows) > 3 else 1
+        col_w = (w - 2 * pad - (columns - 1) * 24) / columns
+        first = min(max(text_width(r[0], small, "bold") for r in panel.rows if r) + 10, col_w * 0.45)
+        half = -(-len(panel.rows) // columns)
+        bottoms = []
+        for column in range(columns):
+            cx, row_y = x + pad + column * (col_w + 24), cursor
+            for index, row in enumerate(panel.rows[column * half:(column + 1) * half]):
+                left = wrap(row[0], first - 10, small, "bold")
+                right = wrap(row[1] if len(row) > 1 else "", col_w - first, small)
+                used = max(len(left), len(right)) * small * LEADING
+                if index:
+                    body.append(f'<line x1="{_n(cx)}" y1="{_n(row_y - 3)}" x2="{_n(cx + col_w)}" y2="{_n(row_y - 3)}" '
+                                f'stroke="{s["line"]}" stroke-width="0.8"/>')
+                body.append(_text(left, cx, row_y, small, s["ink"], "bold")[0])
+                body.append(_text(right, cx + first, row_y, small, s["ink"])[0])
+                row_y += used + 6
+            bottoms.append(row_y)
+        cursor = max(bottoms)
+    height = cursor - y + pad - (6 if panel.items or panel.rows else 0)
+    box = _rect(x, y, w, height, s["panel"], s["line"], stroke_width=1.2)
+    return _link(box + "".join(parts) + "".join(body), panel.link, panel.title), height
+
+
+def _panels(card: CardDiagram, x: float, y: float, w: float, s, scheme) -> Tuple[str, float]:
+    parts, cursor = [], y
+    for panel in card.panels:
+        markup, used = _panel(panel, x, cursor, w, s, scheme)
+        parts.append(markup)
+        cursor += used + GAP
+    return "".join(parts), cursor - y - (GAP if card.panels else 0)
+
+
+def _table(table: CardTable, x: float, y: float, w: float, s, scheme) -> Tuple[str, float]:
+    parts: List[str] = []
+    cursor = y
+    if table.caption:
+        markup, used = _text(wrap(table.caption, w, 11.0, "bold"), x, cursor, 11.0, s["muted"], "bold")
+        parts.append(markup)
+        cursor += used + 6
+    columns = len(table.columns)
+    has_icons = any(row.icon for row in table.rows)
+    size, pad = 10.5, 9.0
+    # The first column holds the term (and its icon); the others share the rest evenly.
+    term_lines = [wrap(row.cells[0], 10_000, size, "bold")[0] if row.cells[0] else "" for row in table.rows]
+    first = max(text_width(t, size, "bold") for t in term_lines) + 2 * pad + (26 if has_icons else 0)
+    first = min(max(first, 120.0), w * 0.36) if columns > 1 else w
+    rest = (w - first) / max(1, columns - 1)
+    widths = [first] + [rest] * (columns - 1)
+    head_h = 28.0
+    table_top = cursor
+    head = [f'<path d="M{_n(x)},{_n(cursor + head_h)} V{_n(cursor + RADIUS)} Q{_n(x)},{_n(cursor)} '
+            f'{_n(x + RADIUS)},{_n(cursor)} H{_n(x + w - RADIUS)} Q{_n(x + w)},{_n(cursor)} {_n(x + w)},'
+            f'{_n(cursor + RADIUS)} V{_n(cursor + head_h)} Z" fill="{s["head"]}"/>']
+    cx = x
+    for name, cw in zip(table.columns, widths):
+        markup, _ = _text([name], cx + pad, cursor + 8, 10.5, s["head_ink"], "bold")
+        head.append(markup)
+        cx += cw
+    cursor += head_h
+    rows: List[str] = []
+    for index, row in enumerate(table.rows):
+        icon = _resolve(row.icon, row.cells[0])
+        offset = 26.0 if has_icons else 0.0
+        cell_lines = [wrap(row.cells[0], widths[0] - 2 * pad - offset, size, "bold")]
+        cell_lines += [wrap(text, cw - 2 * pad, size) for text, cw in zip(row.cells[1:], widths[1:])]
+        height = max(len(lines) for lines in cell_lines) * size * LEADING + 2 * pad - 2
+        height = max(height, 30.0)
+        part = [f'<rect x="{_n(x)}" y="{_n(cursor)}" width="{_n(widths[0])}" height="{_n(height)}" '
+                f'fill="{_tint(index, scheme)}"/>']
+        part.append(f'<line x1="{_n(x)}" y1="{_n(cursor)}" x2="{_n(x + w)}" y2="{_n(cursor)}" '
+                    f'stroke="{s["line"]}" stroke-width="1"/>')
+        if has_icons:
+            if icon:
+                part.append(_icon(icon, x + pad, cursor + (height - 17) / 2, 17, _hue(index, scheme)))
+            else:
+                part.append(f'<circle cx="{_n(x + pad + 8.5)}" cy="{_n(cursor + height / 2)}" r="8.5" '
+                            f'fill="{_hue(index, scheme)}"/>')
+                markup, _ = _text([str(index + 1)], x + pad + 8.5, cursor + height / 2 - 6, 9.0, "#FFFFFF", "bold", "middle")
+                part.append(markup)
+        cx = x
+        for column, (lines, cw) in enumerate(zip(cell_lines, widths)):
+            used = len(lines) * size * LEADING
+            top = cursor + (height - used) / 2
+            left = cx + pad + (offset if column == 0 else 0)
+            markup, _ = _text(lines, left, top, size, s["ink"], "bold" if column == 0 else "regular")
+            part.append(markup)
+            cx += cw
+        rows.append(_link("".join(part), row.link, row.cells[0]))
+        cursor += height
+    frame = (f'<rect x="{_n(x)}" y="{_n(table_top)}" width="{_n(w)}" height="{_n(cursor - table_top)}" '
+             f'rx="{_n(RADIUS)}" fill="none" stroke="{s["line"]}" stroke-width="1.5"/>')
+    clip = f'<clipPath id="card-table-clip"><rect x="{_n(x)}" y="{_n(table_top)}" width="{_n(w)}" height="{_n(cursor - table_top)}" rx="{_n(RADIUS)}"/></clipPath>'
+    body = (f'<rect x="{_n(x)}" y="{_n(table_top)}" width="{_n(w)}" height="{_n(cursor - table_top)}" '
+            f'rx="{_n(RADIUS)}" fill="{s["bg"]}"/><g clip-path="url(#card-table-clip)">' + "".join(head) + "".join(rows) + "</g>")
+    return clip + "".join(parts) + body + frame, cursor - y
+
+
+def _phases(card: CardDiagram, x: float, y: float, w: float, s, scheme, portrait: bool,
+            extra: float = 0.0) -> Tuple[str, float]:
+    """``extra`` adds height to every phase, so the bands reach the foot of the side panels."""
+    parts: List[str] = []
+    cursor = y
+    rail = 220.0 if not portrait else 190.0
+    per_row = 4 if not portrait else 3
+    tile_gap = 8.0
+    tiles_x = x + rail + GAP
+    tile_w = (x + w - tiles_x - (per_row - 1) * tile_gap) / per_row
+    number = 0
+    for index, phase in enumerate(card.phases):
+        hue, tint = _hue(index, scheme), _tint(index, scheme)
+        # Tiles first, to know the height of the phase.
+        tiles: List[str] = []
+        layouts = []
+        for step in phase.steps:
+            number += 1
+            label = wrap(step.label, tile_w - 64, 10.5, "semibold")
+            layouts.append((step, step.number or str(number), label))
+        tile_h = max(max(len(lab) for _, _, lab in layouts) * 10.5 * LEADING + 18, 42.0)
+        rows = (len(layouts) + per_row - 1) // per_row
+        tiles_h = rows * tile_h + (rows - 1) * tile_gap
+        label_lines = wrap(phase.label, rail - 26, 13.0, "bold")
+        range_lines = wrap(phase.range, rail - 26, 9.5, "semibold")
+        text_lines = wrap(phase.text, rail - 26, 9.5)
+        rail_h = (len(label_lines) * 13 + len(range_lines) * 9.5 + len(text_lines) * 9.5) * LEADING + 28
+        height = max(tiles_h, rail_h) + extra
+        parts.append(_rect(x, cursor, rail, height, tint, radius=10))
+        parts.append(f'<rect x="{_n(x)}" y="{_n(cursor)}" width="4" height="{_n(height)}" fill="{hue}"/>')
+        top = cursor + 12
+        for lines, size, weight, color in ((label_lines, 13.0, "bold", hue), (range_lines, 9.5, "semibold", s["muted"]),
+                                           (text_lines, 9.5, "regular", s["ink"])):
+            markup, used = _text(lines, x + 14, top, size, color, weight)
+            parts.append(markup)
+            top += used + (3 if lines else 0)
+        tiles_top = cursor + (height - tiles_h) / 2
+        for position, (step, label_number, label) in enumerate(layouts):
+            row, col = divmod(position, per_row)
+            tx = tiles_x + col * (tile_w + tile_gap)
+            ty = tiles_top + row * (tile_h + tile_gap)
+            tile = [_rect(tx, ty, tile_w, tile_h, s["panel"], s["line"], radius=8)]
+            tile.append(f'<circle cx="{_n(tx + 18)}" cy="{_n(ty + tile_h / 2)}" r="10.5" fill="{HUES[index % 6][0]}"/>')
+            markup, _ = _text([label_number], tx + 18, ty + tile_h / 2 - 6.2, 9.5, "#FFFFFF", "bold", "middle")
+            tile.append(markup)
+            icon = _resolve(step.icon, step.label)
+            tile.append(_icon(icon, tx + 34, ty + (tile_h - 15) / 2, 15, hue))
+            used = len(label) * 10.5 * LEADING
+            markup, _ = _text(label, tx + 56, ty + (tile_h - used) / 2, 10.5, s["ink"], "semibold")
+            tile.append(markup)
+            tiles.append(_link("".join(tile), step.link, step.label))
+        parts.extend(tiles)
+        cursor += height
+        if index + 1 < len(card.phases):
+            # The arrow from one phase to the next runs down the rail, between the two bands.
+            ax, gap = x + rail / 2, 22.0
+            parts.append(f'<path d="M{_n(ax)},{_n(cursor + 4)} V{_n(cursor + gap - 4)} M{_n(ax - 5)},{_n(cursor + gap - 9)} '
+                         f'L{_n(ax)},{_n(cursor + gap - 4)} L{_n(ax + 5)},{_n(cursor + gap - 9)}" fill="none" '
+                         f'stroke="{s["muted"]}" stroke-width="1.5"/>')
+            cursor += gap
+    return "".join(parts), cursor - y
+
+
+def _chips(card: CardDiagram, x: float, y: float, w: float, s) -> Tuple[str, float]:
+    if not card.chips and not card.footer:
+        return "", 0.0
+    parts: List[str] = []
+    cx, cy, height = x, y, 22.0
+    if card.chips:
+        if card.chips_label:
+            parts.append(_icon("book-half", cx, cy + 3.5, 15, s["muted"]))
+            markup, _ = _text([card.chips_label], cx + 20, cy + 5, 10.5, s["muted"], "bold")
+            parts.append(markup)
+            cx += 26 + text_width(card.chips_label, 10.5, "bold")
+        for chip in card.chips:
+            cw = text_width(chip.text, 10.0, "semibold") + 20
+            if cx + cw > x + w:
+                cx, cy = x, cy + height + 6
+            chip_markup = _rect(cx, cy, cw, height, s["chip"], radius=11)
+            label, _ = _text([chip.text], cx + 10, cy + 5.5, 10.0, s["chip_ink"], "semibold")
+            parts.append(_link(chip_markup + label, chip.link, chip.text))
+            cx += cw + 6
+        cy += height
+    if card.footer:
+        lines = wrap(card.footer, w, 9.5)
+        markup, used = _text(lines, x + w, cy + 8, 9.5, s["muted"], anchor="end")
+        parts.append(markup)
+        cy += 8 + used
+    return "".join(parts), cy - y
+
+
+def describe(card: CardDiagram) -> str:
+    if card.alt:
+        return card.alt
+    if card.type == "process":
+        steps = sum(len(phase.steps) for phase in card.phases)
+        return f"{card.title}: {len(card.phases)} phases and {steps} numbered steps, with {len(card.panels)} side panels."
+    rows = len(card.table.rows) if card.table else 0
+    return f"{card.title}: a table of {rows} rows and {len(card.panels)} panels."
+
+
+def render_card_svg(card: CardDiagram, scheme: str = "light", font_css: str = "") -> str:
+    """The card as one SVG. ``font_css`` may carry ``@font-face`` rules (an embedded Inter)."""
+    if scheme not in SCHEMES:
+        raise DiagramError(f"unknown scheme '{scheme}'; use light or dark")
+    s = SCHEMES[scheme]
+    portrait = card.orientation == "portrait"
+    width = WIDTHS[card.orientation]
+    inner = width - 2 * MARGIN
+    header, header_h = _header(card, width, s, MARGIN)
+    y = MARGIN + header_h + 16
+    side_w = 0.0 if portrait or not card.panels else (360.0 if card.type == "reference-card" else 300.0)
+    main_w = inner - (side_w + 18 if side_w else 0)
+    if card.type == "reference-card" and card.table:
+        main, main_h = _table(card.table, MARGIN, y, main_w, s, scheme)
+    elif card.type == "process":
+        main, main_h = _phases(card, MARGIN, y, main_w, s, scheme, portrait)
+    else:
+        main, main_h = "", 0.0
+    if side_w:
+        # A short table or a few phases leave room: the last panels may go under them, wide, when
+        # that makes the page shorter. Every split is tried; a tie keeps the panels at the side.
+        def height_of(panels, width):
+            return _panels(card.model_copy(update={"panels": panels}), 0, 0, width, s, scheme)[1]
+
+        best = None
+        for keep in range(len(card.panels), 0, -1):
+            right = height_of(card.panels[:keep], side_w)
+            rest = card.panels[keep:]
+            left = main_h + (GAP + height_of(rest, main_w) if rest else 0)
+            if best is None or max(left, right) < best[0] - 1:
+                best = (max(left, right), keep)
+        side_panels, under = card.panels[:best[1]], card.panels[best[1]:]
+        side, side_h = _panels(card.model_copy(update={"panels": side_panels}), MARGIN + main_w + 18, y, side_w, s, scheme)
+        if under:
+            extra, extra_h = _panels(card.model_copy(update={"panels": under}), MARGIN, y + main_h + GAP, main_w, s, scheme)
+            main += extra
+            main_h += GAP + extra_h
+        if card.type == "process" and not under and side_h > main_h + 1:
+            stretch = (side_h - main_h) / len(card.phases)
+            main, main_h = _phases(card, MARGIN, y, main_w, s, scheme, portrait, stretch)
+        y += max(main_h, side_h)
+    else:
+        y += main_h + (16 if main_h and card.panels else 0)
+        side, side_h = _panels(card, MARGIN, y, inner, s, scheme)
+        y += side_h
+    chips, chips_h = _chips(card, MARGIN, y + 16, inner, s)
+    height = y + (16 + chips_h if chips_h else 0) + MARGIN
+    style = f"<style>{font_css}</style>" if font_css else ""
+    title = escape(describe(card))
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {_n(width)} {_n(height)}" width="{_n(width)}" '
+        f'height="{_n(height)}" font-family="{FONT_FAMILY}" role="img" aria-label="{title}">'
+        f"<title>{title}</title>{style}"
+        f'<rect width="{_n(width)}" height="{_n(height)}" fill="{s["bg"]}"/>'
+        f"{header}{main}{side}{chips}</svg>"
+    )
+
+
+def card_visible_text(card: CardDiagram) -> List[str]:
+    texts = [t for t in (card.eyebrow, card.title, card.subtitle, card.footer) if t]
+    if card.table:
+        texts += ([card.table.caption] if card.table.caption else []) + card.table.columns
+        texts += [cell for row in card.table.rows for cell in row.cells]
+    for phase in card.phases:
+        texts += [t for t in (phase.label, phase.range, phase.text) if t] + [s.label for s in phase.steps]
+    for panel in card.panels:
+        texts += [panel.title] + ([panel.text] if panel.text else []) + panel.items
+        texts += [cell for row in panel.rows for cell in row]
+    texts += [chip.text for chip in card.chips]
+    return texts
+
+
+def write_card_png(svg: str, path, dpi: int = 200, font_css: str = "") -> None:
+    """A PNG of the card (for a Word file) through WeasyPrint and ``pdftoppm``."""
+    import subprocess
+    import tempfile
+    from pathlib import Path
+
+    from weasyprint import HTML
+
+    match = re.search(r'width="([\d.]+)" height="([\d.]+)"', svg)
+    width, height = float(match.group(1)), float(match.group(2))
+    html = (f'<!doctype html><html><head><meta charset="utf-8"><style>{font_css}@page {{ size: {width}pt {height}pt; margin: 0 }}'
+            f"html, body {{ margin: 0 }} svg {{ display: block; width: {width}pt; height: {height}pt }}</style></head>"
+            f"<body>{svg}</body></html>")
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as folder:
+        pdf = Path(folder) / "card.pdf"
+        HTML(string=html).write_pdf(str(pdf))
+        subprocess.run(["pdftoppm", "-png", "-r", str(dpi), "-singlefile", str(pdf), str(target.with_suffix(""))],
+                       check=True, capture_output=True)

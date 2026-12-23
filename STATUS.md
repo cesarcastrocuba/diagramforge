@@ -27,3 +27,5 @@
    `icons list`/`show`; DocForge's diagram-only tests, recognition corpus and specs moved here.
    Then DocForge pins it, calls these functions and deletes its copies.
 7. `DG-DEC-008`: the site on the common template of the forge sites (phase F3 of the site plan).
+8. `DG-DEC-009` (unreleased): the `reference-card` and `process` cards, `diagramforge card` and the
+   `concepts` icon pack, so HandbookForge draws a card for each book and each chapter.

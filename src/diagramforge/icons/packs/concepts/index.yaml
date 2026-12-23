@@ -1,0 +1,857 @@
+pack: concepts
+release: 1.13.1
+icons:
+- id: concepts/clock-history
+  file: svg/clock-history.svg
+  title: Availability
+  aliases:
+  - availability
+  - uptime
+  - time
+  - schedule
+  - deadline
+  category: concept
+  technologies: []
+- id: concepts/check2-circle
+  file: svg/check2-circle.svg
+  title: Reliability
+  aliases:
+  - reliability
+  - correctness
+  - integrity
+  - done
+  - accepted
+  category: concept
+  technologies: []
+- id: concepts/arrow-repeat
+  file: svg/arrow-repeat.svg
+  title: Resilience
+  aliases:
+  - resilience
+  - retry
+  - cycle
+  - iteration
+  - renewal
+  - rotation
+  category: concept
+  technologies: []
+- id: concepts/life-preserver
+  file: svg/life-preserver.svg
+  title: Fault tolerance
+  aliases:
+  - fault tolerance
+  - fault-tolerance
+  - continuity
+  - support
+  category: concept
+  technologies: []
+- id: concepts/speedometer2
+  file: svg/speedometer2.svg
+  title: Performance
+  aliases:
+  - performance
+  - latency
+  - speed
+  - throughput
+  category: concept
+  technologies: []
+- id: concepts/graph-up-arrow
+  file: svg/graph-up-arrow.svg
+  title: Scalability
+  aliases:
+  - scalability
+  - growth
+  - capacity
+  - scale
+  - trend
+  category: concept
+  technologies: []
+- id: concepts/arrow-counterclockwise
+  file: svg/arrow-counterclockwise.svg
+  title: Recoverability
+  aliases:
+  - recoverability
+  - recovery
+  - restore
+  - rollback
+  - backup
+  category: concept
+  technologies: []
+- id: concepts/shield-lock
+  file: svg/shield-lock.svg
+  title: Security
+  aliases:
+  - security
+  - protection
+  - control
+  - controls
+  - defence
+  - defense
+  - hardening
+  category: concept
+  technologies: []
+- id: concepts/incognito
+  file: svg/incognito.svg
+  title: Privacy
+  aliases:
+  - privacy
+  - personal data
+  - anonymity
+  category: concept
+  technologies: []
+- id: concepts/journal-check
+  file: svg/journal-check.svg
+  title: Auditability
+  aliases:
+  - auditability
+  - audit
+  - evidence
+  - record
+  - logging
+  category: concept
+  technologies: []
+- id: concepts/wrench-adjustable
+  file: svg/wrench-adjustable.svg
+  title: Maintainability
+  aliases:
+  - maintainability
+  - maintenance
+  - change
+  - operations
+  - repair
+  category: concept
+  technologies: []
+- id: concepts/eye
+  file: svg/eye.svg
+  title: Observability
+  aliases:
+  - observability
+  - monitoring
+  - visibility
+  - detection
+  - telemetry
+  category: concept
+  technologies: []
+- id: concepts/universal-access
+  file: svg/universal-access.svg
+  title: Accessibility
+  aliases:
+  - usability
+  - accessibility
+  - usability and accessibility
+  - user experience
+  category: concept
+  technologies: []
+- id: concepts/list-check
+  file: svg/list-check.svg
+  title: Requirements
+  aliases:
+  - requirements
+  - requirement
+  - checklist
+  - criteria
+  category: concept
+  technologies: []
+- id: concepts/compass
+  file: svg/compass.svg
+  title: Principles
+  aliases:
+  - principles
+  - principle
+  - direction
+  - strategy
+  - vision
+  category: concept
+  technologies: []
+- id: concepts/signpost-split
+  file: svg/signpost-split.svg
+  title: Decisions
+  aliases:
+  - decisions
+  - decision
+  - choice
+  - options
+  - trade-off
+  - trade-offs
+  category: concept
+  technologies: []
+- id: concepts/bank
+  file: svg/bank.svg
+  title: Governance
+  aliases:
+  - governance
+  - policy
+  - regulation
+  - compliance
+  - authority
+  category: concept
+  technologies: []
+- id: concepts/file-earmark-text
+  file: svg/file-earmark-text.svg
+  title: Documentation
+  aliases:
+  - documentation
+  - document
+  - documents
+  - specification
+  - report
+  category: concept
+  technologies: []
+- id: concepts/clipboard-check
+  file: svg/clipboard-check.svg
+  title: Evaluation
+  aliases:
+  - evaluation
+  - review
+  - assessment
+  - assurance
+  - verification
+  category: concept
+  technologies: []
+- id: concepts/folder2-open
+  file: svg/folder2-open.svg
+  title: Artifacts
+  aliases:
+  - artifacts
+  - artifact
+  - deliverables
+  - repository
+  category: concept
+  technologies: []
+- id: concepts/diagram-3
+  file: svg/diagram-3.svg
+  title: Frameworks
+  aliases:
+  - frameworks
+  - framework
+  - methods
+  - standards
+  - hierarchy
+  - structure
+  - organization
+  category: concept
+  technologies: []
+- id: concepts/database
+  file: svg/database.svg
+  title: Data
+  aliases:
+  - data
+  - database
+  - storage
+  - records
+  - data architecture
+  category: concept
+  technologies: []
+- id: concepts/plug
+  file: svg/plug.svg
+  title: Integration
+  aliases:
+  - integration
+  - interface
+  - interfaces
+  - api
+  - apis
+  - connector
+  category: concept
+  technologies: []
+- id: concepts/boxes
+  file: svg/boxes.svg
+  title: Application
+  aliases:
+  - application
+  - applications
+  - components
+  - modules
+  - services
+  category: concept
+  technologies: []
+- id: concepts/cloud
+  file: svg/cloud.svg
+  title: Cloud
+  aliases:
+  - cloud
+  - infrastructure
+  - infrastructure and cloud
+  - hosting
+  category: concept
+  technologies: []
+- id: concepts/activity
+  file: svg/activity.svg
+  title: Reliability engineering
+  aliases:
+  - sre
+  - observability, reliability and sre
+  - signals
+  - health
+  - incident
+  category: concept
+  technologies: []
+- id: concepts/rocket-takeoff
+  file: svg/rocket-takeoff.svg
+  title: Deployment
+  aliases:
+  - deployment
+  - release
+  - launch
+  - delivery
+  - deployment and operations
+  category: concept
+  technologies: []
+- id: concepts/check2-square
+  file: svg/check2-square.svg
+  title: Testing
+  aliases:
+  - testing
+  - test
+  - tests
+  - quality
+  - quality verification
+  - testing and quality verification
+  category: concept
+  technologies: []
+- id: concepts/layers
+  file: svg/layers.svg
+  title: Platform
+  aliases:
+  - platform
+  - layers
+  - stack
+  - platform architecture
+  category: concept
+  technologies: []
+- id: concepts/piggy-bank
+  file: svg/piggy-bank.svg
+  title: Economics
+  aliases:
+  - economics
+  - cost
+  - budget
+  - finance
+  - evolution and economics
+  category: concept
+  technologies: []
+- id: concepts/cpu
+  file: svg/cpu.svg
+  title: AI and machine learning
+  aliases:
+  - ai
+  - machine learning
+  - model
+  - models
+  - ai and machine learning
+  category: concept
+  technologies: []
+- id: concepts/person
+  file: svg/person.svg
+  title: Person
+  aliases:
+  - person
+  - user
+  - actor
+  category: concept
+  technologies: []
+- id: concepts/people
+  file: svg/people.svg
+  title: Stakeholders
+  aliases:
+  - stakeholders
+  - team
+  - teams
+  - people
+  - roles
+  category: concept
+  technologies: []
+- id: concepts/person-badge
+  file: svg/person-badge.svg
+  title: Identity
+  aliases:
+  - identity
+  - identities
+  - authentication
+  - credential
+  category: concept
+  technologies: []
+- id: concepts/key
+  file: svg/key.svg
+  title: Keys
+  aliases:
+  - key
+  - keys
+  - secrets
+  - cryptography
+  - encryption
+  category: concept
+  technologies: []
+- id: concepts/fingerprint
+  file: svg/fingerprint.svg
+  title: Authentication
+  aliases:
+  - authentication
+  - biometrics
+  - mfa
+  - login
+  category: concept
+  technologies: []
+- id: concepts/lock
+  file: svg/lock.svg
+  title: Access
+  aliases:
+  - access
+  - authorization
+  - permissions
+  - least privilege
+  category: concept
+  technologies: []
+- id: concepts/bug
+  file: svg/bug.svg
+  title: Vulnerability
+  aliases:
+  - vulnerability
+  - vulnerabilities
+  - defect
+  - defects
+  - bug
+  category: concept
+  technologies: []
+- id: concepts/exclamation-triangle
+  file: svg/exclamation-triangle.svg
+  title: Risk
+  aliases:
+  - risk
+  - risks
+  - warning
+  - threat
+  - threats
+  - hazard
+  - pitfall
+  category: concept
+  technologies: []
+- id: concepts/fire
+  file: svg/fire.svg
+  title: Incident
+  aliases:
+  - incident
+  - incidents
+  - crisis
+  - breach
+  category: concept
+  technologies: []
+- id: concepts/search
+  file: svg/search.svg
+  title: Investigation
+  aliases:
+  - investigation
+  - hunting
+  - search
+  - discovery
+  - forensics
+  - analysis
+  category: concept
+  technologies: []
+- id: concepts/bell
+  file: svg/bell.svg
+  title: Alerting
+  aliases:
+  - alert
+  - alerts
+  - alerting
+  - notification
+  - notifications
+  category: concept
+  technologies: []
+- id: concepts/box-seam
+  file: svg/box-seam.svg
+  title: Package
+  aliases:
+  - package
+  - packages
+  - supply chain
+  - artifact registry
+  - dependency
+  - dependencies
+  category: concept
+  technologies: []
+- id: concepts/git
+  file: svg/git.svg
+  title: Source control
+  aliases:
+  - source control
+  - git
+  - version control
+  - branching
+  category: concept
+  technologies: []
+- id: concepts/gear
+  file: svg/gear.svg
+  title: Configuration
+  aliases:
+  - configuration
+  - automation
+  - settings
+  - process
+  - pipeline
+  - ci/cd
+  category: concept
+  technologies: []
+- id: concepts/terminal
+  file: svg/terminal.svg
+  title: Code
+  aliases:
+  - code
+  - build
+  - scripts
+  - command
+  category: concept
+  technologies: []
+- id: concepts/hdd-network
+  file: svg/hdd-network.svg
+  title: Network
+  aliases:
+  - network
+  - networking
+  - segmentation
+  - connectivity
+  category: concept
+  technologies: []
+- id: concepts/server
+  file: svg/server.svg
+  title: Server
+  aliases:
+  - server
+  - compute
+  - host
+  - workload
+  - workloads
+  category: concept
+  technologies: []
+- id: concepts/phone
+  file: svg/phone.svg
+  title: Mobile
+  aliases:
+  - mobile
+  - device
+  - devices
+  - endpoint
+  - endpoints
+  category: concept
+  technologies: []
+- id: concepts/globe
+  file: svg/globe.svg
+  title: Internet
+  aliases:
+  - internet
+  - web
+  - global
+  - region
+  - regions
+  category: concept
+  technologies: []
+- id: concepts/shop
+  file: svg/shop.svg
+  title: Store
+  aliases:
+  - store
+  - stores
+  - retail
+  - retailer
+  category: concept
+  technologies: []
+- id: concepts/cart
+  file: svg/cart.svg
+  title: Commerce
+  aliases:
+  - checkout
+  - cart
+  - order
+  - orders
+  - commerce
+  category: concept
+  technologies: []
+- id: concepts/credit-card
+  file: svg/credit-card.svg
+  title: Payments
+  aliases:
+  - payment
+  - payments
+  - card
+  - billing
+  category: concept
+  technologies: []
+- id: concepts/truck
+  file: svg/truck.svg
+  title: Logistics
+  aliases:
+  - logistics
+  - fulfillment
+  - shipping
+  - supply
+  category: concept
+  technologies: []
+- id: concepts/building
+  file: svg/building.svg
+  title: Enterprise
+  aliases:
+  - enterprise
+  - organisation
+  - business
+  - company
+  category: concept
+  technologies: []
+- id: concepts/briefcase
+  file: svg/briefcase.svg
+  title: Business
+  aliases:
+  - business case
+  - portfolio
+  - investment
+  category: concept
+  technologies: []
+- id: concepts/bullseye
+  file: svg/bullseye.svg
+  title: Goals
+  aliases:
+  - goals
+  - goal
+  - objectives
+  - outcomes
+  - target
+  - targets
+  category: concept
+  technologies: []
+- id: concepts/lightbulb
+  file: svg/lightbulb.svg
+  title: Idea
+  aliases:
+  - idea
+  - insight
+  - when to use
+  - tip
+  category: concept
+  technologies: []
+- id: concepts/info-circle
+  file: svg/info-circle.svg
+  title: Information
+  aliases:
+  - information
+  - definition
+  - what it is
+  - about
+  category: concept
+  technologies: []
+- id: concepts/book
+  file: svg/book.svg
+  title: Book
+  aliases:
+  - book
+  - handbook
+  - reference
+  - references
+  - glossary
+  category: concept
+  technologies: []
+- id: concepts/book-half
+  file: svg/book-half.svg
+  title: Reading
+  aliases:
+  - reading
+  - chapters
+  - learning
+  category: concept
+  technologies: []
+- id: concepts/mortarboard
+  file: svg/mortarboard.svg
+  title: Training
+  aliases:
+  - training
+  - education
+  - skills
+  - competence
+  category: concept
+  technologies: []
+- id: concepts/chat-dots
+  file: svg/chat-dots.svg
+  title: Communication
+  aliases:
+  - communication
+  - messaging
+  - events
+  - conversation
+  category: concept
+  technologies: []
+- id: concepts/arrow-left-right
+  file: svg/arrow-left-right.svg
+  title: Exchange
+  aliases:
+  - exchange
+  - synchronous
+  - asynchronous
+  - sync vs async
+  category: concept
+  technologies: []
+- id: concepts/shuffle
+  file: svg/shuffle.svg
+  title: Migration
+  aliases:
+  - migration
+  - modernization
+  - transition
+  category: concept
+  technologies: []
+- id: concepts/map
+  file: svg/map.svg
+  title: Roadmap
+  aliases:
+  - roadmap
+  - map
+  - plan
+  - planning
+  category: concept
+  technologies: []
+- id: concepts/calendar-check
+  file: svg/calendar-check.svg
+  title: Milestone
+  aliases:
+  - milestone
+  - milestones
+  - date
+  - dates
+  category: concept
+  technologies: []
+- id: concepts/hourglass-split
+  file: svg/hourglass-split.svg
+  title: Duration
+  aliases:
+  - duration
+  - retention
+  - lifecycle
+  - expiry
+  category: concept
+  technologies: []
+- id: concepts/trophy
+  file: svg/trophy.svg
+  title: Maturity
+  aliases:
+  - maturity
+  - excellence
+  - achievement
+  category: concept
+  technologies: []
+- id: concepts/bar-chart
+  file: svg/bar-chart.svg
+  title: Metrics
+  aliases:
+  - metrics
+  - measures
+  - measurement
+  - kpi
+  - kpis
+  - statistics
+  category: concept
+  technologies: []
+- id: concepts/graph-down-arrow
+  file: svg/graph-down-arrow.svg
+  title: Reduction
+  aliases:
+  - reduction
+  - debt
+  - technical debt
+  - decline
+  category: concept
+  technologies: []
+- id: concepts/puzzle
+  file: svg/puzzle.svg
+  title: Patterns
+  aliases:
+  - patterns
+  - pattern
+  - anti-patterns
+  - building blocks
+  category: concept
+  technologies: []
+- id: concepts/stack
+  file: svg/stack.svg
+  title: Layers
+  aliases:
+  - layered
+  - tiers
+  - levels
+  category: concept
+  technologies: []
+- id: concepts/diagram-2
+  file: svg/diagram-2.svg
+  title: Model
+  aliases:
+  - model
+  - domain model
+  - views
+  - c4
+  category: concept
+  technologies: []
+- id: concepts/share
+  file: svg/share.svg
+  title: Sharing
+  aliases:
+  - sharing
+  - distribution
+  - federation
+  category: concept
+  technologies: []
+- id: concepts/link-45deg
+  file: svg/link-45deg.svg
+  title: Traceability
+  aliases:
+  - traceability
+  - links
+  - relationships
+  category: concept
+  technologies: []
+- id: concepts/funnel
+  file: svg/funnel.svg
+  title: Filtering
+  aliases:
+  - filter
+  - triage
+  - prioritization
+  - funnel
+  category: concept
+  technologies: []
+- id: concepts/robot
+  file: svg/robot.svg
+  title: Agents
+  aliases:
+  - agent
+  - agents
+  - bot
+  - automation agent
+  category: concept
+  technologies: []
+- id: concepts/x-octagon
+  file: svg/x-octagon.svg
+  title: Exception
+  aliases:
+  - exception
+  - stop
+  - failure
+  - blocked
+  - gap
+  category: concept
+  technologies: []
+- id: concepts/check-circle-fill
+  file: svg/check-circle-fill.svg
+  title: Takeaway
+  aliases:
+  - takeaway
+  - takeaways
+  - key takeaways
+  - check
+  category: concept
+  technologies: []
+- id: concepts/arrow-right
+  file: svg/arrow-right.svg
+  title: Next
+  aliases:
+  - next
+  - then
+  - flow
+  category: concept
+  technologies: []

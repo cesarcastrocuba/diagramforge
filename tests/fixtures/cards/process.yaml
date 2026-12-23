@@ -1,0 +1,153 @@
+type: process
+eyebrow: Edition 6.3.0 · 19 chapters
+title: Solutions Architecture Handbook at a glance
+subtitle: A practitioner reference for designing, evaluating, documenting and governing
+  solution architectures.
+icon: book-half
+orientation: landscape
+phases:
+- label: How architecture is practised
+  range: Chapters 1–8
+  text: Requirements, principles, decisions and governance; architecture documentation
+    and communication; architecture evaluation, including ATAM; the solutions architecture
+    artifacts that carry the design; and the frameworks, methods and standards that
+    frame the practice.
+  steps:
+  - label: Architecture Requirements
+    number: '1'
+    icon: list-check
+    link: https://cesarcastrocuba.github.io/handbook-solutions-architecture/manuscript/chapters/ch01-architecture-requirements.html
+  - label: Architecture Principles
+    number: '2'
+    icon: compass
+    link: https://cesarcastrocuba.github.io/handbook-solutions-architecture/manuscript/chapters/ch02-architecture-principles.html
+  - label: Architecture Decisions
+    number: '3'
+    icon: signpost-split
+    link: https://cesarcastrocuba.github.io/handbook-solutions-architecture/manuscript/chapters/ch03-architecture-decisions.html
+  - label: Architecture Governance
+    number: '4'
+    icon: bank
+    link: https://cesarcastrocuba.github.io/handbook-solutions-architecture/manuscript/chapters/ch04-architecture-governance.html
+  - label: Architecture Documentation
+    number: '5'
+    icon: file-earmark-text
+    link: https://cesarcastrocuba.github.io/handbook-solutions-architecture/manuscript/chapters/ch05-architecture-documentation.html
+  - label: Architecture Evaluation
+    number: '6'
+    icon: clipboard-check
+    link: https://cesarcastrocuba.github.io/handbook-solutions-architecture/manuscript/chapters/ch06-architecture-evaluation.html
+  - label: Solutions Architecture Artifacts
+    number: '7'
+    icon: folder2-open
+    link: https://cesarcastrocuba.github.io/handbook-solutions-architecture/manuscript/chapters/ch07-solutions-architecture-artifacts.html
+  - label: Architecture Frameworks, Methods and Standards
+    number: '8'
+    icon: diagram-3
+    link: https://cesarcastrocuba.github.io/handbook-solutions-architecture/manuscript/chapters/ch08-architecture-frameworks-methods-and-standards.html
+- label: Technical domains
+  range: Chapters 9–13
+  text: Data, integration, application, infrastructure and cloud, and security.
+  steps:
+  - label: Data Architecture
+    number: '9'
+    icon: database
+    link: https://cesarcastrocuba.github.io/handbook-solutions-architecture/manuscript/chapters/ch09-data-architecture.html
+  - label: Integration Architecture
+    number: '10'
+    icon: plug
+    link: https://cesarcastrocuba.github.io/handbook-solutions-architecture/manuscript/chapters/ch10-integration-architecture.html
+  - label: Application Architecture
+    number: '11'
+    icon: boxes
+    link: https://cesarcastrocuba.github.io/handbook-solutions-architecture/manuscript/chapters/ch11-application-architecture.html
+  - label: Infrastructure and Cloud Architecture
+    number: '12'
+    icon: cloud
+    link: https://cesarcastrocuba.github.io/handbook-solutions-architecture/manuscript/chapters/ch12-infrastructure-and-cloud-architecture.html
+  - label: Security Architecture
+    number: '13'
+    icon: shield-lock
+    link: https://cesarcastrocuba.github.io/handbook-solutions-architecture/manuscript/chapters/ch13-security-architecture.html
+- label: Operation and verification
+  range: Chapters 14–16
+  text: Observability and reliability, deployment and operations, and testing and
+    quality verification.
+  steps:
+  - label: Observability, Reliability and SRE
+    number: '14'
+    icon: activity
+    link: https://cesarcastrocuba.github.io/handbook-solutions-architecture/manuscript/chapters/ch14-observability-reliability-and-sre.html
+  - label: Deployment and Operations
+    number: '15'
+    icon: rocket-takeoff
+    link: https://cesarcastrocuba.github.io/handbook-solutions-architecture/manuscript/chapters/ch15-deployment-and-operations.html
+  - label: Testing and Quality Verification
+    number: '16'
+    icon: check2-square
+    link: https://cesarcastrocuba.github.io/handbook-solutions-architecture/manuscript/chapters/ch16-testing-and-quality-verification.html
+- label: Platform, evolution and AI
+  range: Chapters 17–19
+  text: The internal platform that consolidates those capabilities for many teams,
+    evolution and economics, and AI and machine learning.
+  steps:
+  - label: Platform Architecture
+    number: '17'
+    icon: layers
+    link: https://cesarcastrocuba.github.io/handbook-solutions-architecture/manuscript/chapters/ch17-platform-architecture.html
+  - label: Architecture Evolution and Economics
+    number: '18'
+    icon: piggy-bank
+    link: https://cesarcastrocuba.github.io/handbook-solutions-architecture/manuscript/chapters/ch18-architecture-evolution-and-economics.html
+  - label: AI and Machine Learning Architecture
+    number: '19'
+    icon: cpu
+    link: https://cesarcastrocuba.github.io/handbook-solutions-architecture/manuscript/chapters/ch19-ai-and-machine-learning-architecture.html
+panels:
+- kind: outcomes
+  title: Objectives
+  text: 'The handbook aims to help a Solutions Architect:'
+  items:
+  - Turn business needs into architecturally significant, measurable requirements.
+  - Compare design alternatives with explicit criteria and record decisions with their
+    rationale.
+  - Apply sound practice across data, integration, application, infrastructure, security,
+    reliability and operations.
+  - Produce right-sized artifacts — views, decision records, contracts, test evidence
+    — whose content is consistent.
+  - Review a design and decide, on evidence, whether it is ready to build, release
+    or operate.
+  - Plan the evolution of a solution, including its migration path and lifecycle cost.
+  rows: []
+- kind: routes
+  title: Start with
+  items: []
+  rows:
+  - - Solutions architect
+    - The Solutions Architect Role; Chapters 1–6, then 16; Appendix D
+  - - Enterprise architect
+    - 2, 4, 8
+  - - Software architect
+    - 7, 11, 16
+  - - Data architect
+    - '9'
+  - - Integration architect
+    - '10'
+  - - Cloud or platform architect
+    - 12, 17
+  - - Security architect
+    - '13'
+  - - Tech lead
+    - 10, 15
+  - - Principal or staff engineer
+    - 3, 4, 6
+  - - Senior engineer moving into architecture
+    - 1–4, then the relevant domain chapter
+  - - Developer
+    - 1.3, 10.2, 16.1
+  - - Software Development Manager, Engineering Manager, Director, Head of Engineering
+      or VP of Engineering
+    - 4, 6, 14; Appendix D
+chips: []
+footer: Chapter groups and objectives quoted from the Introduction · each chapter
+  links to its page
