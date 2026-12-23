@@ -7,7 +7,7 @@ versions use semantic versioning.
 
 ### Added
 
-- Cards (`DG-DEC-009`): the `reference-card` and `process` types and `diagramforge card card.yaml [--scheme dark] [--orientation portrait] [--png]`. A reference card is a header, a table with a concept icon per row, side panels and section chips; a process card is phases with numbered step tiles. One SVG, landscape or portrait, light or dark; the PNG goes through WeasyPrint. Short tables and few phases are balanced against the side panels so the page has no empty corner.
+- Cards (`DG-DEC-009`): the `reference-card` and `process` types and `diagramforge card card.yaml [--scheme dark] [--orientation portrait] [--png]`. A reference card is a header, a table with a concept icon per row, side panels and section chips; a process card is phases with numbered step tiles. One SVG, landscape or portrait, light or dark; the PNG goes through WeasyPrint. Short tables and few phases are balanced against the side panels so the page has no empty corner. Instead of its table, a reference card may show a `compare` (options side by side with labelled fields), `steps` (a numbered rail) or `levels` (a pyramid); a table's columns share the width by their content and its headers wrap; `render_card_svg(..., id_prefix=)` keeps ids unique when several cards share a page; a portrait card is 640 pt wide.
 - The `concepts` icon pack: 81 Bootstrap Icons 1.13.1 (MIT), committed unmodified, with concept aliases for `icon: auto`.
 
 ### Fixed

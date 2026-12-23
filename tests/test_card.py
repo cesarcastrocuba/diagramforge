@@ -30,7 +30,7 @@ def load(name: str) -> dict:
 
 
 def test_fixtures_validate_and_render_every_text():
-    for name in ("reference-card", "process"):
+    for name in ("reference-card", "process", "compare", "steps", "levels"):
         card = validate_card_data(load(name))
         svg = render_card_svg(card)
         drawn = " ".join(re.findall(r">([^<]+)</text>", svg))
@@ -113,3 +113,30 @@ def test_command_writes_svg(tmp_path):
     )
     assert result.returncode == 0, result.stderr
     assert target.read_text(encoding="utf-8").startswith("<svg")
+
+
+def test_one_main_block_and_shapes_by_width():
+    card = load("compare")
+    with pytest.raises(DiagramError, match="one main block"):
+        validate_card_data({**card, "steps": load("steps")["steps"]})
+    # Four options sit side by side on a screen and two by two on a book page.
+    options = card["compare"]["options"]
+    four = {**card, "compare": {**card["compare"], "options": options + [options[0]]}}
+    wide = render_card_svg(validate_card_data(four))
+    narrow = render_card_svg(validate_card_data({**four, "orientation": "portrait"}))
+
+    def rows(svg: str) -> set:
+        # Each option's header is a path tinted with its hue (two hex digits of alpha).
+        return set(re.findall(r'<path d="M[\d.]+,[\d.]+ V[\d.]+ Q[\d.]+,([\d.]+) [^"]+" fill="#[0-9A-F]{6}14"', svg))
+
+    assert len(rows(wide)) == 1 and len(rows(narrow)) == 2
+
+
+def test_levels_and_steps_draw_every_item():
+    levels = validate_card_data(load("levels"))
+    svg = render_card_svg(levels, "dark", id_prefix="ch13")
+    assert svg.count("<polygon") == len(levels.levels.items)
+    steps = validate_card_data(load("steps"))
+    svg = render_card_svg(steps)
+    assert svg.count("<circle") >= len(steps.steps.items)
+    assert "a path of" in svg and "a pyramid of" in render_card_svg(levels)

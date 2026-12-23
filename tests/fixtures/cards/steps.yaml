@@ -1,0 +1,60 @@
+# Solutions Architecture Handbook, chapter 3 (CC BY-SA 4.0): a steps card built by HandbookForge.
+type: reference-card
+orientation: landscape
+icon: signpost-split
+eyebrow: Solutions Architecture Handbook · Chapter 3 at a glance
+title: Architecture Decisions
+subtitle: A decision is durable only when its alternatives, criteria, consequences and revisit trigger travel with
+  it.
+steps:
+  items:
+  - number: '3.1'
+    title: Architectural Significance
+    text: Architectural significance is the threshold that decides whether a choice must be explained by the architecture
+      or can be settled inside normal engineering judgment.
+  - number: '3.2'
+    title: Decision Inputs and Vocabulary
+    text: The inputs of a decision are the requirements, constraints, concerns, patterns and alternatives it is
+      derived from, and precise vocabulary is what keeps them from being mistaken for the decision itself.
+  - number: '3.3'
+    title: Evaluating Alternatives
+    text: Evaluating alternatives is the comparison of at least two viable options against criteria derived from
+      the requirements, before anyone commits to one of them.
+  - number: '3.4'
+    title: Architecture Decision Records
+    text: An Architecture Decision Record (ADR) is a short record of one significant decision that states its context,
+      the alternatives considered, the choice, its consequences and the conditions under which it should be revisited.
+  - number: '3.5'
+    title: Decision Process and Traceability
+    text: The decision process is the repeatable sequence from a named concern to recorded, implemented and measured
+      evidence, and traceability is the set of links that sequence leaves behind.
+  - number: '3.6'
+    title: 'Worked Example: Modular Monolith before Microservices'
+    text: This example compares alternatives against explicit criteria and records a decision that preserves the
+      option to distribute later.
+panels:
+- kind: info
+  title: What it is
+  text: 'An architecture decision is a deliberate choice between alternatives that has a significant and lasting
+    effect on a system’s structure, quality attributes, operating obligations or cost. It answers the question:
+    given our requirements and constraints, which approach will we take, and what are we accepting in return?'
+- kind: takeaways
+  title: Key takeaways
+  items:
+  - Architectural significance is the threshold that decides which choices the architecture must explain; the kind
+    of record (ADR, RFC, decision log or code review note) follows from it.
+  - Keep the inputs of a decision (requirements, constraints, concerns, patterns and alternatives) distinct from
+    the decision itself.
+  - Evaluate at least two viable alternatives against criteria derived from the requirements, match the depth of
+    the evaluation to the cost of being wrong, and avoid false precision in scoring.
+  - An ADR states the context, the alternatives, the choice, its consequences and the conditions for revisiting
+    it; an accepted decision that stops holding is superseded, not silently edited.
+  - Traceability is the set of links from a named concern to the recorded, implemented and measured evidence.
+- kind: when
+  title: When to use this chapter
+  items:
+  - Deciding whether a choice is architecturally significant enough to record.
+  - Comparing alternatives against explicit criteria and consequences.
+  - Writing, reviewing or superseding an Architecture Decision Record.
+  - Designing a system from quality attributes before deciding on a structure.
+footer: Edition 6.4.0 · every text quoted from the chapter

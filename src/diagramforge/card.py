@@ -7,6 +7,10 @@ as a PNG, a Word file:
 - ``reference-card``: a header, a table whose rows may carry an icon, side panels (a definition,
   key takeaways, when to use it) and a row of chips (the sections, each a link). The shape of a
   "cheat sheet" or reference card.
+  Instead of a table, the main block may be a ``compare`` (two to four options side by side, each
+  with its labelled fields: a decision and its trade-off), ``steps`` (a numbered path of steps,
+  each with a title and a sentence) or ``levels`` (a pyramid of levels, each with its label and
+  text), so a set of cards need not all look alike.
 - ``process``: a header, phases down the left, each with its numbered steps as tiles (icon,
   label, link), side panels (the objectives or outcomes) and chips. The shape of a phased process
   map; a book card puts its chapter groups as phases and its chapters as steps.
@@ -33,6 +37,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from diagramforge.model import DiagramError, describe_validation_errors
 
 CARD_TYPES = ("reference-card", "process")
+MAIN_BLOCKS = ("table", "compare", "steps", "levels")
 FONT_FAMILY = "Inter, 'Helvetica Neue', Arial, sans-serif"
 WIDTHS = {"landscape": 1200.0, "portrait": 640.0}
 MARGIN = 20.0
@@ -99,6 +104,65 @@ class CardTable(BaseModel):
     rows: List[CardRow] = Field(..., min_length=1, max_length=16)
 
 
+class CardField(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    label: str = Field(..., min_length=1, max_length=60)
+    text: str = Field(..., min_length=1, max_length=600)
+
+
+class CardOption(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(..., min_length=1, max_length=160)
+    icon: Optional[str] = Field(None, min_length=1, max_length=80)
+    fields: List[CardField] = Field(..., min_length=1, max_length=4)
+
+
+class CardCompare(BaseModel):
+    """Options side by side: a decision (the caption) and what each option means."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    caption: Optional[str] = Field(None, max_length=300)
+    options: List[CardOption] = Field(..., min_length=2, max_length=4)
+
+
+class CardStep(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(..., min_length=1, max_length=160)
+    number: Optional[str] = Field(None, min_length=1, max_length=8)
+    text: Optional[str] = Field(None, max_length=600)
+    link: Optional[str] = Field(None, min_length=1, max_length=2000)
+
+
+class CardSteps(BaseModel):
+    """A numbered path: each step on a rail with its title and a sentence."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    caption: Optional[str] = Field(None, max_length=300)
+    items: List[CardStep] = Field(..., min_length=2, max_length=10)
+
+
+class CardLevel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    label: str = Field(..., min_length=1, max_length=160)
+    text: Optional[str] = Field(None, max_length=600)
+    note: Optional[str] = Field(None, max_length=600)
+
+
+class CardLevels(BaseModel):
+    """A pyramid: the first level is the top (the narrowest), the last the base."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    caption: Optional[str] = Field(None, max_length=300)
+    items: List[CardLevel] = Field(..., min_length=2, max_length=7)
+
+
 class CardChip(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -138,6 +202,9 @@ class CardDiagram(BaseModel):
     icon: Optional[str] = Field(None, max_length=80)
     orientation: Literal["landscape", "portrait"] = "landscape"
     table: Optional[CardTable] = None
+    compare: Optional[CardCompare] = None
+    steps: Optional[CardSteps] = None
+    levels: Optional[CardLevels] = None
     phases: List[ProcessPhase] = Field(default_factory=list, max_length=6)
     panels: List[CardPanel] = Field(default_factory=list, max_length=4)
     chips_label: Optional[str] = Field(None, max_length=40)
@@ -161,8 +228,13 @@ def check_card(card: CardDiagram) -> List[Tuple[str, str]]:
     from diagramforge.svg import safe_link
 
     problems: List[Tuple[str, str]] = []
-    if card.type == "reference-card" and card.table is None and not card.panels:
-        problems.append(("error", "a reference-card needs a table or at least one panel"))
+    blocks = [name for name in MAIN_BLOCKS if getattr(card, name) is not None]
+    if len(blocks) > 1:
+        problems.append(("error", f"a card has one main block; this one has {', '.join(blocks)}"))
+    if card.type == "process" and blocks:
+        problems.append(("error", "a process card draws its phases; it takes no table, compare, steps or levels"))
+    if card.type == "reference-card" and not blocks and not card.panels:
+        problems.append(("error", "a reference-card needs a main block (table, compare, steps, levels) or a panel"))
     if card.type == "process" and not card.phases:
         problems.append(("error", "a process card needs at least one phase"))
     if card.table:
@@ -171,12 +243,14 @@ def check_card(card: CardDiagram) -> List[Tuple[str, str]]:
             if len(row.cells) != width:
                 problems.append(("error", f"table row {index} has {len(row.cells)} cells; the table has {width} columns"))
     links = [card.table and [r.link for r in card.table.rows] or [], [c.link for c in card.chips],
-             [p.link for p in card.panels], [s.link for ph in card.phases for s in ph.steps]]
+             [p.link for p in card.panels], [s.link for ph in card.phases for s in ph.steps],
+             [s.link for s in (card.steps.items if card.steps else [])]]
     for link in (link for group in links for link in group if link):
         if not safe_link(link):
             problems.append(("error", f"link '{link}' must be a #fragment, a relative path or an http(s) address"))
     names = [card.icon] + [r.icon for r in (card.table.rows if card.table else [])]
     names += [s.icon for ph in card.phases for s in ph.steps]
+    names += [o.icon for o in (card.compare.options if card.compare else [])]
     for name in names:
         if name and name != "auto" and icon_path(name) is None:
             problems.append(("error", f"unknown concept icon '{name}'; see `diagramforge icons list --pack concepts`"))
@@ -417,19 +491,31 @@ def _table(table: CardTable, x: float, y: float, w: float, s, scheme, clip_id: s
     has_icons = any(row.icon for row in table.rows)
     size, pad = 10.5, 9.0
     # The first column holds the term (and its icon); the others share the rest evenly.
-    term_lines = [wrap(row.cells[0], 10_000, size, "bold")[0] if row.cells[0] else "" for row in table.rows]
-    first = max(text_width(t, size, "bold") for t in term_lines) + 2 * pad + (26 if has_icons else 0)
-    first = min(max(first, 120.0), w * 0.36) if columns > 1 else w
-    rest = (w - first) / max(1, columns - 1)
-    widths = [first] + [rest] * (columns - 1)
-    head_h = 28.0
+    # Each column gets a share of the width in proportion to its longest cell (a long cell counts
+    # as at most 260 pt, so one long sentence does not starve the others); the first column also
+    # holds the row's icon and never takes more than 36 %.
+    def natural(column: int) -> float:
+        weight = "bold" if column == 0 else "regular"
+        longest = max([text_width(row.cells[column], size, weight) for row in table.rows]
+                      + [text_width(table.columns[column], 10.5, "bold") * 0.6])
+        return min(longest, 260.0) + 2 * pad + (26 if column == 0 and has_icons else 0)
+
+    if columns == 1:
+        widths = [w]
+    else:
+        wanted = [natural(c) for c in range(columns)]
+        first = min(max(wanted[0] * w / sum(wanted), 110.0), w * 0.36)
+        others = sum(wanted[1:])
+        widths = [first] + [(w - first) * v / others for v in wanted[1:]]
+    head_lines = [wrap(name, cw - 2 * pad, 10.5, "bold") for name, cw in zip(table.columns, widths)]
+    head_h = max(len(lines) for lines in head_lines) * 10.5 * LEADING + 14
     table_top = cursor
     head = [f'<path d="M{_n(x)},{_n(cursor + head_h)} V{_n(cursor + RADIUS)} Q{_n(x)},{_n(cursor)} '
             f'{_n(x + RADIUS)},{_n(cursor)} H{_n(x + w - RADIUS)} Q{_n(x + w)},{_n(cursor)} {_n(x + w)},'
             f'{_n(cursor + RADIUS)} V{_n(cursor + head_h)} Z" fill="{s["head"]}"/>']
     cx = x
-    for name, cw in zip(table.columns, widths):
-        markup, _ = _text([name], cx + pad, cursor + 8, 10.5, s["head_ink"], "bold")
+    for lines, cw in zip(head_lines, widths):
+        markup, _ = _text(lines, cx + pad, cursor + 7, 10.5, s["head_ink"], "bold")
         head.append(markup)
         cx += cw
     cursor += head_h
@@ -469,6 +555,145 @@ def _table(table: CardTable, x: float, y: float, w: float, s, scheme, clip_id: s
     body = (f'<rect x="{_n(x)}" y="{_n(table_top)}" width="{_n(w)}" height="{_n(cursor - table_top)}" '
             f'rx="{_n(RADIUS)}" fill="{s["bg"]}"/><g clip-path="url(#{clip_id})">' + "".join(head) + "".join(rows) + "</g>")
     return clip + "".join(parts) + body + frame, cursor - y
+
+
+def _caption(caption: Optional[str], x: float, y: float, w: float, s) -> Tuple[str, float]:
+    if not caption:
+        return "", 0.0
+    markup, used = _text(wrap(caption, w, 11.0, "bold"), x, y, 11.0, s["muted"], "bold")
+    return markup, used + 6
+
+
+def _compare(block: CardCompare, x: float, y: float, w: float, s, scheme) -> Tuple[str, float]:
+    """The options in a grid: as many columns as give each 170 pt (four in a row on a screen, two
+    by two on a book page); the options of one row share its height."""
+    markup, used = _caption(block.caption, x, y, w, s)
+    parts = [markup]
+    cursor = y + used
+    count, gap, pad, size = len(block.options), 12.0, 10.0, 10.0
+    columns = next(c for c in range(count, 0, -1) if (w - (c - 1) * gap) / c >= 170 or c == 1)
+    if columns < count and columns > 1:
+        columns = next(c for c in range(columns, 0, -1) if count % c == 0 or c == 1)
+    col_w = (w - (columns - 1) * gap) / columns
+
+    def head_lines(option: CardOption) -> List[str]:
+        return wrap(option.title, col_w - 2 * pad - (22 if option.icon else 0), 11.0, "bold")
+
+    def fields(option: CardOption) -> List[Tuple[List[str], List[str]]]:
+        return [(wrap(f.label.upper(), col_w - 2 * pad, 8.5, "bold"), wrap(f.text, col_w - 2 * pad, size))
+                for f in option.fields]
+
+    for first in range(0, count, columns):
+        row = block.options[first:first + columns]
+        head_h = max(len(head_lines(o)) * 11.0 * LEADING + 2 * pad - 2 for o in row)
+        rest_h = max(sum(len(a) * 8.5 * LEADING + 2 + len(b) * size * LEADING + 8 for a, b in fields(o)) + pad
+                     for o in row)
+        for col, option in enumerate(row):
+            index = first + col
+            ox = x + col * (col_w + gap)
+            hue = _hue(index, scheme)
+            parts.append(_rect(ox, cursor, col_w, head_h + rest_h, s["panel"], s["line"]))
+            parts.append(f'<path d="M{_n(ox)},{_n(cursor + head_h)} V{_n(cursor + RADIUS)} Q{_n(ox)},{_n(cursor)} '
+                         f'{_n(ox + RADIUS)},{_n(cursor)} H{_n(ox + col_w - RADIUS)} Q{_n(ox + col_w)},{_n(cursor)} '
+                         f'{_n(ox + col_w)},{_n(cursor + RADIUS)} V{_n(cursor + head_h)} Z" fill="{_tint(index, scheme)}"/>')
+            parts.append(f'<rect x="{_n(ox)}" y="{_n(cursor + RADIUS)}" width="4" height="{_n(head_h - RADIUS)}" fill="{hue}"/>')
+            left = ox + pad
+            if option.icon:
+                parts.append(_icon(_resolve(option.icon, option.title), left, cursor + pad, 16, hue))
+                left += 22
+            title, _ = _text(head_lines(option), left, cursor + pad - 1, 11.0, s["ink"], "bold")
+            parts.append(title)
+            fy = cursor + head_h + pad
+            for label, text in fields(option):
+                markup, lh = _text(label, ox + pad, fy, 8.5, hue, "bold")
+                parts.append(markup)
+                fy += lh + 2
+                markup, th = _text(text, ox + pad, fy, size, s["ink"])
+                parts.append(markup)
+                fy += th + 8
+        cursor += head_h + rest_h + gap
+    return "".join(parts), cursor - gap - y
+
+
+def _steps(block: CardSteps, x: float, y: float, w: float, s, scheme) -> Tuple[str, float]:
+    """A rail of numbered dots; each step's title and sentence beside its dot."""
+    parts: List[str] = []
+    markup, used = _caption(block.caption, x, y, w, s)
+    parts.append(markup)
+    cursor = y + used
+    dot, size = 13.0, 10.0
+    text_x = x + 2 * dot + 12
+    text_w = w - (text_x - x)
+    centres = []
+    rows = []
+    for index, step in enumerate(block.items):
+        title = wrap(step.title, text_w, 11.0, "bold")
+        text = wrap(step.text, text_w, size) if step.text else []
+        height = len(title) * 11.0 * LEADING + (len(text) * size * LEADING + 3 if text else 0)
+        height = max(height, 2 * dot)
+        rows.append((step, title, text, cursor, height, index))
+        centres.append(cursor + dot)
+        cursor += height + 12
+    cursor -= 12
+    if len(centres) > 1:
+        parts.append(f'<line x1="{_n(x + dot)}" y1="{_n(centres[0])}" x2="{_n(x + dot)}" y2="{_n(centres[-1])}" '
+                     f'stroke="{s["line"]}" stroke-width="3" stroke-linecap="round"/>')
+    for step, title, text, top, height, index in rows:
+        hue = _hue(index, scheme)
+        mark = (f'<circle cx="{_n(x + dot)}" cy="{_n(top + dot)}" r="{_n(dot)}" fill="{hue}"/>')
+        number, _ = _text([step.number or str(index + 1)], x + dot, top + dot - 6.2, 9.5,
+                          s["bg"] if scheme == "dark" else "#FFFFFF", "bold", "middle")
+        head, th = _text(title, text_x, top + 1, 11.0, s["ink"], "bold")
+        line, _ = _text(text, text_x, top + 1 + th + 3, size, s["muted"]) if text else ("", 0)
+        parts.append(_link(mark + number + head + line, step.link, step.title))
+    return "".join(parts), cursor - y
+
+
+def _levels(block: CardLevels, x: float, y: float, w: float, s, scheme) -> Tuple[str, float]:
+    """A pyramid down the left, one slice per level; each level's label and text beside it."""
+    parts: List[str] = []
+    markup, used = _caption(block.caption, x, y, w, s)
+    parts.append(markup)
+    cursor = y + used
+    pyramid = min(220.0, w * 0.36)
+    text_x = x + pyramid + 16
+    text_w = w - pyramid - 16
+    size = 10.0
+    rows = []
+    for level in block.items:
+        label = wrap(level.label, text_w, 11.0, "bold")
+        text = wrap(level.text, text_w, size) if level.text else []
+        note = wrap(level.note, text_w, size) if level.note else []
+        height = len(label) * 11.0 * LEADING + sum(len(t) * size * LEADING + 3 for t in (text, note) if t) + 14
+        rows.append((label, text, note, max(height, 40.0)))
+    total = sum(row[-1] for row in rows) + 4 * (len(rows) - 1)
+    top_w, base_w = pyramid * 0.16, pyramid
+    centre = x + pyramid / 2
+
+    def width_at(offset: float) -> float:
+        return top_w + (base_w - top_w) * offset / total
+
+    offset = 0.0
+    for index, (label, text, note, height) in enumerate(rows):
+        a, b = width_at(offset), width_at(offset + height)
+        y0, y1 = cursor + offset, cursor + offset + height
+        hue = _hue(index, scheme)
+        parts.append(f'<polygon points="{_n(centre - a / 2)},{_n(y0)} {_n(centre + a / 2)},{_n(y0)} '
+                     f'{_n(centre + b / 2)},{_n(y1)} {_n(centre - b / 2)},{_n(y1)}" fill="{hue}"/>')
+        parts.append(f'<line x1="{_n(centre + (a + b) / 4 + 4)}" y1="{_n(y0 + height / 2)}" x2="{_n(text_x - 4)}" '
+                     f'y2="{_n(y0 + height / 2)}" stroke="{hue}" stroke-width="1.2" stroke-dasharray="2 3"/>')
+        used_h = len(label) * 11.0 * LEADING + sum(len(t) * size * LEADING + 3 for t in (text, note) if t)
+        top = y0 + (height - used_h) / 2
+        head, lh = _text(label, text_x, top, 11.0, s["ink"], "bold")
+        parts.append(head)
+        top += lh
+        for lines, color in ((text, s["ink"]), (note, s["muted"])):
+            if lines:
+                body, bh = _text(lines, text_x, top + 3, size, color)
+                parts.append(body)
+                top += bh + 3
+        offset += height + 4
+    return "".join(parts), used + total
 
 
 def _phases(card: CardDiagram, x: float, y: float, w: float, s, scheme, portrait: bool,
@@ -568,8 +793,15 @@ def describe(card: CardDiagram) -> str:
     if card.type == "process":
         steps = sum(len(phase.steps) for phase in card.phases)
         return f"{card.title}: {len(card.phases)} phases and {steps} numbered steps, with {len(card.panels)} side panels."
-    rows = len(card.table.rows) if card.table else 0
-    return f"{card.title}: a table of {rows} rows and {len(card.panels)} panels."
+    if card.compare:
+        main = f"{len(card.compare.options)} options compared"
+    elif card.steps:
+        main = f"a path of {len(card.steps.items)} steps"
+    elif card.levels:
+        main = f"a pyramid of {len(card.levels.items)} levels"
+    else:
+        main = f"a table of {len(card.table.rows) if card.table else 0} rows"
+    return f"{card.title}: {main} and {len(card.panels)} panels."
 
 
 def render_card_svg(card: CardDiagram, scheme: str = "light", font_css: str = "", id_prefix: str = "card") -> str:
@@ -589,6 +821,12 @@ def render_card_svg(card: CardDiagram, scheme: str = "light", font_css: str = ""
         main, main_h = _table(card.table, MARGIN, y, main_w, s, scheme, f"{id_prefix}-{scheme}-table")
     elif card.type == "process":
         main, main_h = _phases(card, MARGIN, y, main_w, s, scheme, portrait)
+    elif card.compare:
+        main, main_h = _compare(card.compare, MARGIN, y, main_w, s, scheme)
+    elif card.steps:
+        main, main_h = _steps(card.steps, MARGIN, y, main_w, s, scheme)
+    elif card.levels:
+        main, main_h = _levels(card.levels, MARGIN, y, main_w, s, scheme)
     else:
         main, main_h = "", 0.0
     if side_w:
@@ -636,6 +874,16 @@ def card_visible_text(card: CardDiagram) -> List[str]:
     if card.table:
         texts += ([card.table.caption] if card.table.caption else []) + card.table.columns
         texts += [cell for row in card.table.rows for cell in row.cells]
+    if card.compare:
+        texts += [t for t in [card.compare.caption] if t]
+        for option in card.compare.options:
+            texts += [option.title] + [t for f in option.fields for t in (f.label.upper(), f.text)]
+    for block in (card.steps, card.levels):
+        if block:
+            texts += [t for t in [block.caption] if t]
+            for item in block.items:
+                texts += [t for t in (getattr(item, "title", None) or getattr(item, "label", None), item.text,
+                                      getattr(item, "note", None)) if t]
     for phase in card.phases:
         texts += [t for t in (phase.label, phase.range, phase.text) if t] + [s.label for s in phase.steps]
     for panel in card.panels:

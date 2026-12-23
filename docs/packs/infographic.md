@@ -174,6 +174,15 @@ pages and its PDF, and the PNG in its Word file.
 
 - `reference-card`: a header (`eyebrow`, `title`, `subtitle`, `icon`), a `table` (`caption`,
   `columns`, `rows` of `cells` with an optional `icon` and `link`), `panels` and `chips`.
+  Instead of the table, the main block may be one of three other shapes, so that a set of cards
+  need not all look alike (a card has one main block):
+  - `compare`: a `caption` (the question) and two to four `options`, each a `title`, an optional
+    `icon` and labelled `fields` (`label`, `text`). Options sit side by side when each gets 170 pt
+    and in a grid otherwise (two by two on a book page).
+  - `steps`: an optional `caption` and two to ten `items` (`number`, `title`, `text`, `link`) on a
+    numbered rail.
+  - `levels`: an optional `caption` and two to seven `items` (`label`, `text`, `note`) as a pyramid;
+    the first item is the top.
 - `process`: the same header, `phases` (each a `label`, `range`, `text` and numbered `steps` with
   `icon` and `link`), `panels` and `chips`.
 
