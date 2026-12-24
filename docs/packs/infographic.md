@@ -210,6 +210,12 @@ diagramforge card card.yaml --scheme dark      # card.dark.svg
 diagramforge card card.yaml --orientation portrait --png -o page.svg   # page.svg and page.png
 ```
 
+`render_card_svg(card, id_prefix="ch3", parts=True)` names each part of the drawing with a group
+`<g id="ch3-<part>" data-part="<part>">`: `header`, `main`, one `panel-<kind>` per panel
+(`panel-info`, `panel-takeaways`, `panel-when`...), `sections` (the chips) and `footer`. The
+drawing is the same; a video or a page can reveal the parts one by one. Without `parts` the SVG
+has no groups.
+
 For Word, `diagramforge.card_word.render_card_openxml(card)` writes the same card as native Word
 content, not a picture: the header is a shaded one-cell table, each shape is a table (a pyramid is
 one centred band per level, the cycle numbered stops with the loop back to the first, the figures a

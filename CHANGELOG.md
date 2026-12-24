@@ -8,6 +8,7 @@ versions use semantic versioning.
 ### Added
 
 - Cards in Word (`DG-DEC-010`): `diagramforge.card_word.render_card_openxml(card)` writes a card as native WordprocessingML (shaded tables and paragraphs) for a raw `openxml` block, so a Word edition holds the card as text and tables instead of a PNG. Every one of the nine shapes and the process card has its own layout; rows never split across pages; icons and links are left out.
+- Card parts: `render_card_svg(..., parts=True)` wraps the `header`, the `main` block, each `panel-<kind>`, the `sections` chips and the `footer` in named groups (`id="<id_prefix>-<part>"`, `data-part`), so a video can reveal them one by one; the drawing does not change and the output without `parts` is byte for byte the same.
 
 ## [0.8.0] - 2026-12-23
 

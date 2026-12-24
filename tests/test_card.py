@@ -171,3 +171,19 @@ def test_case_tells_the_worked_example_in_its_parts():
     moments = [{"when": f"Hour {n}", "text": "A step."} for n in range(1, 13)]
     timeline = validate_card_data({**load("timeline"), "timeline": {"items": moments}})
     assert render_card_svg(timeline).count("Hour 12") == 1
+
+
+def test_parts_are_named_groups_and_change_nothing_else():
+    for name in ("reference-card", "process", "compare", "levels"):
+        for orientation in ("landscape", "portrait"):
+            card = validate_card_data(dict(load(name), orientation=orientation))
+            plain = render_card_svg(card, id_prefix="c")
+            grouped = render_card_svg(card, id_prefix="c", parts=True)
+            assert "data-part" not in plain
+            stripped = re.sub(r'<g id="c-[a-z-]+" data-part="[a-z-]+">', "", grouped)
+            assert stripped.replace("</g>", "") == plain.replace("</g>", ""), (name, orientation)
+            found = re.findall(r'data-part="([a-z-]+)"', grouped)
+            assert found[0] == "header" and "main" in found, (name, found)
+            assert sorted(p for p in found if p.startswith("panel-")) == sorted(f"panel-{p.kind}" for p in card.panels)
+            if card.chips:
+                assert "sections" in found
