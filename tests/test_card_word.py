@@ -97,3 +97,9 @@ def test_the_drawing_fits_the_box_it_is_given():
 def test_same_card_same_drawing():
     for name in SHAPES:
         assert etree.tostring(drawing(name)[1]) == etree.tostring(drawing(name)[1]), name
+
+
+def test_the_drawing_has_only_opaque_colours():
+    for name in SHAPES:
+        _, root = drawing(name)
+        assert not root.xpath("//*[local-name()='alpha']"), name

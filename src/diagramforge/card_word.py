@@ -601,8 +601,13 @@ def _colour(value: Optional[str]) -> Optional[tuple]:
 
 
 def _solid(colour: tuple) -> str:
-    alpha = f'<a:alpha val="{colour[1]}"/>' if colour[1] < 100000 else ""
-    return f'<a:solidFill><a:srgbClr val="{colour[0]}">{alpha}</a:srgbClr></a:solidFill>'
+    """A solid fill. A see-through tint is mixed with the white page here, because Word can paint
+    a transparent fill in a drawing group black; every colour written is opaque."""
+    rgb, alpha = colour
+    if alpha < 100000:
+        share = alpha / 100000
+        rgb = "".join(f"{round(int(rgb[i:i + 2], 16) * share + 255 * (1 - share)):02X}" for i in (0, 2, 4))
+    return f'<a:solidFill><a:srgbClr val="{rgb}"/></a:solidFill>'
 
 
 class _Drawing:
