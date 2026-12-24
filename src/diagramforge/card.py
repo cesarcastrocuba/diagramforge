@@ -274,6 +274,9 @@ class CardDiagram(BaseModel):
     subtitle: Optional[str] = Field(None, max_length=400)
     icon: Optional[str] = Field(None, max_length=80)
     orientation: Literal["landscape", "portrait"] = "landscape"
+    # A wider page than the orientation's own, for a card that would otherwise be too tall to print
+    # at the full text width (a book's process card): the layout stays the orientation's.
+    width: Optional[float] = Field(None, ge=480, le=1200)
     table: Optional[CardTable] = None
     compare: Optional[CardCompare] = None
     steps: Optional[CardSteps] = None
@@ -991,7 +994,7 @@ def _phases(card: CardDiagram, x: float, y: float, w: float, s, scheme, portrait
     """``extra`` adds height to every phase, so the bands reach the foot of the side panels."""
     parts: List[str] = []
     cursor = y
-    rail = 220.0 if not portrait else 190.0
+    rail = 220.0 if not portrait else 190.0 * max(1.0, w / 600.0)
     per_row = 4 if not portrait else 3
     tile_gap = 8.0
     tiles_x = x + rail + GAP
@@ -1125,7 +1128,7 @@ def _render_card_svg(card: CardDiagram, scheme: str, font_css: str, id_prefix: s
         raise DiagramError(f"unknown scheme '{scheme}'; use light or dark")
     s = SCHEMES[scheme]
     portrait = card.orientation == "portrait"
-    width = WIDTHS[card.orientation]
+    width = card.width or WIDTHS[card.orientation]
     inner = width - 2 * MARGIN
     header, header_h = _header(card, width, s, MARGIN)
     y = MARGIN + header_h + 16

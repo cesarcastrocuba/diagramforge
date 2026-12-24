@@ -187,3 +187,14 @@ def test_parts_are_named_groups_and_change_nothing_else():
             assert sorted(p for p in found if p.startswith("panel-")) == sorted(f"panel-{p.kind}" for p in card.panels)
             if card.chips:
                 assert "sections" in found
+
+
+def test_a_wider_page_makes_a_tall_process_card_shorter_for_its_width():
+    card = validate_card_data(dict(yaml.safe_load((FIXTURES / "process.yaml").read_text(encoding="utf-8")),
+                                   orientation="portrait"))
+
+    def ratio(c):
+        w, h = (float(v) for v in re.search(r'width="([\d.]+)" height="([\d.]+)"', render_card_svg(c, "light")).groups())
+        return w, h / w
+    narrow, wide = ratio(card), ratio(validate_card_data(dict(card.model_dump(exclude_none=True), width=900)))
+    assert wide[0] == 900 and wide[1] < narrow[1]
