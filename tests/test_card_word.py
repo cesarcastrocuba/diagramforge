@@ -63,3 +63,37 @@ def test_icons_are_vector_shapes_from_the_pack():
     assert commands[-1][0] == "C" and [round(v, 6) for v in commands[-1][-1]] == [16.0, 0.0]
     _, root = body("reference-card")
     assert root.xpath("//*[local-name()='custGeom']")
+
+
+def drawing(name: str, width: float = 468, height: float | None = 680):
+    from diagramforge.card_word import render_card_drawing
+
+    card = validate_card_data(yaml.safe_load((FIXTURES / f"{name}.yaml").read_text(encoding="utf-8")))
+    namespaces = (f'xmlns:w="{WORD}" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+                  'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"')
+    return card, etree.fromstring(f"<w:body {namespaces}>{render_card_drawing(card, width, height)}</w:body>".encode())
+
+
+def test_the_drawing_is_word_shapes_and_text_boxes_with_every_word():
+    for name in SHAPES:
+        card, root = drawing(name)
+        assert len(root.xpath("//*[local-name()='wgp']")) == 1, name
+        assert root.xpath("//*[local-name()='wsp']"), name
+        assert not root.xpath("//*[local-name()='pic' or local-name()='blip' or local-name()='pict']"), name
+        written = " ".join(root.xpath("//w:t/text()", namespaces={"w": WORD}))
+        for text in card_visible_text(card):
+            for word in text.split():
+                assert word.lower() in written.lower(), (name, word)
+
+
+def test_the_drawing_fits_the_box_it_is_given():
+    emu = 12700
+    for name in SHAPES:
+        _, root = drawing(name, 400, 500)
+        extent = root.xpath("//*[local-name()='extent']")[0]
+        assert int(extent.get("cx")) <= 400 * emu + 1 and int(extent.get("cy")) <= 500 * emu + 1, name
+
+
+def test_same_card_same_drawing():
+    for name in SHAPES:
+        assert etree.tostring(drawing(name)[1]) == etree.tostring(drawing(name)[1]), name

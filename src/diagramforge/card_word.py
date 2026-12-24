@@ -580,3 +580,208 @@ def _icon_run(name: Optional[str], size: float, colour: str) -> str:
         '<wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>'
         + _run("\u2002", size * 0.6)
     )
+
+
+# -- the card drawn with Word shapes (the same drawing as the PDF) ---------------------------------
+
+WPG = "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup"
+EMU = 12700  # EMU per point
+_SVG = "{http://www.w3.org/2000/svg}"
+
+
+def _colour(value: Optional[str]) -> Optional[tuple]:
+    """(RRGGBB, alpha in thousandths of a percent) from #RGB, #RRGGBB or #RRGGBBAA; None for none."""
+    if not value or value == "none":
+        return None
+    value = value.lstrip("#")
+    if len(value) == 3:
+        value = "".join(c * 2 for c in value)
+    alpha = int(value[6:8], 16) * 100000 // 255 if len(value) == 8 else 100000
+    return value[:6].upper(), alpha
+
+
+def _solid(colour: tuple) -> str:
+    alpha = f'<a:alpha val="{colour[1]}"/>' if colour[1] < 100000 else ""
+    return f'<a:solidFill><a:srgbClr val="{colour[0]}">{alpha}</a:srgbClr></a:solidFill>'
+
+
+class _Drawing:
+    """Collects the shapes of one card as children of a Word drawing group, in card points."""
+
+    def __init__(self, first_id: int):
+        self.shapes: List[str] = []
+        self.ids = itertools.count(first_id)
+
+    def _frame(self, x: float, y: float, w: float, h: float, flip: str = "") -> str:
+        return (f'<a:xfrm{flip}><a:off x="{int(round(x * EMU))}" y="{int(round(y * EMU))}"/>'
+                f'<a:ext cx="{max(1, int(round(w * EMU)))}" cy="{max(1, int(round(h * EMU)))}"/></a:xfrm>')
+
+    def _line_props(self, stroke: Optional[tuple], width: float, dash: bool = False, round_cap: bool = False) -> str:
+        if not stroke or width <= 0:
+            return "<a:ln><a:noFill/></a:ln>"
+        cap = ' cap="rnd"' if round_cap else ""
+        dashed = '<a:prstDash val="sysDot"/>' if dash else ""
+        return f'<a:ln w="{int(width * EMU)}"{cap}>{_solid(stroke)}{dashed}</a:ln>'
+
+    def shape(self, x, y, w, h, geometry: str, fill, stroke, width=0.0, dash=False, round_cap=False) -> None:
+        number = next(self.ids)
+        fill_xml = _solid(fill) if fill else "<a:noFill/>"
+        self.shapes.append(
+            f'<wps:wsp><wps:cNvPr id="{number}" name="Shape {number}"/><wps:cNvSpPr/><wps:spPr>'
+            f"{self._frame(x, y, w, h)}{geometry}{fill_xml}{self._line_props(stroke, width, dash, round_cap)}"
+            '</wps:spPr><wps:bodyPr/></wps:wsp>')
+
+    def path(self, commands: List[tuple], fill, stroke, width=0.0, dash=False, round_cap=False) -> None:
+        points = [p for c in commands for p in c[1:]]
+        if not points:
+            return
+        left, top = min(p[0] for p in points), min(p[1] for p in points)
+        right, bottom = max(p[0] for p in points), max(p[1] for p in points)
+        w, h = max(right - left, 0.01), max(bottom - top, 0.01)
+
+        def pt(p):
+            return f'<a:pt x="{int(round((p[0] - left) * EMU))}" y="{int(round((p[1] - top) * EMU))}"/>'
+
+        parts = []
+        for c in commands:
+            if c[0] == "M":
+                parts.append(f"<a:moveTo>{pt(c[1])}</a:moveTo>")
+            elif c[0] == "L":
+                parts.append(f"<a:lnTo>{pt(c[1])}</a:lnTo>")
+            elif c[0] == "C":
+                parts.append(f"<a:cubicBezTo>{pt(c[1])}{pt(c[2])}{pt(c[3])}</a:cubicBezTo>")
+            else:
+                parts.append("<a:close/>")
+        fill_attr = "" if fill else ' fill="none"'
+        geometry = ('<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/>'
+                    f'<a:pathLst><a:path w="{max(1, int(round(w * EMU)))}" h="{max(1, int(round(h * EMU)))}"'
+                    f'{fill_attr}>{"".join(parts)}</a:path></a:pathLst></a:custGeom>')
+        self.shape(left, top, w, h, geometry, fill, stroke, width, dash, round_cap)
+
+    def text(self, x, y, w, h, line: str, size: float, colour: tuple, bold: bool, align: str) -> None:
+        number = next(self.ids)
+        half = int(round(size * 2))
+        weight = "<w:b/><w:bCs/>" if bold else ""
+        run = (f'<w:r><w:rPr><w:rFonts w:ascii="Inter" w:hAnsi="Inter" w:cs="Inter"/>{weight}'
+               f'<w:color w:val="{colour[0]}"/><w:sz w:val="{half}"/><w:szCs w:val="{half}"/></w:rPr>'
+               f'<w:t xml:space="preserve">{escape(line)}</w:t></w:r>')
+        paragraph = (f'<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="{int(round(h * 20))}" '
+                     f'w:lineRule="exact"/><w:jc w:val="{align}"/></w:pPr>{run}</w:p>')
+        self.shapes.append(
+            f'<wps:wsp><wps:cNvPr id="{number}" name="Text {number}"/><wps:cNvSpPr txBox="1"/><wps:spPr>'
+            f'{self._frame(x, y, w, h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/>'
+            '<a:ln><a:noFill/></a:ln></wps:spPr>'
+            f"<wps:txbx><w:txbxContent>{paragraph}</w:txbxContent></wps:txbx>"
+            '<wps:bodyPr rot="0" vert="horz" wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="t" '
+            'anchorCtr="0"><a:noAutofit/></wps:bodyPr></wps:wsp>')
+
+
+def _number(value: Optional[str], default: float = 0.0) -> float:
+    try:
+        return float(value) if value is not None else default
+    except ValueError:
+        return default
+
+
+def _walk(element, drawing: _Drawing, dx: float, dy: float, scale: float, inherited_fill: Optional[str]) -> None:
+    from diagramforge.card import text_width
+
+    for child in element:
+        tag = child.tag.replace(_SVG, "") if isinstance(child.tag, str) else ""
+        fill_value = child.get("fill", inherited_fill)
+        if tag in ("g", "a"):
+            _walk(child, drawing, dx, dy, scale, fill_value)
+        elif tag == "svg":  # an icon: its own 16 x 16 grid at (x, y)
+            size = _number(child.get("width"))
+            _walk(child, drawing, dx + _number(child.get("x")) * scale, dy + _number(child.get("y")) * scale,
+                  scale * size / 16.0, fill_value)
+        elif tag in ("title", "style", "clipPath", "defs"):
+            continue
+        else:
+            fill = _colour(fill_value)
+            stroke = _colour(child.get("stroke"))
+            width = _number(child.get("stroke-width"), 1.0 if stroke else 0.0) * scale
+            dash = child.get("stroke-dasharray") is not None
+            round_cap = child.get("stroke-linecap") == "round"
+
+            def at(px, py):
+                return dx + px * scale, dy + py * scale
+
+            if tag == "rect":
+                x, y = at(_number(child.get("x")), _number(child.get("y")))
+                w, h = _number(child.get("width")) * scale, _number(child.get("height")) * scale
+                radius = _number(child.get("rx")) * scale
+                if radius > 0:
+                    adjust = int(min(50000, radius / max(min(w, h), 0.01) * 100000))
+                    geometry = f'<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val {adjust}"/></a:avLst></a:prstGeom>'
+                else:
+                    geometry = '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'
+                drawing.shape(x, y, w, h, geometry, fill, stroke, width)
+            elif tag == "circle":
+                cx, cy = at(_number(child.get("cx")), _number(child.get("cy")))
+                r = _number(child.get("r")) * scale
+                drawing.shape(cx - r, cy - r, 2 * r, 2 * r, '<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>',
+                              fill, stroke, width)
+            elif tag == "line":
+                p1 = at(_number(child.get("x1")), _number(child.get("y1")))
+                p2 = at(_number(child.get("x2")), _number(child.get("y2")))
+                drawing.path([("M", p1), ("L", p2)], None, stroke, width, dash, round_cap)
+            elif tag == "polygon":
+                values = [float(v) for v in re.findall(r"[-+]?\d*\.?\d+", child.get("points", ""))]
+                points = [at(values[i], values[i + 1]) for i in range(0, len(values) - 1, 2)]
+                if points:
+                    drawing.path([("M", points[0])] + [("L", p) for p in points[1:]] + [("Z",)], fill, stroke, width)
+            elif tag == "path":
+                commands = []
+                for c in path_commands(child.get("d", "")):
+                    commands.append((c[0],) + tuple(at(*p) for p in c[1:]))
+                drawing.path(commands, fill if fill_value != "none" else None, stroke, width, dash, round_cap)
+            elif tag == "text":
+                size = _number(child.get("font-size"), 10.0) * scale
+                weight = child.get("font-weight", "400")
+                bold = weight in ("600", "700", "bold")
+                line = "".join(child.itertext())
+                anchor = child.get("text-anchor", "start")
+                x, baseline = at(_number(child.get("x")), _number(child.get("y")))
+                measured = text_width(line, size / scale, "bold" if weight == "700" else
+                                      "semibold" if weight == "600" else "regular") * scale
+                w = measured * 1.12 + 2  # room for a fallback font wider than Inter
+                h = size * 1.36
+                top = baseline - size * 0.95 - (h - size * 1.2) / 2
+                left = x if anchor == "start" else x - w / 2 if anchor == "middle" else x - w
+                align = {"start": "left", "middle": "center", "end": "right"}[anchor]
+                drawing.text(left, top, w, h, line, size, fill or ("0F172A", 100000), bold, align)
+
+
+def render_card_drawing(card: CardDiagram, max_width_pt: float, max_height_pt: Optional[float] = None) -> str:
+    """The card as one inline Word drawing: a group of native shapes and text boxes laid out exactly
+    as the PDF's picture (the light scheme, no background), scaled to ``max_width_pt`` and, when
+    given, down to ``max_height_pt``. Every word stays editable text; nothing is a picture."""
+    from lxml import etree
+
+    from diagramforge.card import render_card_svg
+
+    svg = render_card_svg(card, "light", id_prefix="word", background=False)
+    root = etree.fromstring(svg.encode("utf-8"))
+    width, height = _number(root.get("width")), _number(root.get("height"))
+    factor = min(1.0, max_width_pt / width) if max_width_pt else 1.0
+    if max_height_pt and height * factor > max_height_pt:
+        factor = max_height_pt / height
+    # Shapes are placed at their printed size: Word scales a group's shapes but not the text in them.
+    drawing = _Drawing(1 + zlib.crc32(card.title.encode("utf-8")) % 9000 * 1000)
+    _walk(root, drawing, 0.0, 0.0, factor, root.get("fill"))
+    cx, cy = int(width * factor * EMU), int(height * factor * EMU)
+    group_id = next(drawing.ids)
+    from diagramforge.card import describe
+
+    return (
+        '<w:p><w:pPr><w:keepNext/><w:spacing w:before="0" w:after="120"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing>'
+        f'<wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="{cx}" cy="{cy}"/>'
+        f'<wp:docPr id="{group_id}" name="Card {group_id}" descr="{escape(describe(card), {chr(34): "&quot;"})}"/>'
+        '<a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup">'
+        f'<wpg:wgp xmlns:wpg="{WPG}" xmlns:wps="{WPS}"><wpg:cNvGrpSpPr/><wpg:grpSpPr>'
+        f'<a:xfrm><a:off x="0" y="0"/><a:ext cx="{cx}" cy="{cy}"/><a:chOff x="0" y="0"/>'
+        f'<a:chExt cx="{cx}" cy="{cy}"/></a:xfrm></wpg:grpSpPr>'
+        + "".join(drawing.shapes) +
+        "</wpg:wgp></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>"
+    )

@@ -226,5 +226,12 @@ word stays text a reader can select, search and edit; rows never split across pa
 is the document's own. Icons are inline vector shapes converted from the pack's SVG paths and recoloured; the section
 chips are bordered tags. Links are left out (a raw block cannot add the relationships they need).
 
+`render_card_drawing(card, max_width_pt, max_height_pt)` draws the card as the PDF prints it:
+one inline Word drawing group of native shapes (rounded boxes, circles, lines, the pyramid's
+trapezoids, the cycle's arrows, the icons as custom geometry) and one text box per line of text,
+placed where the PDF's picture puts them, in the light scheme and Inter, scaled to fit the box
+given. Every word is still text; nothing is a picture. A drawing does not split across pages, so
+the caller passes the page's text area.
+
 Every word on a card comes from its YAML; DiagramForge invents none. HandbookForge writes a book's
 cards from its manuscript and checks that every text is the book's own.
