@@ -616,6 +616,7 @@ class _Drawing:
     def __init__(self, first_id: int):
         self.shapes: List[str] = []
         self.ids = itertools.count(first_id)
+        self.paragraph: Optional[dict] = None
 
     def _frame(self, x: float, y: float, w: float, h: float, flip: str = "") -> str:
         return (f'<a:xfrm{flip}><a:off x="{int(round(x * EMU))}" y="{int(round(y * EMU))}"/>'
@@ -663,21 +664,49 @@ class _Drawing:
                     f'{fill_attr}>{"".join(parts)}</a:path></a:pathLst></a:custGeom>')
         self.shape(left, top, w, h, geometry, fill, stroke, width, dash, round_cap)
 
-    def text(self, x, y, w, h, line: str, size: float, colour: tuple, bold: bool, align: str) -> None:
+    def line(self, anchor_x: float, top: float, width: float, height: float, line: str, size: float,
+             colour: tuple, bold: bool, align: str) -> None:
+        """One line of the card's text. Lines that continue the same paragraph (same place, size,
+        weight and colour, one line height apart) join it, so a paragraph is one text box."""
+        key = (round(anchor_x, 1), round(size, 2), colour, bold, align)
+        last = self.paragraph
+        if last and last["key"] == key and abs(top - last["top"] - last["height"] * len(last["lines"])) < size * 0.3:
+            last["lines"].append(line)
+            last["width"] = max(last["width"], width)
+            return
+        self.flush()
+        self.paragraph = {"key": key, "x": anchor_x, "top": top, "width": width, "height": height,
+                          "lines": [line], "size": size, "colour": colour, "bold": bold, "align": align}
+
+    def flush(self) -> None:
+        p, self.paragraph = self.paragraph, None
+        if not p:
+            return
+        many = len(p["lines"]) > 1
+        # A paragraph wraps at the width its longest line takes in the PDF, so it stays inside its box;
+        # a single line does not wrap and gets room for a fallback font wider than Inter.
+        w = p["width"] * 1.02 + 2 if many else p["width"] * 1.12 + 2
+        h = p["height"] * len(p["lines"])
+        left = p["x"] if p["align"] == "left" else p["x"] - w / 2 if p["align"] == "center" else p["x"] - w
+        self.text(left, p["top"], w, h, " ".join(p["lines"]), p["size"], p["colour"], p["bold"], p["align"],
+                  p["height"], wrap=many)
+
+    def text(self, x, y, w, h, line: str, size: float, colour: tuple, bold: bool, align: str,
+             line_height: Optional[float] = None, wrap: bool = False) -> None:
         number = next(self.ids)
         half = int(round(size * 2))
         weight = "<w:b/><w:bCs/>" if bold else ""
         run = (f'<w:r><w:rPr><w:rFonts w:ascii="Inter" w:hAnsi="Inter" w:cs="Inter"/>{weight}'
                f'<w:color w:val="{colour[0]}"/><w:sz w:val="{half}"/><w:szCs w:val="{half}"/></w:rPr>'
                f'<w:t xml:space="preserve">{escape(line)}</w:t></w:r>')
-        paragraph = (f'<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="{int(round(h * 20))}" '
+        paragraph = (f'<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="{int(round((line_height or h) * 20))}" '
                      f'w:lineRule="exact"/><w:jc w:val="{align}"/></w:pPr>{run}</w:p>')
         self.shapes.append(
             f'<wps:wsp><wps:cNvPr id="{number}" name="Text {number}"/><wps:cNvSpPr txBox="1"/><wps:spPr>'
             f'{self._frame(x, y, w, h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/>'
             '<a:ln><a:noFill/></a:ln></wps:spPr>'
             f"<wps:txbx><w:txbxContent>{paragraph}</w:txbxContent></wps:txbx>"
-            '<wps:bodyPr rot="0" vert="horz" wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="t" '
+            f'<wps:bodyPr rot="0" vert="horz" wrap="{"square" if wrap else "none"}" lIns="0" tIns="0" rIns="0" bIns="0" anchor="t" '
             'anchorCtr="0"><a:noAutofit/></wps:bodyPr></wps:wsp>')
 
 
@@ -694,6 +723,8 @@ def _walk(element, drawing: _Drawing, dx: float, dy: float, scale: float, inheri
     for child in element:
         tag = child.tag.replace(_SVG, "") if isinstance(child.tag, str) else ""
         fill_value = child.get("fill", inherited_fill)
+        if tag != "text":
+            drawing.flush()
         if tag in ("g", "a"):
             _walk(child, drawing, dx, dy, scale, fill_value)
         elif tag == "svg":  # an icon: its own 16 x 16 grid at (x, y)
@@ -750,12 +781,10 @@ def _walk(element, drawing: _Drawing, dx: float, dy: float, scale: float, inheri
                 x, baseline = at(_number(child.get("x")), _number(child.get("y")))
                 measured = text_width(line, size / scale, "bold" if weight == "700" else
                                       "semibold" if weight == "600" else "regular") * scale
-                w = measured * 1.12 + 2  # room for a fallback font wider than Inter
                 h = size * 1.36
                 top = baseline - size * 0.95 - (h - size * 1.2) / 2
-                left = x if anchor == "start" else x - w / 2 if anchor == "middle" else x - w
                 align = {"start": "left", "middle": "center", "end": "right"}[anchor]
-                drawing.text(left, top, w, h, line, size, fill or ("0F172A", 100000), bold, align)
+                drawing.line(x, top, measured, h, line, size, fill or ("0F172A", 100000), bold, align)
 
 
 def render_card_drawing(card: CardDiagram, max_width_pt: float, max_height_pt: Optional[float] = None) -> str:
@@ -775,6 +804,7 @@ def render_card_drawing(card: CardDiagram, max_width_pt: float, max_height_pt: O
     # Shapes are placed at their printed size: Word scales a group's shapes but not the text in them.
     drawing = _Drawing(1 + zlib.crc32(card.title.encode("utf-8")) % 9000 * 1000)
     _walk(root, drawing, 0.0, 0.0, factor, root.get("fill"))
+    drawing.flush()
     cx, cy = int(width * factor * EMU), int(height * factor * EMU)
     group_id = next(drawing.ids)
     from diagramforge.card import describe

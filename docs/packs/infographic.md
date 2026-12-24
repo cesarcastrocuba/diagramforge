@@ -228,7 +228,7 @@ chips are bordered tags. Links are left out (a raw block cannot add the relation
 
 `render_card_drawing(card, max_width_pt, max_height_pt)` draws the card as the PDF prints it:
 one inline Word drawing group of native shapes (rounded boxes, circles, lines, the pyramid's
-trapezoids, the cycle's arrows, the icons as custom geometry) and one text box per line of text,
+trapezoids, the cycle's arrows, the icons as custom geometry) and one text box per paragraph,
 placed where the PDF's picture puts them, in the light scheme and Inter, scaled to fit the box
 given. Every word is still text; nothing is a picture. A drawing does not split across pages, so
 the caller passes the page's text area.

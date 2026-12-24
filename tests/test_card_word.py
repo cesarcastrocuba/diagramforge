@@ -103,3 +103,13 @@ def test_the_drawing_has_only_opaque_colours():
     for name in SHAPES:
         _, root = drawing(name)
         assert not root.xpath("//*[local-name()='alpha']"), name
+
+
+def test_a_paragraph_is_one_text_box_not_one_per_line():
+    from diagramforge.card import render_card_svg
+
+    for name in SHAPES:
+        card, root = drawing(name)
+        lines = render_card_svg(card, "light", background=False).count("<text ")
+        boxes = len(root.xpath("//*[local-name()='cNvSpPr'][@txBox='1']"))
+        assert boxes < lines, name
