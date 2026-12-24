@@ -223,8 +223,8 @@ is laid out in rows (a pyramid is
 one centred band per level, the cycle numbered stops with the loop back to the first, the figures a
 row of tiles), panels are tables with a coloured title row and the chips are shaded text. Every
 word stays text a reader can select, search and edit; rows never split across pages; the body font
-is the document's own. Icons and links are left out (a raw block cannot add the relationships they
-need).
+is the document's own. Icons are inline vector shapes converted from the pack's SVG paths and recoloured; the section
+chips are bordered tags. Links are left out (a raw block cannot add the relationships they need).
 
 Every word on a card comes from its YAML; DiagramForge invents none. HandbookForge writes a book's
 cards from its manuscript and checks that every text is the book's own.

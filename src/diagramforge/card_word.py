@@ -10,6 +10,11 @@ hyperlink needs, and the chips keep their text.
 
 from __future__ import annotations
 
+import itertools
+import zlib
+import math
+import re
+from functools import cache
 from typing import Iterable, List, Optional, Sequence
 from xml.sax.saxutils import escape
 
@@ -19,6 +24,7 @@ from diagramforge.card import (
     CardDiagram,
     CardPanel,
     _hue,
+    _resolve,
 )
 
 NAMESPACE = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
@@ -132,7 +138,9 @@ def _grid_table(card: CardDiagram, s) -> Shape:
                  for name, w in zip(table.columns, widths)], header=True)
     rows = []
     for index, row in enumerate(table.rows):
-        cells = [_cell(_p(_run(row.cells[0], 9.5, bold=True, colour=s["ink"])), widths[0], fill=TINTS[index % 6])]
+        icon = _icon_run(_resolve(row.icon, row.cells[0]), 11.0, _hue(index, "light"))
+        cells = [_cell(_p(icon + _run(row.cells[0], 9.5, bold=True, colour=s["ink"])), widths[0],
+                       fill=TINTS[index % 6])]
         cells += [_cell(_p(_run(text, 9.5, colour=s["ink"])), w) for text, w in zip(row.cells[1:], widths[1:])]
         rows.append(_row(cells))
     return Shape(widths, rows, s["line"], [head], table.caption)
@@ -141,7 +149,8 @@ def _grid_table(card: CardDiagram, s) -> Shape:
 def _compare(card: CardDiagram, s) -> Shape:
     block = card.compare
     widths = _split(FULL, [1] * len(block.options))
-    head = _row([_cell(_p(_run(o.title, 10.0, bold=True, colour="#FFFFFF")), w, fill=_hue(i, "light"))
+    head = _row([_cell(_p(_icon_run(_resolve(o.icon, o.title), 11.0, "#FFFFFF")
+                          + _run(o.title, 10.0, bold=True, colour="#FFFFFF")), w, fill=_hue(i, "light"))
                  for i, (o, w) in enumerate(zip(block.options, widths))], header=True)
     body = []
     for i, (option, w) in enumerate(zip(block.options, widths)):
@@ -275,7 +284,7 @@ def _phases(card, s) -> Shape:
 
 
 def _panel_rows(panel: CardPanel, columns: int, s) -> List[str]:
-    _, light, _, _, _ = PANELS[panel.kind]
+    icon, light, _, _, _ = PANELS[panel.kind]
     body = []
     if panel.text:
         body.append(_p(_run(panel.text, 9.5, colour=s["ink"]), after=3))
@@ -286,7 +295,8 @@ def _panel_rows(panel: CardPanel, columns: int, s) -> List[str]:
         body.append(_p([_run(row[0] + ": ", 9.5, bold=True, colour=s["ink"])]
                        + [_run(" ".join(row[1:]), 9.5, colour=s["ink"])], after=2))
     return [_spacer(columns, 8),
-            _row([_span(_p(_run(panel.title, 10.0, bold=True, colour="#FFFFFF")), columns, fill=light, plain=True)]),
+            _row([_span(_p(_icon_run(icon, 11.0, "#FFFFFF") + _run(panel.title, 10.0, bold=True, colour="#FFFFFF")),
+                        columns, fill=light, plain=True)]),
             _row([_span("".join(body), columns, fill=s["panel"], plain=True)])]
 
 
@@ -294,7 +304,9 @@ def _header(card: CardDiagram, s) -> str:
     parts = []
     if card.eyebrow:
         parts.append(_p(_run(card.eyebrow, 8.0, bold=True, colour=s["head_ink"], caps=True), after=2))
-    parts.append(_p(_run(card.title, 18.0, bold=True, colour=s["head_ink"]), after=2 if card.subtitle else 0, line=1.0))
+    icon = _icon_run(_resolve(card.icon, card.title), 18.0, s["head_ink"]) if card.icon else ""
+    parts.append(_p(icon + _run(card.title, 18.0, bold=True, colour=s["head_ink"]), after=2 if card.subtitle else 0,
+                    line=1.0))
     if card.subtitle:
         parts.append(_p(_run(card.subtitle, 10.5, colour=s["head_ink"])))
     return "".join(parts)
@@ -305,13 +317,18 @@ def _chips(card: CardDiagram, s) -> str:
         return ""
     runs = []
     if card.chips_label:
-        runs.append(_run(card.chips_label + "  ", 9.0, bold=True, colour=s["muted"]))
+        runs.append(_icon_run("book-half", 11.0, s["muted"]))
+        runs.append(_run(card.chips_label + "   ", 9.0, bold=True, colour=s["muted"]))
+    # Each section is a tag: a tinted run with a border of the same tint, so it reads as a label and a
+    # line break never falls inside it (no-break spaces).
+    tag = (f'<w:bdr w:val="single" w:sz="4" w:space="1" w:color="{_c(s["chip"])}"/>'
+           f'<w:shd w:val="clear" w:color="auto" w:fill="{_c(s["chip"])}"/>')
     for index, chip in enumerate(card.chips):
-        text = _run("\u00a0" + chip.text + "\u00a0", 8.5, bold=True, colour=s["chip_ink"])
-        runs.append(text.replace("<w:rPr>", f'<w:rPr><w:shd w:val="clear" w:color="auto" w:fill="{_c(s["chip"])}"/>', 1))
+        text = _run("\u00a0" + chip.text.replace(" ", "\u00a0") + "\u00a0", 8.5, bold=True, colour=s["chip_ink"])
+        runs.append(text.replace("<w:rPr>", f"<w:rPr>{tag}", 1))
         if index < len(card.chips) - 1:
-            runs.append(_run("  ", 8.5))
-    return _p(runs, before=4, after=2, line=1.5)
+            runs.append(_run("   ", 8.5))
+    return _p(runs, before=4, after=2, line=1.7)
 
 
 MAIN = {"compare": _compare, "steps": _steps, "levels": _levels, "cycle": _cycle, "timeline": _timeline,
@@ -323,6 +340,8 @@ def render_card_openxml(card: CardDiagram) -> str:
     chips and the footer are its rows. A row never splits, and the header rows (with a table's
     column heads) repeat at the top of the next page, so the header is never left alone at the
     foot of a page: a page break cannot fall between a heading and the table it introduces."""
+    global _SHAPE_IDS
+    _SHAPE_IDS = itertools.count(1 + zlib.crc32(card.title.encode("utf-8")) % 9000 * 100)
     s = SCHEMES["light"]
     if card.type == "process":
         shape = _phases(card, s)
@@ -356,3 +375,208 @@ def render_card_openxml(card: CardDiagram) -> str:
     table = f"<w:tbl><w:tblPr>{props}</w:tblPr><w:tblGrid>{grid}</w:tblGrid>{''.join(rows)}</w:tbl>"
     # A paragraph after the table: Word merges two tables that touch, and a card is often followed by one.
     return table + _p("", keep=False)
+
+
+# -- icons as Word shapes ---------------------------------------------------------------------------
+
+WPS = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape"
+_NUMBER = re.compile(r"[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?")
+_TOKEN = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?")
+
+
+def _arc_curves(x1, y1, rx, ry, angle, large, sweep, x2, y2):
+    """An SVG elliptical arc as cubic curves (the endpoint parameterisation, SVG 1.1 F.6)."""
+    if rx == 0 or ry == 0 or (x1 == x2 and y1 == y2):
+        return [((x1, y1), (x2, y2), (x2, y2))] if (x1, y1) != (x2, y2) else []
+    rx, ry = abs(rx), abs(ry)
+    phi = math.radians(angle)
+    cos, sin = math.cos(phi), math.sin(phi)
+    dx, dy = (x1 - x2) / 2, (y1 - y2) / 2
+    x1p, y1p = cos * dx + sin * dy, -sin * dx + cos * dy
+    scale = (x1p ** 2) / (rx ** 2) + (y1p ** 2) / (ry ** 2)
+    if scale > 1:
+        rx, ry = rx * math.sqrt(scale), ry * math.sqrt(scale)
+    num = rx ** 2 * ry ** 2 - rx ** 2 * y1p ** 2 - ry ** 2 * x1p ** 2
+    den = rx ** 2 * y1p ** 2 + ry ** 2 * x1p ** 2
+    factor = math.sqrt(max(0.0, num / den)) if den else 0.0
+    if large == sweep:
+        factor = -factor
+    cxp, cyp = factor * rx * y1p / ry, -factor * ry * x1p / rx
+    cx = cos * cxp - sin * cyp + (x1 + x2) / 2
+    cy = sin * cxp + cos * cyp + (y1 + y2) / 2
+
+    def angle_of(ux, uy, vx, vy):
+        value = math.atan2(ux * vy - uy * vx, ux * vx + uy * vy)
+        return value
+
+    start = angle_of(1, 0, (x1p - cxp) / rx, (y1p - cyp) / ry)
+    delta = angle_of((x1p - cxp) / rx, (y1p - cyp) / ry, (-x1p - cxp) / rx, (-y1p - cyp) / ry)
+    if not sweep and delta > 0:
+        delta -= 2 * math.pi
+    elif sweep and delta < 0:
+        delta += 2 * math.pi
+    pieces = max(1, math.ceil(abs(delta) / (math.pi / 2)))
+    step = delta / pieces
+    k = 4 / 3 * math.tan(step / 4)
+    curves = []
+    for index in range(pieces):
+        a1, a2 = start + index * step, start + (index + 1) * step
+
+        def point(a):
+            x, y = rx * math.cos(a), ry * math.sin(a)
+            return cos * x - sin * y + cx, sin * x + cos * y + cy
+
+        def tangent(a):
+            x, y = -rx * math.sin(a), ry * math.cos(a)
+            return cos * x - sin * y, sin * x + cos * y
+
+        p1, p2 = point(a1), point(a2)
+        t1, t2 = tangent(a1), tangent(a2)
+        curves.append(((p1[0] + k * t1[0], p1[1] + k * t1[1]), (p2[0] - k * t2[0], p2[1] - k * t2[1]), p2))
+    return curves
+
+
+def path_commands(d: str) -> List[tuple]:
+    """An SVG path as absolute ("M", p), ("L", p), ("C", c1, c2, p) and ("Z",) commands."""
+    tokens = _TOKEN.findall(d)
+    out: List[tuple] = []
+    index, command = 0, None
+    x = y = start_x = start_y = 0.0
+    last_control = None
+    last_quad = None
+
+    def number():
+        nonlocal index
+        value = float(tokens[index])
+        index += 1
+        return value
+
+    def flag():
+        # Arc flags may be written without separators ("a.5.5 0 0 1 ..." or "011"): take one digit.
+        nonlocal index
+        token = tokens[index]
+        if len(token) > 1 and token[0] in "01" and not token.startswith(("0.", "1.")):
+            tokens[index] = token[1:]
+            return float(token[0])
+        index += 1
+        return float(token)
+
+    while index < len(tokens):
+        if re.fullmatch(r"[A-Za-z]", tokens[index]):
+            command = tokens[index]
+            index += 1
+            if command in "Zz":
+                out.append(("Z",))
+                x, y = start_x, start_y
+                last_control = last_quad = None
+                continue
+        relative = command.islower()
+        kind = command.upper()
+        ox, oy = (x, y) if relative else (0.0, 0.0)
+        if kind == "M":
+            x, y = number() + ox, number() + oy
+            start_x, start_y = x, y
+            out.append(("M", (x, y)))
+            command = "l" if relative else "L"
+            last_control = last_quad = None
+        elif kind == "L":
+            x, y = number() + ox, number() + oy
+            out.append(("L", (x, y)))
+            last_control = last_quad = None
+        elif kind == "H":
+            x = number() + (x if relative else 0.0)
+            out.append(("L", (x, y)))
+            last_control = last_quad = None
+        elif kind == "V":
+            y = number() + (y if relative else 0.0)
+            out.append(("L", (x, y)))
+            last_control = last_quad = None
+        elif kind == "C":
+            c1 = (number() + ox, number() + oy)
+            c2 = (number() + ox, number() + oy)
+            x, y = number() + ox, number() + oy
+            out.append(("C", c1, c2, (x, y)))
+            last_control, last_quad = c2, None
+        elif kind == "S":
+            c1 = (2 * x - last_control[0], 2 * y - last_control[1]) if last_control else (x, y)
+            c2 = (number() + ox, number() + oy)
+            x0, y0 = x, y
+            x, y = number() + ox, number() + oy
+            del x0, y0
+            out.append(("C", c1, c2, (x, y)))
+            last_control, last_quad = c2, None
+        elif kind in "QT":
+            if kind == "Q":
+                q = (number() + ox, number() + oy)
+            else:
+                q = (2 * x - last_quad[0], 2 * y - last_quad[1]) if last_quad else (x, y)
+            end = (number() + ox, number() + oy)
+            c1 = (x + 2 / 3 * (q[0] - x), y + 2 / 3 * (q[1] - y))
+            c2 = (end[0] + 2 / 3 * (q[0] - end[0]), end[1] + 2 / 3 * (q[1] - end[1]))
+            out.append(("C", c1, c2, end))
+            x, y = end
+            last_quad, last_control = q, None
+        elif kind == "A":
+            rx, ry, rotation = number(), number(), number()
+            large, sweep = flag(), flag()
+            end = (number() + ox, number() + oy)
+            for c1, c2, p in _arc_curves(x, y, rx, ry, rotation, large, sweep, *end):
+                out.append(("C", c1, c2, p))
+            x, y = end
+            last_control = last_quad = None
+        else:  # pragma: no cover - the pack holds only the commands above
+            raise ValueError(f"unsupported path command {command}")
+    return out
+
+
+@cache
+def _icon_geometry(name: str) -> str:
+    """The icon's paths as one DrawingML custom geometry on a 16 x 16 grid (in thousandths)."""
+    from diagramforge.card import icon_path
+
+    path = icon_path(name)
+    if path is None:
+        return ""
+    svg = path.read_text(encoding="utf-8")
+    commands = []
+    for d in re.findall(r'\sd="([^"]+)"', svg):
+        commands += path_commands(d)
+
+    def pt(p):
+        return f'<a:pt x="{int(round(p[0] * 1000))}" y="{int(round(p[1] * 1000))}"/>'
+
+    parts = []
+    for command in commands:
+        if command[0] == "M":
+            parts.append(f"<a:moveTo>{pt(command[1])}</a:moveTo>")
+        elif command[0] == "L":
+            parts.append(f"<a:lnTo>{pt(command[1])}</a:lnTo>")
+        elif command[0] == "C":
+            parts.append(f"<a:cubicBezTo>{pt(command[1])}{pt(command[2])}{pt(command[3])}</a:cubicBezTo>")
+        else:
+            parts.append("<a:close/>")
+    return ('<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/>'
+            f'<a:pathLst><a:path w="16000" h="16000">{"".join(parts)}</a:path></a:pathLst></a:custGeom>')
+
+
+_SHAPE_IDS = itertools.count(1)  # reset per card from its title, so the same card gives the same XML
+
+
+def _icon_run(name: Optional[str], size: float, colour: str) -> str:
+    """A concept icon as an inline Word shape (vector, recoloured), followed by a space."""
+    geometry = _icon_geometry(name) if name else ""
+    if not geometry:
+        return ""
+    emu = int(size * 12700)
+    shape_id = 880000 + next(_SHAPE_IDS)
+    return (
+        '<w:r><w:rPr><w:position w:val="-4"/></w:rPr><w:drawing>'
+        f'<wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="{emu}" cy="{emu}"/>'
+        f'<wp:docPr id="{shape_id}" name="Icon {escape(name)}" descr=""/>'
+        '<a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">'
+        f'<wps:wsp xmlns:wps="{WPS}"><wps:cNvSpPr/><wps:spPr>'
+        f'<a:xfrm><a:off x="0" y="0"/><a:ext cx="{emu}" cy="{emu}"/></a:xfrm>{geometry}'
+        f'<a:solidFill><a:srgbClr val="{_c(colour)}"/></a:solidFill><a:ln><a:noFill/></a:ln></wps:spPr>'
+        '<wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>'
+        + _run("\u2002", size * 0.6)
+    )

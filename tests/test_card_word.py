@@ -19,14 +19,17 @@ WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 def body(name: str) -> etree._Element:
     card = validate_card_data(yaml.safe_load((FIXTURES / f"{name}.yaml").read_text(encoding="utf-8")))
     xml = render_card_openxml(card)
-    return card, etree.fromstring(f'<w:body xmlns:w="{WORD}">{xml}</w:body>'.encode())
+    namespaces = (f'xmlns:w="{WORD}" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+                  'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"')
+    return card, etree.fromstring(f"<w:body {namespaces}>{xml}</w:body>".encode())
 
 
 def test_every_shape_is_well_formed_word_with_every_word_as_text():
     for name in SHAPES:
         card, root = body(name)
         assert root.findall(f"{{{WORD}}}tbl"), name
-        assert not root.xpath("//*[local-name()='drawing' or local-name()='pict']"), name
+        # The only drawings are icons, drawn as vector shapes: never a picture.
+        assert not root.xpath("//*[local-name()='pic' or local-name()='blip' or local-name()='pict']"), name
         written = " ".join(root.xpath("//w:t/text()", namespaces={"w": WORD}))
         for text in card_visible_text(card):
             for word in text.split():
@@ -47,3 +50,16 @@ def test_same_card_same_xml():
     a = render_card_openxml(body("reference-card")[0])
     assert a == render_card_openxml(body("reference-card")[0])
     assert not re.search(r"<w:hyperlink", a)
+
+
+def test_icons_are_vector_shapes_from_the_pack():
+    from diagramforge.card import _concepts
+    from diagramforge.card_word import _icon_geometry, path_commands
+
+    for name in _concepts()[0]:
+        assert "<a:cubicBezTo>" in _icon_geometry(name) or "<a:lnTo>" in _icon_geometry(name), name
+    # An arc written with packed flags ("a.5.5 0 0 1 ...") ends where SVG says.
+    commands = path_commands("M0 0a8 8 0 0 1 16 0")
+    assert commands[-1][0] == "C" and [round(v, 6) for v in commands[-1][-1]] == [16.0, 0.0]
+    _, root = body("reference-card")
+    assert root.xpath("//*[local-name()='custGeom']")
