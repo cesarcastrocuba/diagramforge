@@ -217,7 +217,9 @@ drawing is the same; a video or a page can reveal the parts one by one. Without 
 has no groups.
 
 For Word, `diagramforge.card_word.render_card_openxml(card)` writes the same card as native Word
-content, not a picture: the header is a shaded one-cell table, each shape is a table (a pyramid is
+content, not a picture: one table whose rows are the card's parts. The header is a shaded row that
+repeats at the top of the next page when the card runs on, so it is never left alone; each shape
+is laid out in rows (a pyramid is
 one centred band per level, the cycle numbered stops with the loop back to the first, the figures a
 row of tiles), panels are tables with a coloured title row and the chips are shaded text. Every
 word stays text a reader can select, search and edit; rows never split across pages; the body font
