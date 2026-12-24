@@ -277,6 +277,7 @@ def _phases(card, s) -> Shape:
         for step in phase.steps:
             number += 1
             steps.append(_p([_run(f"{step.number or number}  ", 9.5, bold=True, colour=colour),
+                             _icon_run(_resolve(step.icon, step.label), 10.0, colour),
                              _run(step.label, 9.5, colour=s["ink"])], after=2))
         rows.append(_row([_cell(left, widths[0], fill=colour, valign="top"),
                           _cell("".join(steps), widths[1], fill=TINTS[index % 6], valign="top")]))
@@ -359,12 +360,6 @@ def render_card_openxml(card: CardDiagram) -> str:
     rows = top + shape.heads + shape.rows
     for panel in card.panels:
         rows += _panel_rows(panel, columns, s)
-    chips = _chips(card, s)
-    if chips:
-        rows.append(_row([_span(chips, columns, plain=True, margin=2)]))
-    if card.footer:
-        rows.append(_row([_span(_p(_run(card.footer, 8.0, colour=s["muted"]), align="right"), columns, plain=True,
-                                margin=2)]))
     grid = "".join(f'<w:gridCol w:w="{max(1, int(w * 96 / 50))}"/>' for w in shape.widths)
     line = f'w:val="single" w:sz="6" w:space="0" w:color="{_c(shape.border)}"'
     borders = "".join(f"<w:{side} {line}/>" for side in ("top", "left", "bottom", "right", "insideH", "insideV"))
@@ -373,8 +368,13 @@ def render_card_openxml(card: CardDiagram) -> str:
              '<w:tblLayout w:type="fixed"/>'
              '<w:tblLook w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/>')
     table = f"<w:tbl><w:tblPr>{props}</w:tblPr><w:tblGrid>{grid}</w:tblGrid>{''.join(rows)}</w:tbl>"
-    # A paragraph after the table: Word merges two tables that touch, and a card is often followed by one.
-    return table + _p("", keep=False)
+    # The chips and the footer follow the table as paragraphs: as rows they could be left alone on
+    # the next page under the repeated header. A paragraph after the table also keeps Word from
+    # merging it with a table that follows the card.
+    tail = _chips(card, s)
+    if card.footer:
+        tail += _p(_run(card.footer, 8.0, colour=s["muted"]), before=2, align="right", keep=False)
+    return table + (tail or _p("", keep=False))
 
 
 # -- icons as Word shapes ---------------------------------------------------------------------------
