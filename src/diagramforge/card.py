@@ -25,6 +25,8 @@ caller supplies the words and DiagramForge invents none.
 
 from __future__ import annotations
 
+from contextvars import ContextVar
+
 import json
 import math
 import re
@@ -272,6 +274,9 @@ class CardDiagram(BaseModel):
     subtitle: Optional[str] = Field(None, max_length=400)
     icon: Optional[str] = Field(None, max_length=80)
     orientation: Literal["landscape", "portrait"] = "landscape"
+    # A wider page than the orientation's own, for a card that would otherwise be too tall to print
+    # at the full text width (a book's process card): the layout stays the orientation's.
+    width: Optional[float] = Field(None, ge=480, le=1200)
     table: Optional[CardTable] = None
     compare: Optional[CardCompare] = None
     steps: Optional[CardSteps] = None
@@ -547,11 +552,22 @@ def _panel(panel: CardPanel, x: float, y: float, w: float, s: Dict[str, str], sc
     return _link(box + "".join(parts) + "".join(body), panel.link, panel.title), height
 
 
+_PART_PREFIX: ContextVar[Optional[str]] = ContextVar("card_part_prefix", default=None)
+
+
+def _part(name: str, markup: str) -> str:
+    """Wrap ``markup`` in a group named for its part when the caller asked for parts."""
+    prefix = _PART_PREFIX.get()
+    if prefix is None or not markup:
+        return markup
+    return f'<g id="{prefix}-{name}" data-part="{name}">{markup}</g>'
+
+
 def _panels(card: CardDiagram, x: float, y: float, w: float, s, scheme) -> Tuple[str, float]:
     parts, cursor = [], y
     for panel in card.panels:
         markup, used = _panel(panel, x, cursor, w, s, scheme)
-        parts.append(markup)
+        parts.append(_part(f"panel-{panel.kind}", markup))
         cursor += used + GAP
     return "".join(parts), cursor - y - (GAP if card.panels else 0)
 
@@ -978,7 +994,7 @@ def _phases(card: CardDiagram, x: float, y: float, w: float, s, scheme, portrait
     """``extra`` adds height to every phase, so the bands reach the foot of the side panels."""
     parts: List[str] = []
     cursor = y
-    rail = 220.0 if not portrait else 190.0
+    rail = 220.0 if not portrait else 190.0 * max(1.0, w / 600.0)
     per_row = 4 if not portrait else 3
     tile_gap = 8.0
     tiles_x = x + rail + GAP
@@ -1056,10 +1072,11 @@ def _chips(card: CardDiagram, x: float, y: float, w: float, s) -> Tuple[str, flo
             parts.append(_link(chip_markup + label, chip.link, chip.text))
             cx += cw + 6
         cy += height
+        parts = [_part("sections", "".join(parts))]
     if card.footer:
         lines = wrap(card.footer, w, 9.5)
         markup, used = _text(lines, x + w, cy + 8, 9.5, s["muted"], anchor="end")
-        parts.append(markup)
+        parts.append(_part("footer", markup))
         cy += 8 + used
     return "".join(parts), cy - y
 
@@ -1092,15 +1109,26 @@ def describe(card: CardDiagram) -> str:
 
 
 def render_card_svg(card: CardDiagram, scheme: str = "light", font_css: str = "", id_prefix: str = "card",
-                    background: bool = True) -> str:
+                    background: bool = True, parts: bool = False) -> str:
     """The card as one SVG. ``font_css`` may carry ``@font-face`` rules (an embedded Inter);
     ``id_prefix`` keeps ids unique when several cards are inlined in one page; ``background=False``
-    leaves the page under the card showing (a printed page with its own paper colour)."""
+    leaves the page under the card showing (a printed page with its own paper colour); ``parts=True``
+    wraps each part in a ``<g id="<id_prefix>-<part>" data-part="<part>">``: ``header``, ``main``,
+    ``panel-<kind>`` (``panel-info``, ``panel-takeaways``, ``panel-when``...), ``sections`` (the
+    chips) and ``footer``, so a video or a page can reveal them one by one. The drawing is the same."""
+    token = _PART_PREFIX.set(id_prefix if parts else None)
+    try:
+        return _render_card_svg(card, scheme, font_css, id_prefix, background)
+    finally:
+        _PART_PREFIX.reset(token)
+
+
+def _render_card_svg(card: CardDiagram, scheme: str, font_css: str, id_prefix: str, background: bool) -> str:
     if scheme not in SCHEMES:
         raise DiagramError(f"unknown scheme '{scheme}'; use light or dark")
     s = SCHEMES[scheme]
     portrait = card.orientation == "portrait"
-    width = WIDTHS[card.orientation]
+    width = card.width or WIDTHS[card.orientation]
     inner = width - 2 * MARGIN
     header, header_h = _header(card, width, s, MARGIN)
     y = MARGIN + header_h + 16
@@ -1142,16 +1170,18 @@ def render_card_svg(card: CardDiagram, scheme: str = "light", font_css: str = ""
             if best is None or max(left, right) < best[0] - 1:
                 best = (max(left, right), keep)
         side_panels, under = card.panels[:best[1]], card.panels[best[1]:]
+        under_markup = ""
         side, side_h = _panels(card.model_copy(update={"panels": side_panels}), MARGIN + main_w + 18, y, side_w, s, scheme)
         if under:
             extra, extra_h = _panels(card.model_copy(update={"panels": under}), MARGIN, y + main_h + GAP, main_w, s, scheme)
-            main += extra
+            under_markup = extra
             main_h += GAP + extra_h
         if card.type == "process" and not under and side_h > main_h + 1:
             stretch = (side_h - main_h) / len(card.phases)
             main, main_h = _phases(card, MARGIN, y, main_w, s, scheme, portrait, stretch)
         y += max(main_h, side_h)
     else:
+        under_markup = ""
         y += main_h + (16 if main_h and card.panels else 0)
         side, side_h = _panels(card, MARGIN, y, inner, s, scheme)
         y += side_h
@@ -1164,7 +1194,7 @@ def render_card_svg(card: CardDiagram, scheme: str = "light", font_css: str = ""
         f'height="{_n(height)}" font-family="{FONT_FAMILY}" role="img" aria-label="{title}">'
         f"<title>{title}</title>{style}"
         + (f'<rect width="{_n(width)}" height="{_n(height)}" fill="{s["bg"]}"/>' if background else "") +
-        f"{header}{main}{side}{chips}</svg>"
+        f"{_part('header', header)}{_part('main', main)}{under_markup}{side}{chips}</svg>"
     )
 
 

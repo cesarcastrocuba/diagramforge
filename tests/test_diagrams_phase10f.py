@@ -64,11 +64,13 @@ def _style(name: str, style: str):
     return _STYLE_CACHE[key]
 
 
+# The caches keep the diagram itself beside its result: an id() is reused once its object is freed,
+# and a later diagram built in a test of its own could otherwise get an earlier diagram's scene.
 def _scene(diagram, caption: bool = False):
     key = (id(diagram), caption)
-    if key not in _SCENE_CACHE:
-        _SCENE_CACHE[key] = build_scene(diagram, caption=caption)
-    return _SCENE_CACHE[key]
+    if key not in _SCENE_CACHE or _SCENE_CACHE[key][0] is not diagram:
+        _SCENE_CACHE[key] = (diagram, build_scene(diagram, caption=caption))
+    return _SCENE_CACHE[key][1]
 
 
 _ERROR_CACHE = {}
@@ -76,11 +78,11 @@ _ERROR_CACHE = {}
 
 def _errors(diagram):
     key = id(diagram)
-    if key not in _ERROR_CACHE:
-        _ERROR_CACHE[key] = [
+    if key not in _ERROR_CACHE or _ERROR_CACHE[key][0] is not diagram:
+        _ERROR_CACHE[key] = (diagram, [
             problem for problem in check_diagram(diagram) if problem.severity == "error"
-        ]
-    return _ERROR_CACHE[key]
+        ])
+    return _ERROR_CACHE[key][1]
 
 
 # R1: root frames never overlap

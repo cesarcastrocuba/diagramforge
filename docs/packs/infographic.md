@@ -210,5 +210,28 @@ diagramforge card card.yaml --scheme dark      # card.dark.svg
 diagramforge card card.yaml --orientation portrait --png -o page.svg   # page.svg and page.png
 ```
 
+`render_card_svg(card, id_prefix="ch3", parts=True)` names each part of the drawing with a group
+`<g id="ch3-<part>" data-part="<part>">`: `header`, `main`, one `panel-<kind>` per panel
+(`panel-info`, `panel-takeaways`, `panel-when`...), `sections` (the chips) and `footer`. The
+drawing is the same; a video or a page can reveal the parts one by one. Without `parts` the SVG
+has no groups.
+
+For Word, `diagramforge.card_word.render_card_openxml(card)` writes the same card as native Word
+content, not a picture: one table whose rows are the card's parts. The header is a shaded row that
+repeats at the top of the next page when the card runs on, so it is never left alone; each shape
+is laid out in rows (a pyramid is
+one centred band per level, the cycle numbered stops with the loop back to the first, the figures a
+row of tiles), panels are tables with a coloured title row and the chips are shaded text. Every
+word stays text a reader can select, search and edit; rows never split across pages; the body font
+is the document's own. Icons are inline vector shapes converted from the pack's SVG paths and recoloured; the section
+chips are bordered tags. Links are left out (a raw block cannot add the relationships they need).
+
+`render_card_drawing(card, max_width_pt, max_height_pt)` draws the card as the PDF prints it:
+one inline Word drawing group of native shapes (rounded boxes, circles, lines, the pyramid's
+trapezoids, the cycle's arrows, the icons as custom geometry) and one text box per paragraph,
+placed where the PDF's picture puts them, in the light scheme and Inter, scaled to fit the box
+given. Every word is still text; nothing is a picture. A drawing does not split across pages, so
+the caller passes the page's text area.
+
 Every word on a card comes from its YAML; DiagramForge invents none. HandbookForge writes a book's
 cards from its manuscript and checks that every text is the book's own.
