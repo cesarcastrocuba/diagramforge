@@ -5,6 +5,10 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Cards in Word (`DG-DEC-010`): `diagramforge.card_word.render_card_openxml(card)` writes a card as native WordprocessingML (shaded tables and paragraphs) for a raw `openxml` block, so a Word edition holds the card as text and tables instead of a PNG. Every one of the nine shapes and the process card has its own layout; rows never split across pages; icons and links are left out.
+
 ## [0.8.0] - 2026-12-23
 
 ### Added

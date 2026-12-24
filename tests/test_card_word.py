@@ -1,0 +1,49 @@
+"""Cards drawn as native Word content: tables and paragraphs, never a picture."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import yaml
+from lxml import etree
+
+from diagramforge.card import card_visible_text, validate_card_data
+from diagramforge.card_word import render_card_openxml
+
+FIXTURES = Path(__file__).parent / "fixtures" / "cards"
+SHAPES = ("reference-card", "process", "compare", "steps", "levels", "cycle", "timeline", "stats", "checklist", "case")
+WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+
+
+def body(name: str) -> etree._Element:
+    card = validate_card_data(yaml.safe_load((FIXTURES / f"{name}.yaml").read_text(encoding="utf-8")))
+    xml = render_card_openxml(card)
+    return card, etree.fromstring(f'<w:body xmlns:w="{WORD}">{xml}</w:body>'.encode())
+
+
+def test_every_shape_is_well_formed_word_with_every_word_as_text():
+    for name in SHAPES:
+        card, root = body(name)
+        assert root.findall(f"{{{WORD}}}tbl"), name
+        assert not root.xpath("//*[local-name()='drawing' or local-name()='pict']"), name
+        written = " ".join(root.xpath("//w:t/text()", namespaces={"w": WORD}))
+        for text in card_visible_text(card):
+            for word in text.split():
+                assert word.lower() in written.lower(), (name, word)
+
+
+def test_rows_never_split_and_the_card_keeps_together():
+    for name in SHAPES:
+        _, root = body(name)
+        rows = root.findall(f".//{{{WORD}}}tr")
+        assert rows and all(r.find(f"{{{WORD}}}trPr/{{{WORD}}}cantSplit") is not None for r in rows), name
+        # Tables never touch: Word would merge two adjacent tables into one.
+        children = [child.tag.split("}")[1] for child in root]
+        assert "tbl,tbl" not in ",".join(children), name
+
+
+def test_same_card_same_xml():
+    a = render_card_openxml(body("reference-card")[0])
+    assert a == render_card_openxml(body("reference-card")[0])
+    assert not re.search(r"<w:hyperlink", a)
