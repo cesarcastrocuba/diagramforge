@@ -1,3 +1,3 @@
 # Builds the documentation site (.github/workflows/pages.yml): `python -m docsite` uses CoreForge's
 # site template (coreforge.quartosite, coreforge.projectsite). Pinned to a released CoreForge commit.
-coreforge[site] @ git+https://github.com/cesarcastrocuba/coreforge@055eb5081085fe290a1ad0bfa081bb2831d1fb25 # v0.25.0
+coreforge[site] @ git+https://github.com/cesarcastrocuba/coreforge@8d8420804419ab9f254071bcb0aebefc74145d6c # v0.25.2
