@@ -27,7 +27,7 @@ jobs:
       contents: read
       pages: write
       id-token: write
-    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-pages.yml@055eb5081085fe290a1ad0bfa081bb2831d1fb25 # v0.25.0
+    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-pages.yml@8d8420804419ab9f254071bcb0aebefc74145d6c # v0.25.2
     with:
       quarto-version: "1.11.9"
       apt-packages: >-
