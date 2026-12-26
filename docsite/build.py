@@ -106,6 +106,7 @@ GUIDES: list[Page] = [
     ("guides/quality.md", "Quality report and checks", "clipboard-check"),
     ("guides/book-figures.md", "Book figures (Graphviz)", "book"),
     ("guides/reveal.md", "Step-by-step reveal", "collection-play"),
+    ("guides/scaled-drawings.md", "Drawings to scale", "rulers"),
 ]
 EXAMPLES: list[Page] = [
     ("examples/index.md", "Overview", "info-circle"),

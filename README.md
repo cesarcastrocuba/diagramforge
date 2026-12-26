@@ -98,6 +98,13 @@ diagramforge reveal assets/diagrams/src/ch03-add-loop.dot --plan "d | s | i | v 
 An edge comes with the later of its two ends, a cluster with the first node inside it, and a node
 the plan does not name is there from the start. MediaForge uses it for its chapter videos.
 
+## Drawings to scale
+
+`diagramforge.scaled` draws what a program has calculated, where it is: a beam as in a textbook
+(supports, loads, dimensions and its diagrams on one scale) as SVG or as text for a terminal, and
+elements in plan. It is a Python API on the standard library alone; the caller writes every number
+and chooses the colours ([guide](docs/guides/scaled-drawings.md), `DG-DEC-011`).
+
 ## The host
 
 DiagramForge imports no forge. The look (colours, fonts, per-type styles) and the PDF properties
@@ -127,7 +134,7 @@ Documentation site: <https://cesarcastrocuba.github.io/diagramforge/>, with ever
 above its YAML. Its pages are under [`docs/`](docs/get-started/quickstart.md): Get started (install,
 quickstart, how a diagram is written and laid out), one page per pack and per type, guides
 ([Diagrams in documents](docs/guides/in-documents.md), Word and PowerPoint, import, icons, quality,
-book figures, step-by-step reveal), reference and the Project pages. Design specs of each phase,
+book figures, step-by-step reveal, drawings to scale), reference and the Project pages. Design specs of each phase,
 written while the engine lived in DocForge, stay off the site in [`docs/specs/`](docs/specs/README.md).
 
 The site follows the common template of the forge sites (CoreForge `coreforge.quartosite`,
