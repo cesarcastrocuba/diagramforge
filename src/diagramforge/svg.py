@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from typing import Tuple
 from xml.etree import ElementTree
 from xml.sax.saxutils import escape
@@ -47,6 +48,87 @@ from diagramforge.host import builtin_data
 FONT_FAMILY = builtin_data()["type"]["text_family"] + ", Arial, Helvetica, sans-serif"
 ARROW_LENGTH = 8.0
 ARROW_HALF_WIDTH = 4.0
+
+
+# Stable ids for a step-by-step reveal (phase D3 of ``DG-DEC-001``). Off by default, so every
+# published SVG stays byte for byte what it was; a caller that reveals a diagram part by part
+# (``diagramforge reveal``, MediaForge) asks for them with a prefix that keeps two inline SVGs on
+# one page apart. The ``data-df-*`` attributes are what ``diagramforge.reveal`` reads.
+_ID_UNSAFE = re.compile(r"[^A-Za-z0-9_-]+")
+
+
+def _safe_id(value: str) -> str:
+    """An XML-safe id fragment: anything but letters, digits, ``_`` and ``-`` becomes ``_``."""
+    return _ID_UNSAFE.sub("_", value).strip("_") or "x"
+
+
+def node_id(prefix: str, box_id: str) -> str:
+    """The ``id`` of an element's group in an SVG drawn with ``ids``."""
+    return f"{prefix}node-{_safe_id(box_id)}"
+
+
+def frame_id(prefix: str, frame: str) -> str:
+    """The ``id`` of a boundary's group in an SVG drawn with ``ids``."""
+    return f"{prefix}group-{_safe_id(frame)}"
+
+
+def edge_name(line, index: int) -> str:
+    """What a reveal plan calls a relation: ``source->target``, or ``line-<n>`` without ends.
+
+    Parallel relations share their name, as a Graphviz figure's do, so they appear together.
+    ``index`` is the line's 1-based position among the scene's lines.
+    """
+    if line.source and line.target:
+        return f"{line.source}->{line.target}"
+    return f"line-{index}"
+
+
+def edge_ids(prefix: str, lines) -> list[str]:
+    """The ``id`` of each relation's group, in scene order.
+
+    A relation is ``edge-<source>-<target>``; a second relation between the same two elements
+    gets ``-2``, and so on, in relation order. A segment without ends (a sequence message) is
+    ``edge-<n>``, its 1-based position among the scene's lines.
+    """
+    seen: dict[str, int] = {}
+    result: list[str] = []
+    for index, line in enumerate(lines, start=1):
+        if line.source and line.target:
+            base = f"{prefix}edge-{_safe_id(line.source)}-{_safe_id(line.target)}"
+        else:
+            base = f"{prefix}edge-{index}"
+        count = seen.get(base, 0) + 1
+        seen[base] = count
+        result.append(base if count == 1 else f"{base}-{count}")
+    return result
+
+
+def _attribute(value: str) -> str:
+    return escape(value, {'"': "&quot;"})
+
+
+def _open_part(ident: str, role: str, kind: str, name: str, **data: str) -> str:
+    """The opening tag of a revealable part: ``df-<role>`` with ``data-df-kind`` and ``data-df-id``."""
+    extra = "".join(f' data-df-{key}="{_attribute(value)}"' for key, value in data.items() if value)
+    return (
+        f'<g id="{ident}" class="df-{role}" data-df-kind="{kind}" '
+        f'data-df-id="{_attribute(name)}"{extra}>'
+    )
+
+
+def _open_for(role: str, owner: str) -> str:
+    """A group drawn apart from its part (a label over every shape), tied by ``data-df-for``."""
+    return f'<g class="df-{role}" data-df-for="{_attribute(owner)}">'
+
+
+def _owner_box(boxes, x: float, y: float, above: float = 0.0):
+    """The smallest box that holds the point, allowing ``above`` points over its top."""
+    best = None
+    for box in boxes:
+        if box.x <= x <= box.x + box.w and box.y - above <= y <= box.y + box.h:
+            if best is None or box.w * box.h < best.w * best.h:
+                best = box
+    return best
 
 
 def _n(value: float) -> str:
@@ -608,8 +690,27 @@ def scene_description(scene: Scene) -> str:
     return f"{elements}. {relations}."
 
 
-def scene_to_svg(scene: Scene) -> str:
-    """Render one scene as an inline SVG document."""
+def scene_to_svg(scene: Scene, ids: str | None = None) -> str:
+    """Render one scene as an inline SVG document.
+
+    With ``ids`` (a prefix, possibly empty) every boundary, relation and element is drawn inside
+    its own ``<g>``, ready for ``diagramforge.reveal``:
+
+    - an element: ``id="<prefix>node-<id>"``, ``class="df-node"``, ``data-df-kind="node"``,
+      ``data-df-id`` (its model id) and ``data-df-type`` (its kind); a person's head and an
+      element's icon join its group;
+    - a relation: ``<prefix>edge-<source>-<target>`` (``-2``, ``-3`` for parallel relations),
+      ``df-edge``, ``data-df-kind="edge"``, ``data-df-id="<source>-><target>"`` and
+      ``data-df-source``/``data-df-target``;
+    - a boundary: ``<prefix>group-<id>``, ``df-group``, ``data-df-kind="group"``, ``data-df-id``.
+
+    Labels drawn above every shape (relation labels, pills, markers, boundary labels, operator
+    tags) keep their place in the stacking order and name their part with ``data-df-for``, so a
+    reveal shows them with it. Without ``ids`` the output is byte for byte the same as before, so
+    a published diagram does not change.
+    """
+    grouped = ids is not None
+    prefix = ids or ""
     title = scene.caption or "Diagram"
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {_n(scene.width)} {_n(scene.height)}" '
@@ -619,19 +720,71 @@ def scene_to_svg(scene: Scene) -> str:
         f'<g font-family="{escape(scene.font_family or FONT_FAMILY)}">',
     ]
 
-    for frame in scene.frames:
-        parts.extend(_frame_shape(frame))
+    def wrapped(opening: str, body: list[str]) -> list[str]:
+        if not grouped or not body:
+            return body
+        return [opening, *body, "</g>"]
 
-    for line in scene.lines:
-        parts.extend(_line_segment(line))
+    line_ids = edge_ids(prefix, scene.lines) if grouped else []
+    line_names = [edge_name(line, index) for index, line in enumerate(scene.lines, start=1)]
+    known = {box.id for box in scene.boxes} | {frame.id for frame in scene.frames}
+
+    for frame in scene.frames:
+        opening = _open_part(frame_id(prefix, frame.id), "group", "group", frame.id) if grouped else ""
+        parts.extend(wrapped(opening, _frame_shape(frame)))
+
+    for index, line in enumerate(scene.lines):
+        opening = (
+            _open_part(
+                line_ids[index], "edge", "edge", line_names[index],
+                source=line.source, target=line.target,
+            )
+            if grouped
+            else ""
+        )
+        parts.extend(wrapped(opening, _line_segment(line)))
+
+    # A person's head and an element's icon are drawn after every box; with ids they join the
+    # group of the box that holds them, so they appear with it.
+    heads: dict[str, list[str]] = {}
+    loose_circles: list[str] = []
+    for circle in scene.circles:
+        markup = (
+            f'<circle cx="{_n(circle.cx)}" cy="{_n(circle.cy)}" r="{_n(circle.r)}" '
+            f'fill="{circle.fill}" stroke="{circle.stroke}" '
+            f'stroke-width="{_width(circle.stroke_width)}"/>'
+        )
+        owner = (
+            _owner_box(scene.boxes, circle.cx, circle.cy, above=circle.r * 2 + 4)
+            if grouped
+            else None
+        )
+        if owner is None:
+            loose_circles.append(markup)
+        else:
+            heads.setdefault(owner.id, []).append(markup)
+
+    icons: dict[str, list[str]] = {}
+    loose_icons: list[str] = []
+    for number, icon in enumerate(scene.icons, start=1):
+        markup = _prefixed_svg(icon, number)
+        if not markup:
+            continue
+        owner = (
+            _owner_box(scene.boxes, icon.x + icon.width / 2, icon.y + icon.height / 2)
+            if grouped
+            else None
+        )
+        if owner is None:
+            loose_icons.append(markup)
+        else:
+            icons.setdefault(owner.id, []).append(markup)
 
     for box in scene.boxes:
         opened, closing = _open_node(box)
-        parts.extend(opened)
-        parts.extend(_shape(box))
-        parts.extend(_decorations(box))
+        body = [*opened, *_shape(box), *_decorations(box)]
         if box.label_below:
-            parts.extend(
+            body.extend(
                 _stacked_lines_from(
                     box.text,
                     box.x + box.w / 2,
@@ -642,7 +795,7 @@ def scene_to_svg(scene: Scene) -> str:
             )
         else:
             block_height = sum(line.size * LINE_HEIGHT for line in box.text)
-            parts.extend(
+            body.extend(
                 _stacked_lines(
                     box.text,
                     box.x + box.w / 2,
@@ -652,33 +805,46 @@ def scene_to_svg(scene: Scene) -> str:
                 )
             )
         if closing:
-            parts.append(closing)
-
-    for circle in scene.circles:
-        parts.append(
-            f'<circle cx="{_n(circle.cx)}" cy="{_n(circle.cy)}" r="{_n(circle.r)}" '
-            f'fill="{circle.fill}" stroke="{circle.stroke}" '
-            f'stroke-width="{_width(circle.stroke_width)}"/>'
+            body.append(closing)
+        if grouped:
+            body.extend(heads.get(box.id, []))
+            body.extend(icons.get(box.id, []))
+        opening = (
+            _open_part(node_id(prefix, box.id), "node", "node", box.id, type=box.kind)
+            if grouped
+            else ""
         )
+        parts.extend(wrapped(opening, body))
 
-    for number, icon in enumerate(scene.icons, start=1):
-        markup = _prefixed_svg(icon, number)
-        if markup:
-            parts.append(markup)
+    parts.extend(loose_circles)
+    parts.extend(loose_icons)
 
     # Relation and frame labels go last so no box can cover them.
+    first_name = {}
+    for line, name in zip(scene.lines, line_names):
+        if line.source and line.target:
+            first_name.setdefault((line.source, line.target), name)
     for pill in scene.pills:
-        parts.extend(_pill(pill))
+        owner = first_name.get((pill.source, pill.target), "")
+        parts.extend(wrapped(_open_for("edge-label", owner), _pill(pill)) if owner else _pill(pill))
 
-    for line in scene.lines:
-        parts.extend(_line_label(line))
-        parts.extend(_line_marker(line))
+    for index, line in enumerate(scene.lines):
+        body = _line_label(line) + _line_marker(line)
+        opening = _open_for("edge-label", line_names[index]) if grouped else ""
+        parts.extend(wrapped(opening, body))
 
     for frame in scene.frames:
-        parts.extend(_frame_label(frame))
+        parts.extend(wrapped(_open_for("group-label", frame.id), _frame_label(frame)))
 
     for label in scene.labels:
-        parts.extend(_scene_label(label))
+        # An operator tag or a gate is named after its part: "<frame>-tag", "<node>-gate".
+        owner = label.id.rsplit("-", 1)[0] if "-" in label.id else ""
+        opening = (
+            _open_for("label", owner)
+            if owner in known
+            else f'<g id="{prefix}label-{_safe_id(label.id)}" class="df-label">'
+        )
+        parts.extend(wrapped(opening, _scene_label(label)))
 
     if scene.key is not None:
         parts.append('<g class="diagram-key">')

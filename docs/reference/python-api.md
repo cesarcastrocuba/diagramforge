@@ -22,7 +22,7 @@ write_export(scene, diagram, Path("payments.svg"), "svg")   # or png, pdf, drawi
 | `diagramforge.model.parse_diagram(source)` | Parse and validate one YAML body; raises `DiagramError` with the field and a "did you mean" hint |
 | `diagramforge.layout.build_scene(diagram)` | Lay the diagram out once: a `Scene` in points (1/72 inch) that every format draws |
 | `diagramforge.exports.write_export(scene, diagram, path, target, width=..., date=None)` | Write one format: `svg`, `png`, `pdf`, `drawio` or `mermaid` (`exports.FORMATS`); `width` is the PNG width in pixels |
-| `diagramforge.svg.scene_to_svg(scene)` | The scene as a standalone, byte-stable SVG string |
+| `diagramforge.svg.scene_to_svg(scene, ids=None)` | The scene as a standalone, byte-stable SVG string; with `ids` (a prefix) one group per element, relation and boundary, for a reveal |
 | `diagramforge.drawio.scene_to_drawio(scene, diagram)` | The scene as a draw.io file |
 | `diagramforge.model.diagram_to_yaml(diagram, include_layout=True)` | The diagram back as YAML |
 
@@ -55,6 +55,7 @@ See [Word and PowerPoint](../guides/office.md) for what each draws.
 | --- | --- |
 | `diagramforge.packs.PACKS` | Every pack and its types in reading order (`name`, `title`, `description`, `types`) |
 | `diagramforge.reveal.parts(svg)`, `stage(svg, plan)` | The parts of a drawing, and the drawing staged step by step ([Step-by-step reveal](../guides/reveal.md)) |
+| `diagramforge.reveal.diagram_svg(source, prefix="")` | A diagram's YAML drawn with stable ids, ready to stage |
 | `diagramforge.graphviz.svg(source, style)` | A book's Graphviz figure as SVG in the house style ([Book figures](../guides/book-figures.md)) |
 
 ## Drawings to scale

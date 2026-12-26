@@ -16,8 +16,9 @@ engine to anyone with a diagram file and nothing else, using the built-in look
 - ``diagramforge mindmap chapter.md [--depth N]`` writes a mind map of a Markdown file's headings.
 - ``diagramforge card card.yaml [--scheme dark] [--png]`` draws a reference card or a process card.
 - ``diagramforge icons status|sync|list|show`` manage the icon cache and look icons up.
-- ``diagramforge reveal figure.dot|figure.svg`` lists the parts a video can reveal, or stages them
-  with ``--plan "a b | c"`` (``diagramforge.reveal``).
+- ``diagramforge reveal figure.dot|diagram.yaml|figure.svg`` lists the parts a video can reveal,
+  or stages them with ``--plan "a b | c"`` (``diagramforge.reveal``). A diagram is drawn with
+  stable ids; ``render --to svg --ids [--prefix P]`` draws it that way too.
 - ``diagramforge graphviz`` renders a book's Graphviz figures (``diagramforge.graphviz``).
 
 Every command that reads diagrams takes a YAML file or a Markdown file, whose fenced
@@ -58,14 +59,35 @@ def _sources(path: Path) -> list[tuple[int, str]]:
     return [(block.line, block.source) for block in blocks]
 
 
-def _reveal(args: argparse.Namespace) -> int:
+def _reveal_svg(args: argparse.Namespace) -> str:
+    """The SVG to reveal: a Graphviz source drawn in the house style, a DiagramForge diagram
+    (YAML, or one fenced block of a Markdown file) drawn with stable ids, or an SVG as it is."""
     from diagramforge import graphviz, reveal
 
+    suffix = args.file.suffix.lower()
+    text = args.file.read_text(encoding="utf-8")
+    if suffix == ".dot":
+        return graphviz.svg(text, args.style or graphviz.DEFAULT_STYLE)
+    if suffix in (".yaml", ".yml") or suffix in MARKDOWN:
+        sources = _sources(args.file)
+        if not sources:
+            raise reveal.RevealError("the file has no diagram block")
+        if args.block is None and len(sources) > 1:
+            raise reveal.RevealError(
+                f"the file has {len(sources)} diagram blocks: choose one with --block 1..{len(sources)}"
+            )
+        index = (args.block or 1) - 1
+        if not 0 <= index < len(sources):
+            raise reveal.RevealError(f"no diagram block {args.block}: the file has {len(sources)}")
+        return reveal.diagram_svg(sources[index][1], prefix=args.prefix, style=args.style)
+    return text
+
+
+def _reveal(args: argparse.Namespace) -> int:
+    from diagramforge import reveal
+
     try:
-        if args.file.suffix == ".dot":
-            svg = graphviz.svg(args.file.read_text(encoding="utf-8"), args.style or graphviz.DEFAULT_STYLE)
-        else:
-            svg = args.file.read_text(encoding="utf-8")
+        svg = _reveal_svg(args)
         if not args.plan:
             for part in reveal.parts(svg):
                 print(f"{part.kind}\t{part.name}")
@@ -96,7 +118,7 @@ def _render(args: argparse.Namespace) -> int:
         output = args.output or args.file.with_suffix(suffix)
         output.parent.mkdir(parents=True, exist_ok=True)
         if args.to == "svg":
-            svg = scene_to_svg(scene)
+            svg = scene_to_svg(scene, ids=args.prefix if args.ids else None)
             if not args.no_source:
                 from diagramforge.embed import embed_svg
 
@@ -396,6 +418,10 @@ def parser() -> argparse.ArgumentParser:
     render.add_argument("--width", type=int, help="PNG width in pixels")
     render.add_argument("--style", help="diagram style, as the YAML's own 'style' key")
     render.add_argument("--no-source", action="store_true", help="do not embed the YAML in SVG or PNG")
+    render.add_argument(
+        "--ids", action="store_true", help="SVG: one group per element, relation and boundary, for a reveal"
+    )
+    render.add_argument("--prefix", default="", help="with --ids, start every id with this")
     render.set_defaults(run=_render)
 
     check = commands.add_parser("check", help="report the rules a diagram breaks")
@@ -474,9 +500,17 @@ def parser() -> argparse.ArgumentParser:
     show.set_defaults(run=_icons_show)
 
     reveal = commands.add_parser("reveal", help="list the parts of a figure, or stage them step by step")
-    reveal.add_argument("file", type=Path, help="a Graphviz source (.dot) or an SVG")
+    reveal.add_argument(
+        "file", type=Path, help="a Graphviz source (.dot), a diagram (.yaml or Markdown) or an SVG"
+    )
     reveal.add_argument("--plan", help='steps separated by "|", part names by spaces: "a | b c | a->b"')
-    reveal.add_argument("--style", help="house style of a .dot source (default: transparent)")
+    reveal.add_argument(
+        "--style", help="house style of a .dot source (default: transparent), or a diagram's style"
+    )
+    reveal.add_argument("--block", type=int, help="which diagram block of a Markdown file (from 1)")
+    reveal.add_argument(
+        "--prefix", default="", help="start every id of a diagram with this (two drawings on one page)"
+    )
     reveal.add_argument("-o", "--output", type=Path, help="write the staged SVG here (default: stdout)")
     reveal.set_defaults(run=_reveal)
 

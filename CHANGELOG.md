@@ -5,7 +5,17 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
-## [0.10.0] - Unreleased
+## [0.11.0] - Unreleased
+
+### Added
+
+- Stable ids for a step-by-step reveal of DiagramForge's own diagrams (phase D3 of `DG-DEC-001`; it was in the reveal guide but never drawn): `scene_to_svg(scene, ids="<prefix>")` draws each element, relation and boundary in its own group (`<prefix>node-<id>`, `<prefix>edge-<from>-<to>` with `-2`, `-3` for parallel relations, `<prefix>group-<id>`) with the `data-df-kind`, `data-df-id`, `data-df-source` and `data-df-target` attributes that `diagramforge.reveal` reads. A person's head and an element's icon join its group; labels drawn above every shape keep their place and name their part with `data-df-for`, and `reveal.stage` gives them their part's step. `reveal.diagram_svg(source)` draws a YAML source that way; `diagramforge reveal` takes a diagram (YAML, or a Markdown block with `--block`) and `--prefix`; `diagramforge render --to svg --ids [--prefix P]` draws the ids without staging. Without `ids` the SVG is byte for byte the same, so no published diagram and no golden SVG changes. Replaces the never-merged PR 3.
+
+### Fixed
+
+- `reveal`: a part's box no longer counts the coordinates of a nested picture (an element's icon draws in its own units), and counts lines and circles, so a boundary appears with the right element.
+
+## [0.10.0] - 2026-12-26
 
 ### Added
 
