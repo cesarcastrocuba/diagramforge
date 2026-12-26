@@ -5,6 +5,16 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+## [0.10.0] - Unreleased
+
+### Added
+
+- Drawings to scale (`DG-DEC-011`): `diagramforge.scaled` draws what a program has calculated at its own coordinates. `beam_svg` draws a beam with textbook supports, distributed and point loads, dimensions and its diagrams on one scale, as byte-stable SVG; `beam_rows` and `plot_rows` draw the same beam and its diagrams (braille dots) for a terminal; `plan_rows` draws elements in plan with their tags. `Canvas`, `Axis` and `DotCanvas` are the marks, for a caller's own symbols. Only the standard library is loaded, and the caller gives every text, number and colour. No published diagram changes.
+
+### Changed
+
+- `import diagramforge` loads each public name when it is first used, so it takes a few milliseconds instead of about a quarter of a second. Every name imports as before.
+
 ## [0.9.0] - 2026-12-24
 
 ### Added

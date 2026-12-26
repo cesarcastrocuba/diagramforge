@@ -57,6 +57,19 @@ See [Word and PowerPoint](../guides/office.md) for what each draws.
 | `diagramforge.reveal.parts(svg)`, `stage(svg, plan)` | The parts of a drawing, and the drawing staged step by step ([Step-by-step reveal](../guides/reveal.md)) |
 | `diagramforge.graphviz.svg(source, style)` | A book's Graphviz figure as SVG in the house style ([Book figures](../guides/book-figures.md)) |
 
+## Drawings to scale
+
+`diagramforge.scaled` draws what a program has calculated, at its own coordinates, with only the
+standard library ([Drawings to scale](../guides/scaled-drawings.md)).
+
+| Name | What it does |
+| --- | --- |
+| `scaled.beam_svg(beam, look=...)` | A `Beam` with its supports, loads, dimensions and diagrams as a standalone, byte-stable SVG |
+| `scaled.beam_rows(beam, width, look=...)`, `plot_rows(plot, width, height, look=...)` | The same beam, and one of its diagrams, as rows of `(text, style)` runs for a terminal |
+| `scaled.plan_rows(marks, low, high, width, height)` | Elements in plan, each a `PlanMark`, as rows for a terminal |
+| `scaled.leading(plot)` | The curve with the largest value of a diagram, and the index of that value |
+| `scaled.Canvas`, `Axis`, `svg_document`, `DotCanvas` | The marks the drawings are made of, for a caller's own symbols |
+
 ## The host
 
 `diagramforge.host` gives DiagramForge its caller's look: `set_host`, `use_host` and the

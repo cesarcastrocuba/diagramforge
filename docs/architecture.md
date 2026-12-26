@@ -70,6 +70,9 @@ relations:
   outside the package, in `docsite/`.
 - **Types stay together by pack.** `packs.py` is the one list of packs and types; the YAML names
   only its `type`.
+- **Drawings to scale skip the pipeline.** `scaled/` draws a caller's own positions and values, so
+  there is no YAML, layout or `Scene`. It imports nothing but the standard library, and the package
+  loads its public names when they are first used, so it starts at once (`DG-DEC-011`).
 - **Deterministic.** The same YAML gives the same bytes: golden SVG files in `tests/fixtures`
   hold every kind of diagram, and a change to one is a change to every published diagram of that
   kind.

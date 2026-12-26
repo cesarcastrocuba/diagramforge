@@ -28,6 +28,7 @@ Where things are in the repository, and which file to open for a given change.
 | Import | `importers.py` (Mermaid, D2), `drawio_import.py`, `plantuml.py`, `svg_import.py`, `recognise.py`, `compare.py` |
 | Measure | `report.py` |
 | Books and videos | `graphviz.py`, `reveal.py` |
+| Draw to scale what a program calculated | `scaled/`: `canvas.py` (SVG marks), `beam.py`, `text.py` (terminal), `plan.py`; only the standard library |
 | The command | `cli.py`, `__main__.py`; `packs.py` lists the packs |
 | This site | `sitepages.py` (draws the examples) |
 
