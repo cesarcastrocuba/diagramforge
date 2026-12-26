@@ -93,9 +93,11 @@ and writes each part's step as `data-df-step`; the caller decides when each step
 ```text
 diagramforge reveal assets/diagrams/src/ch03-add-loop.dot                  # list the parts
 diagramforge reveal assets/diagrams/src/ch03-add-loop.dot --plan "d | s | i | v adr" -o staged.svg
+diagramforge reveal payments.yaml --plan "shopper | api | db merchant" -o staged.svg
 ```
 
-An edge comes with the later of its two ends, a cluster with the first node inside it, and a node
+A DiagramForge diagram (YAML or a Markdown block) is drawn with stable ids first: each element,
+relation (`from->to`) and boundary is its own group, and its labels come with it. An edge comes with the later of its two ends, a cluster with the first node inside it, and a node
 the plan does not name is there from the start. MediaForge uses it for its chapter videos.
 
 ## Drawings to scale

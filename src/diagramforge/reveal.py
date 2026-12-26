@@ -11,9 +11,12 @@ Two kinds of SVG have parts:
 - Graphviz SVG (the books' figures, :func:`diagramforge.graphviz.svg`): every ``<g>`` of class
   ``node``, ``edge`` or ``cluster``, named by its ``<title>``: the node's name, ``a->b`` (or
   ``a--b``) for an edge, ``cluster_x`` for a cluster.
-- DiagramForge SVG drawn with stable ids: every ``<g>`` that carries ``data-df-id`` and
+- DiagramForge SVG drawn with stable ids (``scene_to_svg(scene, ids="")``, or
+  :func:`diagram_svg` for a YAML source): every ``<g>`` that carries ``data-df-id`` and
   ``data-df-kind`` (``node``, ``edge`` or ``group``), with ``data-df-source`` and
-  ``data-df-target`` on a relation.
+  ``data-df-target`` on a relation. An element is named by its model id, a relation
+  ``source->target``, a boundary by its id. A label drawn above every shape (a relation's label
+  or pill, a boundary's title) names its part with ``data-df-for`` and takes the same step.
 
 A plan is a list of steps, each a list of part names; the first step is 1. A part that the plan
 does not name takes its step from the parts it belongs to:
@@ -33,7 +36,7 @@ import xml.etree.ElementTree as ET
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-__all__ = ["Part", "RevealError", "Staged", "inline", "parts", "stage"]
+__all__ = ["Part", "RevealError", "Staged", "diagram_svg", "inline", "parts", "stage"]
 
 SVG_NS = "http://www.w3.org/2000/svg"
 XLINK_NS = "http://www.w3.org/1999/xlink"
@@ -83,11 +86,21 @@ def _parse(svg: str) -> ET.Element:
         raise RevealError(f"not a readable SVG: {error}") from error
 
 
+def _shapes(element: ET.Element):
+    """Every element drawn under ``element``, without entering a nested ``<svg>`` (an icon draws
+    in its own coordinates; the nested element itself stands for it, at its x, y, width, height)."""
+    for child in element:
+        yield child
+        if child.tag.removeprefix(_SVG) != "svg":
+            yield from _shapes(child)
+
+
 def _box(group: ET.Element) -> tuple[float, float, float, float] | None:
-    """The bounding box of the points a group draws (paths, polygons, ellipses, rectangles, text)."""
+    """The bounding box of the points a group draws (paths, polygons, lines, ellipses, circles,
+    rectangles and nested pictures)."""
     xs: list[float] = []
     ys: list[float] = []
-    for element in group.iter():
+    for element in _shapes(group):
         tag = element.tag.removeprefix(_SVG)
         if tag in ("path", "polygon", "polyline"):
             numbers = [
@@ -95,12 +108,16 @@ def _box(group: ET.Element) -> tuple[float, float, float, float] | None:
             ]
             xs += numbers[0::2]
             ys += numbers[1::2]
-        elif tag == "ellipse":
+        elif tag == "line":
+            xs += [float(element.get("x1", 0)), float(element.get("x2", 0))]
+            ys += [float(element.get("y1", 0)), float(element.get("y2", 0))]
+        elif tag in ("ellipse", "circle"):
             cx, cy = float(element.get("cx", 0)), float(element.get("cy", 0))
-            rx, ry = float(element.get("rx", 0)), float(element.get("ry", 0))
+            rx = float(element.get("rx", element.get("r", 0)))
+            ry = float(element.get("ry", element.get("r", 0)))
             xs += [cx - rx, cx + rx]
             ys += [cy - ry, cy + ry]
-        elif tag == "rect":
+        elif tag in ("rect", "svg"):
             x, y = float(element.get("x", 0)), float(element.get("y", 0))
             xs += [x, x + float(element.get("width", 0))]
             ys += [y, y + float(element.get("height", 0))]
@@ -143,6 +160,23 @@ def _groups(root: ET.Element) -> list[tuple[ET.Element, Part]]:
                 name = f"{source}->{target}"
         found.append((group, Part(kind, name, source, target, _box(group))))
     return found
+
+
+def diagram_svg(source: str, *, prefix: str = "", style: str | None = None) -> str:
+    """A DiagramForge diagram (its YAML source) drawn with stable ids, ready for :func:`stage`.
+
+    ``prefix`` starts every ``id``, so two inline drawings on one page stay apart. A diagram the
+    model refuses raises :class:`RevealError`.
+    """
+    from diagramforge.layout import build_scene
+    from diagramforge.model import DiagramError, parse_diagram
+    from diagramforge.svg import scene_to_svg
+
+    try:
+        scene = build_scene(parse_diagram(source), style=style)
+    except DiagramError as error:
+        raise RevealError(str(error)) from error
+    return scene_to_svg(scene, ids=prefix)
 
 
 def parts(svg: str) -> list[Part]:
@@ -209,6 +243,11 @@ def stage(svg: str, plan: Sequence[Sequence[str]]) -> Staged:
     for group, part in groups:
         group.set("data-df-step", str(steps[part.name]))
         group.set("data-df-part", part.name)
+    # A label drawn above every shape names its part with data-df-for and appears with it.
+    for group in root.iter(f"{_SVG}g"):
+        owner = group.get("data-df-for")
+        if owner in steps and group.get("data-df-step") is None:
+            group.set("data-df-step", str(steps[owner]))
     return Staged(ET.tostring(root, encoding="unicode"), len(plan), found)
 
 
