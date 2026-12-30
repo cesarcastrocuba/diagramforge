@@ -47,5 +47,5 @@ jobs:
       expose-token: true
       site-dir: _docsite/_site
       deploy: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
-      check-pages: getting-started.html packs/types.html packs/architecture/c4-container.html examples/samples.html reference/commands.html project/status.html
+      check-pages: getting-started.html packs/index.html packs/architecture/c4-container.html examples/samples.html reference/commands.html project/status.html
       product: diagramforge

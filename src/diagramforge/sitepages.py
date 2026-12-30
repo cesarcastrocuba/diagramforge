@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import re
+from collections.abc import Callable
 from html import escape
 
 from diagramforge.layout import build_scene
@@ -21,17 +22,30 @@ _EXAMPLE = re.compile(r"^```yaml\n(type:.*?)^```\n", re.S | re.M)
 _EMBEDDED = re.compile(r"^````markdown\n```diagram\n(type:.*?)^```\n````\n", re.S | re.M)
 
 
-def drawing(source: str) -> str:
-    """One YAML example drawn as an ``<img>`` with the diagram's own alt text."""
+Render = Callable[[str, str, str, str], str]
+"""How a site shows an example: ``(image, source, block, kind) -> text``, where ``image`` is the
+``<img>``, ``source`` what the reader copies, ``block`` the example's Markdown and ``kind``
+``yaml`` or ``markdown`` (a ``diagram`` block inside a draft)."""
+
+
+def image(source: str) -> str:
+    """One YAML example drawn as an ``<img>`` (an SVG data URL) with the diagram's own alt text."""
 
     diagram = parse_diagram(source)
     svg = scene_to_svg(build_scene(diagram))
     data = base64.b64encode(svg.encode("utf-8")).decode("ascii")
     alt = getattr(diagram, "alt", None) or getattr(diagram, "title", None) or "Diagram"
-    return (
-        f'<figure class="diagram-example"><img src="data:image/svg+xml;base64,{data}" '
-        f'alt="{escape(str(alt), quote=True)}" loading="lazy"></figure>\n\n'
-    )
+    return f'<img src="data:image/svg+xml;base64,{data}" alt="{escape(str(alt), quote=True)}" loading="lazy">'
+
+
+def drawing(source: str) -> str:
+    """One YAML example drawn as a figure."""
+
+    return f'<figure class="diagram-example">{image(source)}</figure>\n\n'
+
+
+def _above(img: str, source: str, block: str, kind: str) -> str:
+    return f'<figure class="diagram-example">{img}</figure>\n\n' + block
 
 
 def example_sources(markdown: str) -> list[str]:
@@ -42,8 +56,11 @@ def example_sources(markdown: str) -> list[str]:
     return [source for _, source in sorted(found)]
 
 
-def draw_examples(markdown: str) -> str:
-    """Put the drawing of every complete YAML example above its source block."""
+def draw_examples(markdown: str, render: Render = _above) -> str:
+    """Draw every complete YAML example: by default the drawing above its source block; ``render``
+    lets a site show the drawing and its source its own way (tabs on the documentation site)."""
 
-    drawn = _EXAMPLE.sub(lambda match: drawing(match.group(1)) + match.group(0), markdown)
-    return _EMBEDDED.sub(lambda match: drawing(match.group(1)) + match.group(0), drawn)
+    drawn = _EXAMPLE.sub(lambda m: render(image(m.group(1)), m.group(1), m.group(0), "yaml"), markdown)
+    return _EMBEDDED.sub(
+        lambda m: render(image(m.group(1)), f"```diagram\n{m.group(1)}```\n", m.group(0), "markdown"), drawn
+    )

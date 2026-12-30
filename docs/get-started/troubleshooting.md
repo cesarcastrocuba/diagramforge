@@ -19,7 +19,7 @@ every `at` and let the automatic layout place them ([Layout and routing](../conc
 `icon 'azure/aks' is not synced; run diagramforge icons sync azure`. Vendor icons are downloaded
 once into the icon cache after you accept the vendor's terms:
 
-```text
+```bash
 diagramforge icons status
 diagramforge icons sync azure --accept-terms
 ```
@@ -33,7 +33,7 @@ Without network access, sync from a local copy of the vendor archive with `--sou
 PDF and PNG need the `pdf` extra (WeasyPrint and pypdf, which need the Pango and Cairo system
 libraries), and PNG also needs `pdftoppm` from Poppler. On Debian or Ubuntu:
 
-```text
+```bash
 sudo apt-get install libpango-1.0-0 libpangocairo-1.0-0 libcairo2 poppler-utils
 ```
 

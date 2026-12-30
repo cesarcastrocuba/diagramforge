@@ -31,7 +31,34 @@ def test_every_type_has_its_own_page_cut_from_its_pack(site):
         for name in pack.types:
             page = (site / "packs" / pack.name / f"{name}.md").read_text(encoding="utf-8")
             assert f"Type `{name}`" in page
-            assert 'class="diagram-example"' in page
+            assert 'class="site-figure"' in page and "## Description {#description}" in page
+            assert "## Example {#example}" in page, name
+
+
+def test_one_page_lists_the_packs_and_every_type(site):
+    page = (site / "packs" / "index.qmd").read_text(encoding="utf-8")
+    assert page.count('<tr data-filter-value=') == sum(len(p.types) for p in PACKS)
+    assert 'data-site-filter="Generic"' in page and "## Description" in page
+    assert not (site / "packs" / "types.md").exists()
+    assert "location.replace" in (site / "packs" / "types.html").read_text(encoding="utf-8")
+    config = (site / "_quarto.yml").read_text(encoding="utf-8")
+    assert "All diagram types" not in config and "packs/types.md" not in config
+
+
+def test_samples_open_in_the_viewer_and_the_faq_folds(site):
+    samples = (site / "examples" / "samples.qmd").read_text(encoding="utf-8")
+    assert samples.count('class="site-gallery-card site-diagram"') >= len(PACKS)
+    faq = (site / "get-started" / "faq.md").read_text(encoding="utf-8")
+    assert faq.count('<details class="site-card site-qa"') == 6 and "## Starting out" in faq
+
+
+def test_commands_are_shell_blocks_with_a_copy_button():
+    from pathlib import Path
+
+    root = Path(build.REPO)
+    for path in [root / "README.md", *(p for p in (root / "docs").rglob("*.md") if "specs" not in p.parts)]:
+        for block in re.findall(r"^```text\n(.*?)^```", path.read_text(encoding="utf-8"), re.S | re.M):
+            assert not block.lstrip().startswith(("diagramforge", "pip ", "sudo ")), path
 
 
 def test_every_link_of_the_generated_pages_resolves(site):

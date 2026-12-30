@@ -42,7 +42,7 @@ relations:
 
 ## 2. Check it
 
-```text
+```bash
 diagramforge check payments.yaml
 ```
 
@@ -52,10 +52,12 @@ exit code is 1 when there is an error. Write `labels` instead of `label` and it 
 
 ## 3. Draw it
 
-```text
-diagramforge render payments.yaml                     # payments.svg beside the YAML
+```bash
+# payments.svg beside the YAML
+diagramforge render payments.yaml
 diagramforge render payments.yaml --to pdf -o out/payments.pdf
-diagramforge render payments.yaml --to drawio         # open and edit it in draw.io
+# open and edit it in draw.io
+diagramforge render payments.yaml --to drawio
 ```
 
 `--to` takes `svg`, `png`, `pdf`, `drawio` or `mermaid`. An SVG or PNG carries its YAML inside, so
@@ -64,6 +66,6 @@ diagramforge render payments.yaml --to drawio         # open and edit it in draw
 ## 4. Next steps
 
 - [Writing a diagram](../concepts/writing.md): every field, the legend, boundaries, icons.
-- [All diagram types](../packs/types.md): pick the type for what you want to show.
+- [Packs and types](../packs/types.md): pick the type for what you want to show.
 - [Diagrams in documents](../guides/in-documents.md): the same YAML inside a DocForge draft.
 - [Quality report and checks](../guides/quality.md): measure a diagram and check it in CI.

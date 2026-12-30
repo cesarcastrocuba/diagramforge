@@ -8,11 +8,13 @@ page. MediaForge uses it for its chapter videos.
 
 ## The command
 
-```text
-diagramforge reveal assets/diagrams/src/ch03-add-loop.dot                  # list the parts
+```bash
+# list the parts
+diagramforge reveal assets/diagrams/src/ch03-add-loop.dot
 diagramforge reveal assets/diagrams/src/ch03-add-loop.dot --plan "d | s | i | v adr" -o staged.svg
 diagramforge reveal payments.yaml --plan "shopper | api | db merchant" -o staged.svg
-diagramforge reveal case.md --block 2                                       # a Markdown file's 2nd diagram
+# a Markdown file's 2nd diagram
+diagramforge reveal case.md --block 2
 ```
 
 The file is one of:
@@ -28,7 +30,7 @@ first step is 1.
 
 To draw a diagram with stable ids without staging it, for a page that reveals it itself:
 
-```text
+```bash
 diagramforge render payments.yaml --to svg --ids --prefix pay-
 ```
 

@@ -1,5 +1,8 @@
 # Contributing
 
+How to propose a change to DiagramForge: the branch, the checks to run and what a pull request
+records.
+
 1. Read [`AGENTS.md`](AGENTS.md).
 2. Branch from `main` as `<type>/<topic>` (for example `feat/timeline-diagram`); the pull request
    title is a Conventional Commit.
