@@ -21,7 +21,7 @@ versions use semantic versioning.
   with a *Description* heading; a type's page has Description, Example and Fields and checks. The
   FAQ folds its questions into cards by group, and the Project pages take the platform's look
   (CoreForge `CF-DEC-019`). The command examples are shell blocks with a *Copy* button.
-- Pins CoreForge `v0.26.0` (`4611fff`) and DesignForge `v0.21.0` (`c7f0eb7`) everywhere they are
+- Pins CoreForge `v0.27.0` (`1bdb39e`) and DesignForge `v0.23.0` (`6253eeb`) everywhere they are
   used.
 
 ## [0.12.1] - 2026-12-30
