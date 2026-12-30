@@ -150,7 +150,7 @@ series:
 ```
 ````
 
-Every block takes the same size, chosen from the tallest column. The key under
+Every block takes the same size, chosen from the tallest column. The key beside
 the chart has one swatch per series and an outlined block for `unit`, what a
 block stands for, with `note` as a caveat (`= one pod (illustrative)`); `legend:
 none` hides it. Up to 8 steps, 4 series and 12 units per cell, with the counts of
