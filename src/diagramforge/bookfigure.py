@@ -18,6 +18,7 @@ neither.
 from __future__ import annotations
 
 import copy
+import dataclasses
 import hashlib
 import json
 import re
@@ -31,7 +32,9 @@ from typing import Iterator
 __all__ = ["LOOK", "book_tokens", "look_digest", "render_png", "scene", "svg"]
 
 LOOK = {
-    "version": 1,
+    "version": 2,
+    # Book pages print figures narrower than DiagramForge's own canvas: text is drawn larger.
+    "text_scale": 1.25,
     "text": "#1f2933",
     "muted": "#3e4c59",
     "border": "#7b8794",
@@ -98,6 +101,13 @@ def _replace(target: dict, value: dict) -> None:
     target.update(copy.deepcopy(value))
 
 
+def _one_more_line(wrap):
+    def wrapped(text, width, size, limit):
+        return wrap(text, width, size, limit + 1)
+
+    return wrapped
+
+
 @contextmanager
 def _book_look() -> Iterator[None]:
     """Draw with the book look, then put DiagramForge's own look back.
@@ -106,7 +116,7 @@ def _book_look() -> Iterator[None]:
     to those module values for the drawing and restored afterwards.
     """
 
-    from diagramforge import dataflow, host, infographic, layout, mindmap, swimlane
+    from diagramforge import dataflow, host, infographic, kit, layout, mindmap, swimlane
 
     tokens = book_tokens()
     diagram = tokens.data["diagram"]
@@ -131,6 +141,16 @@ def _book_look() -> Iterator[None]:
         (dataflow, "TRUST_STROKE", diagram["dataflow"]["trust"]["stroke"]),
         (swimlane, "LANE_FILLS", tuple(diagram["swimlane"][k]["fill"] for k in ("lane_even", "lane_odd"))),
     ]
+    scale = LOOK["text_scale"]
+    for module, names in ((kit, ("LINE_H", "LABEL_SIZE", "TEXT_SIZE")),
+                          (infographic, ("LINE_H", "LABEL_SIZE", "TEXT_SIZE")),
+                          (mindmap, ("LINE_H",)), (layout, ("LABEL_SIZE",))):
+        values += [(module, name, getattr(module, name) * scale) for name in names]
+    # Larger text needs room: one more line before a text is cut, and the block label scaled too.
+    values += [(module, name, _one_more_line(getattr(module, name))) for module, name in ((kit, "wrap"),
+                                                                                       (infographic, "_wrap"))]
+    defaults = kit.block.__defaults__
+    values.append((kit.block, "__defaults__", defaults[:-1] + (defaults[-1] * scale,)))
     saved_dicts = [(target, copy.deepcopy(target)) for target, _ in dicts]
     saved_values = [(module, name, getattr(module, name)) for module, name, _ in values]
     try:
@@ -155,9 +175,13 @@ def scene(source: str):
 
     with _book_look():
         try:
-            return build_scene(parse_diagram(source), caption=False)
+            drawn = build_scene(parse_diagram(source), caption=False)
         except DiagramError as error:
             raise SystemExit(f"invalid DiagramForge source: {error}") from error
+    # A pyramid's side texts stand in free space: no white panel on the book's tinted page.
+    drawn.labels = [dataclasses.replace(label, fill="none") if _SIDE.fullmatch(label.id) else label
+                    for label in drawn.labels]
+    return drawn
 
 
 def svg(source: str) -> str:
@@ -174,6 +198,7 @@ def _transparent(text: str) -> str:
     return re.sub(r'(<rect\b[^>]*?)fill="#[0-9A-Fa-f]{6}"', r'\1fill="none"', text, count=1)
 
 
+_SIDE = re.compile(r"level-\d+-text")
 _SIZE = re.compile(r'width="([\d.]+)(?:pt)?"[^>]*?height="([\d.]+)(?:pt)?"')
 
 

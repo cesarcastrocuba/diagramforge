@@ -12,10 +12,13 @@ versions use semantic versioning.
 - `sitepages.image(source)` (an example drawn as an `<img>`) and `sitepages.draw_examples(markdown,
   render)`: a site chooses how it shows each drawing with its source (`DG-DEC-013`).
 - Book figures from DiagramForge types: a book may keep `assets/diagrams/src/<name>.yaml` beside its Graphviz sources. `diagramforge graphviz` (`handbookforge diagrams`) renders it to the same transparent PNG and manifest, and `--check` verifies it without a renderer (`diagramforge.bookfigure`, `DG-DEC-014`).
+- In the book look, text is drawn 25% larger (book pages print a figure narrower than its canvas), a text may take one more line before it is cut, and a pyramid's side texts have no white panel.
 - The `book` house style: one look for the Graphviz and the YAML figures of the books (near-white nodes, slate lines and text, one blue accent, four light tints). `classic` and `transparent` compose exactly what they did, so no book changes until it switches with `--style book`.
 
 ### Changed
 
+- `bars`: a row is as tall as its label and text need, so two labels no longer overlap; rows that fitted before are unchanged (no golden SVG changes).
+- `responsibility`: the label column and the role columns widen to their longest name, so a row label or a role is no longer cut; matrices that fitted before are unchanged (no golden SVG changes).
 - Documentation site (`DG-DEC-013`): every drawing shows the YAML that draws it, in tabs *Diagram*,
   *YAML* and *Side by side*, with *Copy* and full screen (DesignForge `figure_block`); Samples is a
   gallery that opens each drawing beside its YAML, with previous and next. *All packs* and *All

@@ -44,7 +44,7 @@ def test_yaml_svg_uses_the_look_and_restores_diagramforge():
     )
     drawing = bookfigure.svg(YAML)
     assert bookfigure.LOOK["tints"][0][1] in drawing or bookfigure.LOOK["accent"] in drawing
-    assert "Identity restored" in drawing
+    assert "Identity" in drawing and "restored" in drawing
     after = (
         json.dumps(layout.DIAGRAM_STYLES, sort_keys=True),
         json.dumps(dataflow.DATAFLOW_STYLES, sort_keys=True),
