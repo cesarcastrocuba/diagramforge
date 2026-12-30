@@ -13,8 +13,10 @@ from diagramforge.model import DIAGRAM_TYPE_NAMES
 from diagramforge.packs import PACKS, all_types, get_pack, pack_names, pack_of
 
 # The pack names DocForge uses for its document packs, plus the infographic pack that serves its
-# learning documents (DG-DEC-006): a diagram pack never takes another name.
-DOCFORGE_PACK_NAMES = {"generic", "architecture", "security", "curriculum", "presentation", "proposal", "infographic"}
+# learning documents (DG-DEC-006) and the infrastructure and data packs of the cloud and data books
+# (DG-DEC-012): a diagram pack never takes another name.
+DOCFORGE_PACK_NAMES = {"generic", "architecture", "security", "curriculum", "presentation", "proposal", "infographic",
+                       "infrastructure", "data"}
 
 
 def test_every_type_is_in_exactly_one_pack():
@@ -63,3 +65,11 @@ def test_the_docs_have_one_page_per_pack_and_the_overview_lists_every_type():
         assert f"({pack.name}.md)" in overview
         for diagram_type in pack.types:
             assert f"[`{diagram_type}`]({pack.name}.md#" in overview
+
+
+def test_a_moved_type_names_its_new_pack():
+    from diagramforge.packs import MOVED
+
+    for diagram_type, (old, new) in MOVED.items():
+        assert pack_of(diagram_type) == new
+        assert diagram_type not in get_pack(old).types

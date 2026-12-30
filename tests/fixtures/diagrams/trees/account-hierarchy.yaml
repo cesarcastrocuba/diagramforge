@@ -1,0 +1,18 @@
+type: account-hierarchy
+title: Accounts grouped by environment and sensitivity
+alt: The organization root holds five groups; each account inherits the policies of its group.
+note: An account inherits the policies of the group it is placed in.
+nodes:
+  - {id: root, label: Organization root, text: guardrails for everyone}
+  - {id: prod, label: Production, text: "policy: strict", parent: root}
+  - {id: pay, label: Payment-related, text: "policy: strictest", parent: root, tone: critical}
+  - {id: nonprod, label: Non-production, text: "policy: standard", parent: root}
+  - {id: shared, label: Shared, text: "policy: platform teams", parent: root}
+  - {id: sandbox, label: Sandbox, text: "loose, no link to production", parent: root}
+  - {id: a1, label: Order platform, parent: prod}
+  - {id: a2, label: Data platform, parent: prod}
+  - {id: a3, label: Payments, parent: pay}
+  - {id: a4, label: Order platform test, parent: nonprod}
+  - {id: a5, label: Network hub, parent: shared}
+  - {id: a6, label: Logging, parent: shared}
+  - {id: a7, label: Team sandboxes, parent: sandbox}

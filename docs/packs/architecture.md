@@ -1,6 +1,6 @@
 # Architecture pack
 
-The diagram types of software, solution and enterprise architecture: C4, deployment, layers, capabilities, value streams, domains, classes and entities, states and module dependencies. See [Diagram types](types.md) for every pack. On the documentation site each example is drawn above its YAML.
+The diagram types of software, solution and enterprise architecture: C4, layers, capabilities, value streams, domains, classes, states, module dependencies, use cases and event flows. Two types moved to packs of their own field, with their YAML unchanged: `deployment` and the cloud styles to the [infrastructure pack](infrastructure.md#deployment), `er-diagram` to the [data pack](data.md#entity-relationship-diagrams). See [Diagram types](types.md) for every pack. On the documentation site each example is drawn above its YAML.
 
 ## C4 context
 
@@ -67,47 +67,20 @@ relations:
   - {from: pricing, to: db, label: Reads and writes, technology: JDBC}
 ```
 
-## Deployment
-
-A `deployment` diagram describes the physical view. `nodes` replace
-`boundaries`: a node may hold elements and other nodes. Each node is a solid
-frame whose top-left label carries its technology as
-`[Deployment Node: <technology>]`; nested frames keep `BOUNDARY_PAD` of room per
-level, and the grid widens the gaps where nested frames need it.
-
-```yaml
-type: deployment
-title: Production, West Europe
-nodes:
-  - {id: azure, label: Microsoft Azure, technology: West Europe, contains: [aks, sql]}
-  - {id: aks, label: AKS cluster, technology: Kubernetes 1.29, contains: [api]}
-  - {id: sql, label: Azure SQL, technology: Business Critical, contains: [db]}
-elements:
-  - {id: api, kind: container, label: Payments API, technology: Java, description: Receives order payments, at: [0, 0]}
-  - {id: db, kind: database, label: Transactions DB, technology: Azure SQL, at: [0, 1]}
-relations:
-  - {from: api, to: db, label: Reads and writes, technology: JDBC}
-```
-
-Allowed element kinds are `container`, `database`, `queue`, `system` and
-`person`. Validation reports an unknown id, a node that contains itself directly
-or through a cycle (`diagram_node_cycle`), a member in two parents
-(`diagram_node_parent`), and a frame that covers a foreign element or intersects
-a sibling frame. Members of a node stay together under `layout: auto`; the
-placement runs from the innermost node out. `boundaries` is an error for a
-deployment diagram, and `nodes` is an error for every other type.
-
 ## The 4+1 view model
 
-| 4+1 view | DocForge type |
-| --- | --- |
-| Logical | `c4-component` (and `c4-container`) |
-| Development | `c4-container`, `c4-component` |
-| Physical | `deployment` |
-| Process | `sequence` |
-| Scenarios (+1) | `sequence` |
+Kruchten's five views are all drawn with existing types; the physical view moves with
+`deployment` to the [infrastructure pack](infrastructure.md).
 
-`sequence` is in the [generic pack](generic.md#sequence).
+| 4+1 view | Diagram types |
+| --- | --- |
+| Logical | `class-diagram`, `c4-component` (and `c4-container`) |
+| Development | `module-dependencies`, `c4-container`, `c4-component` |
+| Process | `sequence`, `state-machine`, `swimlane` |
+| Physical | [`deployment`](infrastructure.md#deployment) |
+| Scenarios (+1) | [`use-case`](#use-case-diagrams), `sequence` |
+
+`sequence` and `swimlane` are in the [generic pack](generic.md#sequence).
 
 ## Layered views
 
@@ -278,33 +251,6 @@ cycle and a multiplicity on a generalization or realization
 through a third box (`diagram_line_crosses_element`); place the boxes with `at`
 to clear it.
 
-## Entity-relationship diagrams
-
-An `er-diagram` uses the Information Engineering (crow's foot) notation of James
-Martin and Clive Finkelstein. Each entity lists its attributes; prefix a key with
-`PK` or `FK`. At each end of a relationship, the outer symbol is the minimum (a
-circle for zero, a bar for one) and the inner symbol the maximum (a bar for one,
-a crow's foot for many): `one`, `zero-or-one`, `one-or-many`, `zero-or-many` or
-`many` (or `1`, `0..1`, `1..*`, `0..*`). `identifying: false` draws a
-non-identifying relationship dashed.
-
-````markdown
-```diagram
-type: er-diagram
-title: "Ordering schema"
-entities:
-  - {id: customer, name: customer, attributes: ["PK customer_id", "email"]}
-  - {id: order, name: order, attributes: ["PK order_id", "FK customer_id", "status"]}
-  - {id: line, name: order_line, attributes: ["PK order_id", "PK line_no", "sku", "quantity"]}
-relations:
-  - {from: customer, to: order, from_cardinality: one, to_cardinality: zero-or-many, label: places}
-  - {from: order, to: line, from_cardinality: one, to_cardinality: one-or-many, label: contains}
-```
-````
-
-An entity lists attributes only. `validate` warns when an entity has no primary
-key (`diagram_er_rule`).
-
 ## State machines
 
 A `state-machine` follows the UML 2.5.1 behavior state machine notation (clause
@@ -404,105 +350,82 @@ warns about each cycle, a repeated dependency and, when `layers` lists the layer
 from top to bottom, a dependency from a lower layer to a higher one
 (`diagram_dependency_rule`).
 
-## Cloud styles
+## Use case diagrams
 
-Set `style: cloud` on a `deployment` diagram to render vendor icons from synced
-icon packs alongside group frames styled with each provider's conventions.
+Use a `use-case` diagram for who uses a system for what, the classic view of the scenarios (+1)
+of the 4+1 model. It follows UML 2.5.1, clause 18: the `system` is a rectangle, each of its
+`cases` an ellipse inside it, each of its `actors` a stick figure outside it (`side: left`, the
+default, or `right`), and each entry of `links` joins an actor to a use case it takes part in.
+`relations` between use cases are `include` (a dashed arrow from the base to the included case),
+`extend` (from the extension to the base, with an optional `condition`) and `generalization` (a
+hollow triangle at the parent); an actor's `parent` draws a generalization between actors. The
+layout is automatic: use cases in the order written, in one column (two from seven on).
 
-### AWS
-
-Use the `aws` icon pack when documenting workloads deployed on Amazon Web
-Services, grouping services inside AWS region, account, or VPC nodes.
-
-```yaml
-type: deployment
-title: "Fictional photo service on AWS"
-alt: "Users reach a CDN, which calls an API gateway and a function that stores photos in a bucket and metadata in a table, inside one region."
-style: cloud
-elements:
-  - {id: cdn, kind: container, label: "CDN", technology: "Amazon CloudFront", icon: aws/cloudfront, description: "Caches and serves photos", at: [0, 0]}
-  - {id: api, kind: container, label: "Photo API", technology: "Amazon API Gateway", icon: aws/api-gateway, description: "Accepts uploads", at: [0, 1]}
-  - {id: fn, kind: container, label: "Upload function", technology: "AWS Lambda", icon: aws/lambda, description: "Checks and stores each upload", at: [0, 2]}
-  - {id: bucket, kind: database, label: "Photo bucket", technology: "Amazon S3", icon: aws/s3, description: "Original photos", at: [1, 2]}
-  - {id: table, kind: database, label: "Photo metadata", technology: "Amazon DynamoDB", icon: aws/dynamodb, description: "Owner, size and tags", at: [1, 1]}
-nodes:
-  - {id: region, label: "eu-west-1", technology: "AWS region", contains: [api, fn, bucket, table], icon: aws/region}
+````markdown
+```diagram
+type: use-case
+title: Who uses the order platform for what
+alt: A shopper places, tracks and cancels orders; placing an order includes authorizing the payment, done with the payment provider.
+system: Order platform
+actors:
+  - {id: shopper, label: Shopper}
+  - {id: member, label: Loyalty member, parent: shopper}
+  - {id: psp, label: Payment provider, side: right}
+cases:
+  - {id: place, label: Place order}
+  - {id: track, label: Track order}
+  - {id: cancel, label: Cancel order}
+  - {id: points, label: Redeem points}
+  - {id: pay, label: Authorize payment}
+links:
+  - {actor: shopper, case: place}
+  - {actor: shopper, case: track}
+  - {actor: shopper, case: cancel}
+  - {actor: member, case: points}
+  - {actor: psp, case: pay}
 relations:
-  - {from: cdn, to: api, label: "Forwards uploads", technology: "HTTPS"}
-  - {from: api, to: fn, label: "Invokes", technology: "HTTPS"}
-  - {from: fn, to: bucket, label: "Stores photos"}
-  - {from: fn, to: table, label: "Writes metadata"}
+  - {from: place, to: pay, kind: include}
+  - {from: points, to: place, kind: extend, condition: member pays with points}
 ```
+````
 
-### Azure
+`validate` reports an unknown actor or use case, a relation of a use case to itself, a condition
+on anything but an extend, a cycle of generalizations and, as a warning, a use case with no actor
+and no relation.
 
-Use the `azure` icon pack when documenting Microsoft Azure topologies across
-subscriptions, virtual networks, and managed PaaS or AKS services.
+## Event flows
 
-```yaml
-type: deployment
-title: "Fictional order platform on Azure"
-alt: "An application gateway routes orders to a Kubernetes service that writes to an SQL database and publishes events to a service bus, inside one virtual network."
-style: cloud
-elements:
-  - {id: gateway, kind: container, label: "API gateway", technology: "Azure Application Gateway", icon: azure/application-gateways, description: "TLS ingress and routing", at: [0, 0]}
-  - {id: orders, kind: container, label: "Order service", technology: "Azure Kubernetes Service", icon: azure/aks, description: "Validates and stores orders", at: [0, 1]}
-  - {id: db, kind: database, label: "Orders database", technology: "Azure SQL Database", icon: azure/azure-sql, description: "System of record", at: [1, 0]}
-  - {id: queue, kind: queue, label: "Order events", technology: "Azure Service Bus", icon: azure/service-bus, description: "Outbox to downstream services", at: [1, 1]}
-nodes:
-  - {id: vnet, label: "Order VNet", technology: "10.20.0.0/16", contains: [gateway, orders, db, queue], icon: azure/virtual-networks}
-relations:
-  - {from: gateway, to: orders, label: "Routes requests", technology: "HTTP"}
-  - {from: orders, to: db, label: "Writes orders", technology: "TDS"}
-  - {from: orders, to: queue, label: "Publishes events", technology: "AMQP"}
+Use `event-flow` for who publishes and who consumes, and what happens when a message fails.
+Each mark has its own meaning: a `topic` (publish-subscribe) shows the number of its
+subscribers on its fan-out; a `queue` (point-to-point) is a square box with three bars;
+consumers that share a `group` (competing consumers) sit in a dashed frame; a channel's `retry`
+is a dotted orange path back to it, with its rule; its `dead_letter` is a red dashed box reached
+by a red `failed` arrow (`when` renames it). Producers sit left, channels in the middle and
+consumers right. Message order between two parties is a [`sequence`](generic.md#sequence).
+
+````markdown
+```diagram
+type: event-flow
+title: Topics, queues, retries and a dead-letter channel
+alt: The order service publishes to a topic read by loyalty and analytics, and to a settlement queue read by two competing consumers that retry until retries are exhausted, then send the message to a dead-letter channel.
+producers:
+  - {id: orders, label: Producer, text: order service}
+channels:
+  - id: events
+    label: "Topic: order events"
+    kind: topic
+    publishers: [orders]
+    publish_label: publish
+  - id: settlement
+    label: "Queue: settlement"
+    kind: queue
+    publishers: [orders]
+    retry: retry until retries are exhausted
+    dead_letter: {label: Dead-letter channel, text: owner reviews}
+consumers:
+  - {id: loyalty, label: "Subscriber A: loyalty", channel: events}
+  - {id: analytics, label: "Subscriber B: analytics", channel: events}
+  - {id: c1, label: Competing consumer 1, channel: settlement, group: settlement}
+  - {id: c2, label: Competing consumer 2, channel: settlement, group: settlement}
 ```
-
-### Google Cloud
-
-Use the `gcp` icon pack when documenting Google Cloud architectures inside
-project, region, or VPC boundaries.
-
-```yaml
-type: deployment
-title: "Fictional event pipeline on Google Cloud"
-alt: "A load balancer sends requests to a Cloud Run service, which publishes to Pub/Sub and stores results in Cloud SQL and Cloud Storage, inside one project."
-style: cloud
-elements:
-  - {id: lb, kind: container, label: "Load balancer", technology: "Cloud Load Balancing", icon: gcp/cloud-load-balancing, description: "Public HTTPS entry", at: [0, 0]}
-  - {id: run, kind: container, label: "Ingest service", technology: "Cloud Run", icon: gcp/cloud-run, description: "Parses incoming events", at: [0, 1]}
-  - {id: topic, kind: queue, label: "Events", technology: "Pub/Sub", icon: gcp/pubsub, description: "Fans events out", at: [0, 2]}
-  - {id: sql, kind: database, label: "Results", technology: "Cloud SQL", icon: gcp/cloud-sql, description: "Aggregated results", at: [1, 1]}
-  - {id: files, kind: database, label: "Raw files", technology: "Cloud Storage", icon: gcp/cloud-storage, description: "Original payloads", at: [1, 2]}
-nodes:
-  - {id: project, label: "events-prod", technology: "Google Cloud project", contains: [lb, run, topic, sql, files], icon: gcp/project}
-relations:
-  - {from: lb, to: run, label: "Routes requests", technology: "HTTPS"}
-  - {from: run, to: topic, label: "Publishes"}
-  - {from: run, to: sql, label: "Writes results"}
-  - {from: run, to: files, label: "Stores files"}
-```
-
-### Kubernetes
-
-Use the `k8s` icon pack when documenting cluster resources such as ingresses,
-services, deployments, config maps, and persistent volumes inside a namespace.
-
-```yaml
-type: deployment
-title: "Fictional shop in one namespace"
-alt: "An ingress routes traffic to the web service and its pods; the pods read a config map and write to a persistent volume claim, inside one namespace."
-style: cloud
-elements:
-  - {id: ing, kind: container, label: "Ingress", technology: "Ingress", icon: k8s/ingress, description: "Public entry for the shop", at: [0, 0]}
-  - {id: svc, kind: container, label: "web", technology: "Service", icon: k8s/service, description: "Stable address for the pods", at: [0, 1]}
-  - {id: deploy, kind: container, label: "web", technology: "Deployment, 3 pods", icon: k8s/deployment, description: "Serves the shop", at: [0, 2]}
-  - {id: cfg, kind: container, label: "web-config", technology: "ConfigMap", icon: k8s/config-map, description: "Feature flags and URLs", at: [1, 1]}
-  - {id: pvc, kind: database, label: "uploads", technology: "PersistentVolumeClaim", icon: k8s/persistent-volume-claim, description: "Customer uploads", at: [1, 2]}
-nodes:
-  - {id: ns, label: "shop", technology: "Namespace", contains: [ing, svc, deploy, cfg, pvc], icon: k8s/namespace}
-relations:
-  - {from: ing, to: svc, label: "Routes traffic", technology: "HTTP"}
-  - {from: svc, to: deploy, label: "Balances across pods", technology: "HTTP"}
-  - {from: deploy, to: cfg, label: "Reads settings", technology: "Volume mount"}
-  - {from: deploy, to: pvc, label: "Writes files", technology: "Volume mount"}
-```
+````

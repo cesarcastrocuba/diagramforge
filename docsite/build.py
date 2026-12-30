@@ -33,7 +33,7 @@ from coreforge.site import Link as LlmsLink
 from coreforge.site import llms_txt, robots_txt
 
 from diagramforge import sitepages
-from diagramforge.packs import PACKS
+from diagramforge.packs import MOVED, PACKS
 
 REPO = Path(__file__).resolve().parents[1]
 DOCS = REPO / "docs"
@@ -99,6 +99,7 @@ GET_STARTED: list[tuple[str, list[Page]]] = [
 """Get started, as on DocForge's site: the overview, then First steps, How it works and Help."""
 
 GUIDES: list[Page] = [
+    ("guides/which-type.md", "Which type to use", "signpost-split"),
     ("guides/in-documents.md", "Diagrams in documents", "file-earmark-richtext"),
     ("guides/office.md", "Word and PowerPoint", "file-earmark-slides"),
     ("guides/import.md", "Import a diagram", "box-arrow-in-down"),
@@ -463,6 +464,11 @@ def redirects(sections_map: dict[tuple[str, str], str]) -> dict[str, str]:
     for pack in PACKS:
         anchors = {a: f"packs/{pack.name}/{n}.html" for (p, a), n in sections_map.items() if p == pack.name}
         table[f"pack-{pack.name}.html"] = (f"packs/{pack.name}/index.html", anchors)
+    # A type that moved to another pack keeps its old address and its old section of the old pack.
+    for name, (old, new) in MOVED.items():
+        table[f"packs/{old}/{name}.html"] = (f"packs/{new}/{name}.html", {})
+        anchor = next(a for (p, a), n in sections_map.items() if p == new and n == name)
+        table[f"pack-{old}.html"][1][anchor] = f"packs/{new}/{name}.html"
     return sb.redirect_pages(SITE_URL, table)
 
 

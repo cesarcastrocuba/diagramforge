@@ -1,0 +1,23 @@
+type: use-case
+title: Who uses the order platform for what
+alt: A shopper places, tracks and cancels orders; placing an order includes authorizing the payment, done with the payment provider.
+system: Order platform
+actors:
+  - {id: shopper, label: Shopper}
+  - {id: member, label: Loyalty member, parent: shopper}
+  - {id: psp, label: Payment provider, side: right}
+cases:
+  - {id: place, label: Place order}
+  - {id: track, label: Track order}
+  - {id: cancel, label: Cancel order}
+  - {id: points, label: Redeem points}
+  - {id: pay, label: Authorize payment}
+links:
+  - {actor: shopper, case: place}
+  - {actor: shopper, case: track}
+  - {actor: shopper, case: cancel}
+  - {actor: member, case: points}
+  - {actor: psp, case: pay}
+relations:
+  - {from: place, to: pay, kind: include}
+  - {from: points, to: place, kind: extend, condition: member pays with points}

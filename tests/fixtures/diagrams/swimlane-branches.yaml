@@ -1,0 +1,34 @@
+type: swimlane
+title: Exception and risk acceptance path
+alt: An exception request goes from the team to security architects, then to the person whose authority matches the risk, into the register with an end date and owner, and is reviewed before expiry; exceptions renewed more than twice go to the design authority.
+lanes:
+  - {id: team, label: Requesting team}
+  - {id: arch, label: Security architects}
+  - {id: owner, label: Business director}
+  - {id: board, label: Board}
+  - {id: gov, label: Exception register}
+steps:
+  - {id: s, lane: team, kind: start}
+  - {id: req, lane: team, kind: task, label: "Request with compensating controls"}
+  - {id: assess, lane: arch, kind: task, label: "Assess within 2 working days"}
+  - {id: level, lane: arch, kind: decision, label: "Risk rating?"}
+  - {id: lead, lane: team, kind: task, label: "Team lead accepts"}
+  - {id: dir, lane: owner, kind: task, label: "Accepts, 12 months max, monitored condition", at: 5}
+  - {id: brd, lane: board, kind: task, label: "Board accepts", at: 4}
+  - {id: reg, lane: gov, kind: task, label: "End date and owner", at: 6}
+  - {id: rev, lane: gov, kind: decision, label: "Renewed > twice?", at: 7}
+  - {id: da, lane: arch, kind: task, label: "Design authority: fix or change standard", at: 8}
+  - {id: e, lane: gov, kind: end, at: 8}
+flows:
+  - {from: s, to: req}
+  - {from: req, to: assess}
+  - {from: assess, to: level}
+  - {from: level, to: lead, label: low}
+  - {from: level, to: dir, label: high}
+  - {from: level, to: brd, label: beyond}
+  - {from: lead, to: reg}
+  - {from: dir, to: reg}
+  - {from: brd, to: reg}
+  - {from: reg, to: rev, label: before expiry}
+  - {from: rev, to: da, label: "yes"}
+  - {from: rev, to: e, label: "no"}

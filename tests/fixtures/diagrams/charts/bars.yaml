@@ -1,0 +1,11 @@
+type: bars
+title: Store ransomware options against the board's tolerance
+alt: Only option C brings the P90 loss, 5 M€, under the 8 M€ tolerance.
+unit: M€
+markers:
+  - {at: 8, label: Board tolerance 8 M€}
+bars:
+  - {label: Baseline, text: no change, value: 21}
+  - {label: A, text: "EDR + managed 24x7, cost 1.6 M€", value: 14}
+  - {label: B, text: "Immutable store backups, cost 1.2 M€", value: 11}
+  - {label: C (approved), text: "B + zero trust supplier access, cost 2.3 M€", value: 5, highlight: true}

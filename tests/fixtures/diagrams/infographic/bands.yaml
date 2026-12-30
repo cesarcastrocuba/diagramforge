@@ -1,0 +1,9 @@
+type: bands
+title: Hardening in layers
+alt: Four hardening layers from admission to base image, with checks in pipelines across all of them.
+across: Checks in pipelines, every layer
+items:
+  - {label: Admission, text: "pod security, signed images"}
+  - {label: Cluster settings, text: "API, kubelet, roles"}
+  - {label: Host settings, text: "services, kernel, access"}
+  - {label: Base image, text: "minimal, patched"}

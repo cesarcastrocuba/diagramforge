@@ -14,7 +14,8 @@ elements itself. `diagramforge layout` prints the YAML with every computed `at`,
 
 ## Which type should I use?
 
-[All diagram types](../packs/types.md) lists the 26 types by pack, each with what it is for. Each
+[All diagram types](../packs/types.md) lists the 45 types by pack, each with what it is for, and
+[Which type to use](../guides/which-type.md) settles the close calls by the question a figure answers. Each
 type's page has a complete example; [Samples](../examples/samples.qmd) shows every type drawn.
 
 ## Can I bring a diagram from Mermaid, D2, draw.io or PlantUML?

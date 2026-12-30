@@ -30,6 +30,7 @@ from diagramforge.layout import (
     ScenePill,
     SceneText,
     box_text_color,
+    trapezoid_corners,
     box_text_center,
     frame_label_color,
     frame_label_lines,
@@ -261,6 +262,9 @@ def _shape(box: SceneBox) -> list[str]:
                 (x, y + h / 2),
             )
         )
+        return [f'<polygon points="{points}" {style}/>']
+    if box.shape == "trapezoid":
+        points = " ".join(f"{_n(px)},{_n(py)}" for px, py in trapezoid_corners(box))
         return [f'<polygon points="{points}" {style}/>']
     if box.shape == "store":
         # A data store: open on the right side, top, left and bottom drawn.
@@ -620,6 +624,9 @@ def _scene_label(label: SceneLabel) -> list[str]:
     if label.align == "left":
         x = label.x + 4
         anchor = "start"
+    elif label.align == "right":
+        x = label.x + label.w - 4
+        anchor = "end"
     else:
         x = label.x + label.w / 2
         anchor = "middle"

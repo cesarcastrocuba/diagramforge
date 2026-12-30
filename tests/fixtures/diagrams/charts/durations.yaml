@@ -1,0 +1,15 @@
+type: durations
+title: Recovering the minimum viable company
+alt: Identity, PKI, platforms and applications recover in sequence in 22 hours, within the 24-hour objective.
+unit: h
+start: 0
+end: 24
+note: "Before the vault: about 5 days (120 h), off this scale"
+markers:
+  - {at: 20, label: Online orders resume (h 20), tone: accent}
+  - {at: 24, label: Objective 24 h}
+tasks:
+  - {id: identity, label: Identity, start: 0, end: 6}
+  - {id: pki, label: PKI and secrets, start: 6, end: 9, after: [identity]}
+  - {id: platforms, label: Platforms and data, start: 9, end: 16, after: [pki]}
+  - {id: apps, label: Applications, start: 16, end: 22, after: [platforms]}

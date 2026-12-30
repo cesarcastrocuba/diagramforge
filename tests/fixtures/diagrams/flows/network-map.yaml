@@ -1,0 +1,19 @@
+type: network-map
+title: Regional hub and spokes
+alt: In region A, a regional hub holds firewalls, transit, DNS and egress; three spokes peer through it; the internet reaches it through the firewalls only and colocation hubs connect over an interconnect.
+region: Region A
+hub:
+  label: Regional hub
+  functions:
+    - {label: Firewalls, tone: critical}
+    - {label: Transit}
+    - {label: DNS}
+    - {label: Egress}
+spoke_label: peering through the hub
+spokes:
+  - {label: "Spoke: order platform prod", subnets: [app subnet, data subnet]}
+  - {label: "Spoke: data platform", subnets: [app subnet, data subnet]}
+  - {label: "Spoke: shared tooling", subnets: [app subnet, data subnet]}
+outside:
+  - {label: Internet, text: through firewalls only, side: left, link_style: dashed, tone: critical, to: Firewalls}
+  - {label: Colocation hubs, text: "stores, DCs", side: right, link_style: heavy, link_label: interconnect}

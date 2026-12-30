@@ -2,7 +2,7 @@
 
 The diagram types of security architecture, secure delivery and detection and response: how an
 attacker reaches a goal, what the controls or detections cover, and what happened during an
-incident. The `dataflow` type of the [generic pack](generic.md#data-flow), with its trust
+incident, and how an identity reaches a resource. The `dataflow` type of the [generic pack](generic.md#data-flow), with its trust
 boundaries, is the usual diagram of a threat model. See [Diagram types](types.md) for every pack.
 On the documentation site each example is drawn above its YAML.
 
@@ -101,3 +101,25 @@ Events are evenly spaced in the order you write them, not scaled to their times,
 hours of an incident do not take the page. The check warns when readable times (`HH:MM`, ISO
 dates and date-times) go backwards, when some events have no phase and when a figure has more
 than twelve events.
+
+## IAM access maps
+
+Use `iam-access` for how an identity reaches a resource: a chain of `steps` read left to right,
+each with a `kind` (`identity`, `issuer`, `policy`, `resource` or `step`). A policy step is
+emphasised and spells out `who` and `may`; `via` labels the arrow into a step; `denied` adds a red
+branch under a step with what is refused; `note` closes the drawing, such as the principle the
+chain applies.
+
+````markdown
+```diagram
+type: iam-access
+title: A workload reaches a resource without a stored secret
+alt: The order service is attested by the platform, which signs a token; a trust policy exchanges it for a short-lived credential to read stock.
+steps:
+  - {id: workload, label: Workload, text: order service, kind: identity}
+  - {id: platform, label: Platform identity, text: signs a token, kind: issuer, via: attested}
+  - {id: policy, label: Trust policy, text: token exchange, kind: policy, who: order service, may: read stock}
+  - {id: resource, label: Cloud resource, text: or partner API, kind: resource, via: short-lived credential}
+note: "No stored secret: every step is checked against the policy (least privilege)"
+```
+````

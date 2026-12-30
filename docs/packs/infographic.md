@@ -1,12 +1,13 @@
 # Infographic pack
 
 The diagram types to read at a glance: a few items laid out as numbered steps, a cycle, options
-side by side, a pyramid of levels, a timeline or key figures. Several of them together make a
+side by side, a pyramid of levels, a timeline, key figures, a funnel, stacked bands, before and
+after, a two by two grid, a radar or concentric rings. Several of them together make a
 one-page summary; DocForge's `infographic` document builds them from a book's study data, with no
 AI. See [Diagram types](types.md) for every pack. On the documentation site each example is drawn
 above its YAML.
 
-The six types share one model: a list of `items`, each with a `label`, an optional `text`, an
+The twelve types share one model: a list of `items`, each with a `label`, an optional `text`, an
 optional `value` (a figure, for `stats`) and the `link` and `note` every node may carry (a
 `#fragment`, a relative path or an `http(s)` address, and up to 600 characters shown on hover).
 The layout is automatic and fixed by the order of the items, there is no key, and each item takes
@@ -99,7 +100,8 @@ items:
 ## Pyramids
 
 Use `pyramid` for levels that build on each other, written from the narrow top to the wide base
-(2 to 6 items).
+(2 to 6 items). It is drawn as a real triangle: each level is numbered inside, and its label and
+text sit on the right, joined to the level by a line, so a short apex never cuts a name.
 
 ````markdown
 ```diagram
@@ -163,6 +165,133 @@ items:
     text: On the retained directory.
   - value: "18"
     label: Applications retired
+```
+````
+
+## Funnels
+
+Use `funnel` for a population that narrows stage by stage: third parties screened down to the few
+that get a technical review, leads down to customers (2 to 6 items, widest first). Each item shows
+its `label` and `value` in bold and its `text` below, inside a band that narrows to the bottom.
+
+````markdown
+```diagram
+type: funnel
+title: Third-party tiers
+alt: About 2,400 third parties are screened; about 60 critical ones get technical review.
+items:
+  - {label: All third parties, value: "~2,400", text: "Screening: sanctions, finances, basic posture"}
+  - {label: Moderate and low, value: "~2,130", text: "Questionnaire (moderate) or standard terms (low)"}
+  - {label: High, value: "210", text: "Independent assurance reports, SSO, SCIM"}
+  - {label: Critical, value: "~60", text: "Technical review and testing"}
+```
+````
+
+## Bands
+
+Use `bands` for layers stacked on each other, top to bottom, such as defence in depth or a
+hardening stack (2 to 6 items). `across` adds one tall box on the right for what spans every layer.
+
+````markdown
+```diagram
+type: bands
+title: Hardening in layers
+alt: Four hardening layers from admission to base image, with checks in pipelines across all of them.
+across: Checks in pipelines, every layer
+items:
+  - {label: Admission, text: "pod security, signed images"}
+  - {label: Cluster settings, text: "API, kubelet, roles"}
+  - {label: Host settings, text: "services, kernel, access"}
+  - {label: Base image, text: "minimal, patched"}
+```
+````
+
+## Before and after
+
+Use `before-after` for a current and a target state side by side, each a panel with a heading and
+up to six items. `transition` adds a middle panel for the step in between, so AS-IS to TO-BE can
+show its intermediate state.
+
+````markdown
+```diagram
+type: before-after
+title: Replacing a provider behind one port
+alt: Today every consumer calls the provider SDK; in the target a small domain port and an adapter hide it.
+before:
+  label: "Today: provider called from every consumer"
+  items:
+    - {label: Checkout, text: calls the provider SDK}
+    - {label: Billing, text: calls the provider SDK}
+    - {label: Reporting, text: calls the provider SDK}
+after:
+  label: "Target: one replaceable boundary"
+  items:
+    - {label: "Domain port", text: small and stable}
+    - {label: "Adapter", text: provider-specific}
+    - {label: "Provider", text: or its replacement}
+```
+````
+
+## Two by two grids
+
+Use `quadrant` for a two by two grid on two axes, such as value against fit or impact against
+effort. Give exactly four items, read top-left, top-right, bottom-left, bottom-right, and name the
+axes with `x_axis` and `y_axis` (low to high, left to right and bottom to top).
+
+````markdown
+```diagram
+type: quadrant
+title: Application portfolio in four moves
+alt: Applications with high value and high fit are invested in; low value and low fit are eliminated.
+x_axis: Technical fit
+y_axis: Business value
+items:
+  - {label: Migrate, text: Move to a better platform}
+  - {label: Invest, text: Extend and modernize}
+  - {label: Eliminate, text: "Retire, move its users"}
+  - {label: Tolerate, text: "Keep running, no new spend"}
+```
+````
+
+## Radars
+
+Use `radar` to compare up to three series on three to eight axes with one `scale`, such as claimed
+and evidenced maturity. Each item is an axis; each entry of `series` gives one value per item.
+
+````markdown
+```diagram
+type: radar
+title: Claimed and evidenced maturity
+alt: Evidenced maturity is two levels below the claimed one on all four capabilities.
+scale: 5
+items:
+  - {label: Sourcing}
+  - {label: Data and knowledge}
+  - {label: Evaluation}
+  - {label: Monitoring}
+series:
+  - {label: claimed, values: [4, 4, 3, 3]}
+  - {label: evidenced, values: [2, 2, 1, 1]}
+```
+````
+
+## Rings
+
+Use `rings` for concentric layers, outermost first (2 to 5 items), such as the dependency rule of a
+clean architecture. `arrows: inward` or `outward` adds three arrows across the rings, named by
+`arrows_label`.
+
+````markdown
+```diagram
+type: rings
+title: The dependency rule as rings
+alt: Adapters outside, use cases in the middle and the domain model at the centre; dependencies point inward.
+arrows: inward
+arrows_label: Dependencies point inward
+items:
+  - {label: Adapters, text: "web framework, database, provider SDK"}
+  - {label: Use cases, text: interfaces declared by policy}
+  - {label: Domain model, text: and invariants}
 ```
 ````
 

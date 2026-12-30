@@ -1,14 +1,22 @@
 """Infographics: a few items laid out to be read at a glance (DG-DEC-006).
 
-Six types share one model, a list of ``items`` (each a ``label``, an optional ``text``, an
+Twelve types share one model, a list of ``items`` (each a ``label``, an optional ``text``, an
 optional ``value``, and the ``link`` and ``note`` every node may carry):
 
 - ``steps``: numbered steps from left to right, in rows of up to four.
 - ``cycle``: items on a circle, each arrow leading to the next and the last back to the first.
 - ``compare``: options side by side; ``text`` says when to choose one, ``note`` what follows.
-- ``pyramid``: levels from the narrow top to the wide base.
+- ``pyramid``: levels of a real triangle, from the narrow top to the wide base, each explained
+  on the right (DG-DEC-012).
 - ``timeline``: moments on a line, labels alternating above and below it.
 - ``stats``: key figures as tiles, the ``value`` large over its ``label``.
+- ``funnel``: the inverted pyramid, from the wide top stage to the narrow bottom one.
+- ``bands``: layers stacked from top to bottom, with one band ``across`` them all if given.
+- ``before-after``: two panels, ``before`` and ``after`` (and a ``transition`` between them),
+  each a short list of items; these types take no ``items`` of their own.
+- ``quadrant``: a two by two grid on an ``x_axis`` and a ``y_axis``; four items, top left first.
+- ``radar``: items are the axes, ``series`` the values drawn on them, out of ``scale``.
+- ``rings``: concentric rings, the first item outermost, with optional ``arrows`` between them.
 
 The layout is automatic and fixed by the order of the items, so the same YAML always gives the
 same drawing. Several infographics together make a one-page summary; DocForge's ``infographic``
@@ -28,6 +36,8 @@ from diagramforge.layout import (
     TEXT_PAD,
     Scene,
     SceneBox,
+    SceneFrame,
+    SceneLabel,
     SceneLine,
     SceneText,
     wrap_text,
@@ -36,13 +46,18 @@ from diagramforge.mindmap import BRANCH_TINTS
 from diagramforge.model import DiagramError, describe_validation_errors, diagram_caption
 from diagramforge.security_style import LINE_COLOUR, MUTED, TEXT_COLOUR, problem
 
-INFOGRAPHIC_TYPES = ("steps", "cycle", "compare", "pyramid", "timeline", "stats")
+INFOGRAPHIC_TYPES = ("steps", "cycle", "compare", "pyramid", "timeline", "stats", "funnel", "bands", "before-after",
+                     "quadrant", "radar", "rings")
 LINE_H = 13.0
 LABEL_SIZE = 10.0
 TEXT_SIZE = 9.0
 VALUE_SIZE = 22.0
-MAX_ITEMS = {"steps": 8, "cycle": 8, "compare": 4, "pyramid": 6, "timeline": 8, "stats": 6}
-MIN_ITEMS = {"steps": 2, "cycle": 3, "compare": 2, "pyramid": 2, "timeline": 2, "stats": 1}
+MAX_ITEMS = {"steps": 8, "cycle": 8, "compare": 4, "pyramid": 6, "timeline": 8, "stats": 6, "funnel": 6, "bands": 7,
+             "before-after": 0, "quadrant": 4, "radar": 10, "rings": 5}
+MIN_ITEMS = {"steps": 2, "cycle": 3, "compare": 2, "pyramid": 2, "timeline": 2, "stats": 1, "funnel": 2, "bands": 2,
+             "before-after": 0, "quadrant": 4, "radar": 3, "rings": 2}
+PANEL_ITEMS = 6
+RADAR_SERIES = 3
 
 
 class InfographicItem(BaseModel):
@@ -57,23 +72,58 @@ class InfographicItem(BaseModel):
     note: Optional[str] = Field(None, min_length=1, max_length=600)
 
 
+class InfographicPanel(BaseModel):
+    """One side of a before-and-after: a heading and a short list of items."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    label: str = Field(..., min_length=1, max_length=200)
+    items: List[InfographicItem] = Field(..., min_length=1)
+
+
+class RadarSeries(BaseModel):
+    """One set of values on a radar, one per axis, in the order of the items."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    label: str = Field(..., min_length=1, max_length=80)
+    values: List[float] = Field(..., min_length=1)
+
+
 class InfographicDiagram(BaseModel):
-    """An infographic of one of the six types."""
+    """An infographic of one of the twelve types."""
 
     model_config = ConfigDict(extra="forbid")
 
     id: Optional[str] = None
-    type: Literal["steps", "cycle", "compare", "pyramid", "timeline", "stats"]
+    type: Literal["steps", "cycle", "compare", "pyramid", "timeline", "stats", "funnel", "bands", "before-after",
+                  "quadrant", "radar", "rings"]
     alt: Optional[str] = Field(None, min_length=1, max_length=1000)
     title: Optional[str] = None
     style: Optional[Literal["classic", "outline"]] = None
     legend: Optional[Literal["auto", "none"]] = None
     orientation: Literal["auto", "portrait", "landscape"] = "auto"
     min_text: Optional[float] = Field(None, gt=0, le=40)
-    items: List[InfographicItem] = Field(..., min_length=1)
+    items: List[InfographicItem] = Field(default_factory=list)
+    # bands: one band drawn across every layer (checks in the pipeline, an owner).
+    across: Optional[str] = Field(None, min_length=1, max_length=200)
+    # before-after: the two panels, and an optional step between them.
+    before: Optional[InfographicPanel] = None
+    transition: Optional[InfographicPanel] = None
+    after: Optional[InfographicPanel] = None
+    # quadrant: what grows along each axis, left to right and bottom to top.
+    x_axis: Optional[str] = Field(None, min_length=1, max_length=80)
+    y_axis: Optional[str] = Field(None, min_length=1, max_length=80)
+    # radar: the highest value on every axis, and the sets of values drawn.
+    scale: Optional[float] = Field(None, gt=0)
+    series: List[RadarSeries] = Field(default_factory=list)
+    # rings: arrows between the rings, such as dependencies that point inward.
+    arrows: Optional[Literal["inward", "outward"]] = None
+    arrows_label: Optional[str] = Field(None, min_length=1, max_length=80)
 
 
-MODELS = {"": InfographicDiagram, "items": InfographicItem}
+MODELS = {"": InfographicDiagram, "items": InfographicItem, "before": InfographicPanel, "after": InfographicPanel,
+          "transition": InfographicPanel, "series": RadarSeries}
 
 
 def validate_infographic_data(data: Dict[str, object]) -> InfographicDiagram:
@@ -226,22 +276,6 @@ def _compare(diagram: InfographicDiagram):
     return boxes, lines, count * width + (count - 1) * gap + 2 * MARGIN, head_h + body_h + note_h + 2 * MARGIN
 
 
-def _pyramid(diagram: InfographicDiagram):
-    count = len(diagram.items)
-    base, top, gap = 460.0, 200.0, 6.0
-    step = (base - top) / max(1, count - 1)
-    boxes = []
-    y = MARGIN
-    for index, item in enumerate(diagram.items):
-        width = top + step * index
-        texts = _text_block(item, width, 2, 3)
-        height = _block_height(texts, 42.0)
-        x = MARGIN + (base - width) / 2
-        boxes.append(_box(f"level-{index + 1}", x, y, width, height, _tint(index), texts, item, shape="rect"))
-        y += height + gap
-    return boxes, [], base + 2 * MARGIN, y - gap + MARGIN
-
-
 def _timeline(diagram: InfographicDiagram):
     width, gap = 130.0, 16.0
     count = len(diagram.items)
@@ -283,13 +317,277 @@ def _stats(diagram: InfographicDiagram):
     return boxes, [], columns * width + (columns - 1) * gap + 2 * MARGIN, rows * height + (rows - 1) * gap + 2 * MARGIN
 
 
+def _side_label(label_id: str, x: float, y: float, width: float, item: InfographicItem, colour: str) -> SceneLabel:
+    """A level's label and text, left-aligned beside a shape (a pyramid's right-hand column)."""
+    lines = [SceneText(line, LABEL_SIZE + 1, bold=True, color=colour) for line in _wrap(item.label, width, LABEL_SIZE + 1, 2)]
+    lines += [SceneText(line, TEXT_SIZE, color=MUTED) for line in _wrap(item.text, width, TEXT_SIZE, 4)]
+    height = len(lines) * LINE_H + 2 * TEXT_PAD
+    return SceneLabel(id=label_id, x=x, y=y - height / 2, w=width, h=height, text=tuple(lines), fill="#FFFFFF",
+                      text_color=TEXT_COLOUR, align="left")
+
+
+def _side_height(item: InfographicItem, width: float) -> float:
+    lines = len(_wrap(item.label, width, LABEL_SIZE + 1, 2)) + len(_wrap(item.text, width, TEXT_SIZE, 4))
+    return lines * LINE_H + 2 * TEXT_PAD
+
+
+def _pyramid(diagram: InfographicDiagram):
+    """Levels of one real triangle: the shape on the left, each level explained on the right."""
+    count = len(diagram.items)
+    side_w, gap = 250.0, 6.0
+    heights = [max(66.0, _side_height(item, side_w) + 12) for item in diagram.items]
+    total = sum(heights) + gap * (count - 1)
+    base = min(520.0, max(300.0, total * 1.2))
+    centre = MARGIN + base / 2
+    boxes, lines, labels = [], [], []
+    y = MARGIN
+    side_x = MARGIN + base + 50
+    for index, item in enumerate(diagram.items):
+        top_w = base * (y - MARGIN) / total
+        bottom_w = base * (y + heights[index] - MARGIN) / total
+        mid_w = (top_w + bottom_w) / 2
+        tint = _tint(index)
+        # Every level follows one rule: its name and text sit on the right, joined by a line; inside it
+        # holds only its number, which fits even at the apex.
+        inner = [SceneText(str(index + 1), LABEL_SIZE + 2, bold=True, color=tint[1])]
+        boxes.append(SceneBox(
+            id=f"level-{index + 1}", kind="infographic-item", x=centre - bottom_w / 2, y=y, w=bottom_w,
+            h=heights[index], fill=tint[0], stroke=tint[1], text=tuple(inner), shape="trapezoid",
+            stroke_width=1.5, text_color=TEXT_COLOUR, link=item.link, note=item.note,
+            taper=(bottom_w - top_w) / (2 * bottom_w) if bottom_w else 0.5,
+        ))
+        mid_y = y + heights[index] / 2
+        lines.append(SceneLine(x1=centre + mid_w / 2, y1=mid_y, x2=side_x - 6, y2=mid_y, arrow="none",
+                               dashed=True, glued=False, stroke=tint[1]))
+        labels.append(_side_label(f"level-{index + 1}-text", side_x, mid_y, side_w, item, tint[1]))
+        y += heights[index] + gap
+    return boxes, lines, side_x + side_w + MARGIN, y - gap + MARGIN, labels
+
+
+def _funnel(diagram: InfographicDiagram):
+    """Stages that narrow downwards, each holding its label, value and text."""
+    count = len(diagram.items)
+    top, bottom, gap = 540.0, 220.0, 8.0
+    step = (top - bottom) / count
+    boxes = []
+    y = MARGIN
+    for index, item in enumerate(diagram.items):
+        upper = top - step * index
+        lower = upper - step
+        usable = lower - 2 * TEXT_PAD
+        head = f"{item.label}: {item.value}" if item.value else item.label
+        texts = [SceneText(line, LABEL_SIZE + 1, bold=True) for line in _wrap(head, usable, LABEL_SIZE + 1, 2)]
+        texts += [SceneText(line, TEXT_SIZE, color=MUTED) for line in _wrap(item.text, usable, TEXT_SIZE, 3)]
+        height = _block_height(tuple(texts), 56.0) + 6
+        tint = _tint(index)
+        boxes.append(SceneBox(
+            id=f"stage-{index + 1}", kind="infographic-item", x=MARGIN + (top - upper) / 2, y=y, w=upper, h=height,
+            fill=tint[0], stroke=tint[1], text=tuple(texts), shape="trapezoid", stroke_width=1.5,
+            text_color=TEXT_COLOUR, link=item.link, note=item.note, taper=-(upper - lower) / (2 * upper),
+        ))
+        y += height + gap
+    return boxes, [], top + 2 * MARGIN, y - gap + MARGIN
+
+
+def _bands(diagram: InfographicDiagram):
+    """Layers stacked top to bottom; ``across`` draws one band beside them all."""
+    width, gap = 460.0, 8.0
+    boxes = []
+    y = MARGIN
+    for index, item in enumerate(diagram.items):
+        texts = _text_block(item, width, 2, 3)
+        height = _block_height(texts, 40.0) + 4
+        boxes.append(_box(f"band-{index + 1}", MARGIN, y, width, height, _tint(index), texts, item))
+        y += height + gap
+    bottom = y - gap
+    right = MARGIN + width
+    if diagram.across:
+        across_w = 150.0
+        tint = _tint(len(diagram.items))
+        texts = tuple(SceneText(line, LABEL_SIZE + 1, bold=True, color=tint[1])
+                      for line in _wrap(diagram.across, across_w, LABEL_SIZE + 1, 6))
+        boxes.append(SceneBox(id="across", kind="infographic-item", x=right + 18, y=MARGIN, w=across_w,
+                              h=bottom - MARGIN, fill="#FFFFFF", stroke=tint[1], text=texts, shape="round",
+                              stroke_width=1.5, text_color=TEXT_COLOUR))
+        right += 18 + across_w
+    return boxes, [], right + MARGIN, bottom + MARGIN
+
+
+def _before_after(diagram: InfographicDiagram):
+    """Two panels side by side (three with a transition), an arrow leading from one to the next."""
+    panels = [(key, panel) for key, panel in (("before", diagram.before), ("transition", diagram.transition),
+                                              ("after", diagram.after)) if panel is not None]
+    width, gap, item_w = 240.0, 50.0, 208.0
+    tints = {"before": _tint(1), "transition": _tint(2), "after": _tint(0)}
+    heads, bodies = [], []
+    for _, panel in panels:
+        heads.append(tuple(SceneText(line, LABEL_SIZE + 2, bold=True) for line in _wrap(panel.label, width, LABEL_SIZE + 2, 3)))
+        bodies.append([_text_block(item, item_w, 2, 3) for item in panel.items])
+    head_h = max(len(h) for h in heads) * (LINE_H + 2) + 2 * TEXT_PAD
+    item_h = max(_block_height(t, 36.0) for body in bodies for t in body)
+    rows = max(len(body) for body in bodies)
+    panel_h = head_h + rows * (item_h + 10) + 14
+    boxes, lines = [], []
+    for index, (key, panel) in enumerate(panels):
+        x = MARGIN + index * (width + gap)
+        tint = tints[key]
+        boxes.append(SceneBox(id=f"{key}", kind="infographic-panel", x=x, y=MARGIN, w=width, h=panel_h,
+                              fill="#FAFBFC", stroke=tint[1], text=(), shape="round", stroke_width=1.0,
+                              text_color=TEXT_COLOUR))
+        boxes.append(SceneBox(id=f"{key}-label", kind="infographic-cell", x=x + 4, y=MARGIN + 4, w=width - 8,
+                              h=head_h - 4, fill="#FAFBFC", stroke="none",
+                              text=tuple(SceneText(t.text, t.size, bold=True, color=tint[1]) for t in heads[index]),
+                              shape="rect", text_color=tint[1]))
+        for row, (item, texts) in enumerate(zip(panel.items, bodies[index])):
+            boxes.append(_box(f"{key}-{row + 1}", x + (width - item_w) / 2, MARGIN + head_h + row * (item_h + 10),
+                              item_w, item_h, tint, texts, item, fill="#FFFFFF"))
+        if index + 1 < len(panels):
+            mid = MARGIN + panel_h / 2
+            lines.append(_line(x + width + 8, mid, x + width + gap - 8, mid))
+    count = len(panels)
+    return boxes, lines, count * width + (count - 1) * gap + 2 * MARGIN, panel_h + 2 * MARGIN
+
+
+def _quadrant(diagram: InfographicDiagram):
+    """Four cells on two axes: top left, top right, bottom left, bottom right."""
+    cell_w, cell_h, gap, axis_gap = 230.0, 140.0, 8.0, 34.0
+    left = MARGIN + axis_gap
+    top = MARGIN + (22 if diagram.y_axis else 0)
+    order = (1, 3, 0, 2)  # tints so that the diagonal cells differ
+    boxes, lines, labels = [], [], []
+    for index, item in enumerate(diagram.items):
+        row, col = divmod(index, 2)
+        texts = (tuple(SceneText(line, LABEL_SIZE + 4, bold=True, color=_tint(order[index])[1])
+                       for line in _wrap(item.label, cell_w, LABEL_SIZE + 4, 2))
+                 + tuple(SceneText(line, TEXT_SIZE, color=MUTED) for line in _wrap(item.text, cell_w, TEXT_SIZE, 4)))
+        boxes.append(_box(f"cell-{index + 1}", left + col * (cell_w + gap), top + row * (cell_h + gap), cell_w,
+                          cell_h, _tint(order[index]), texts, item, shape="rect"))
+    grid_w, grid_h = 2 * cell_w + gap, 2 * cell_h + gap
+    x_axis_y = top + grid_h + 12
+    lines.append(_line(left - 12, x_axis_y, left + grid_w + 10, x_axis_y, stroke=TEXT_COLOUR))
+    lines.append(_line(left - 12, x_axis_y, left - 12, top - (16 if diagram.y_axis else 0), stroke=TEXT_COLOUR))
+    bottom = x_axis_y
+    if diagram.x_axis:
+        labels.append(SceneLabel(id="x-axis", x=left, y=x_axis_y + 6, w=grid_w, h=20,
+                                 text=(SceneText(f"{diagram.x_axis} →", LABEL_SIZE, bold=True),), fill="#FFFFFF",
+                                 text_color=TEXT_COLOUR))
+        bottom += 28
+    if diagram.y_axis:
+        labels.append(SceneLabel(id="y-axis", x=left - 16, y=MARGIN - 6, w=grid_w, h=20,
+                                 text=(SceneText(f"↑ {diagram.y_axis}", LABEL_SIZE, bold=True),), fill="#FFFFFF",
+                                 text_color=TEXT_COLOUR, align="left"))
+    return boxes, lines, left + grid_w + 10 + MARGIN, bottom + MARGIN, labels
+
+
+def _radar(diagram: InfographicDiagram):
+    """Axes from one centre; each series joins its values with a closed line, dots on the axes."""
+    count = len(diagram.items)
+    radius, label_w = 150.0, 130.0
+    centre_x = MARGIN + label_w + radius
+    centre_y = MARGIN + 30 + radius
+    scale = diagram.scale or max((v for series in diagram.series for v in series.values), default=1.0) or 1.0
+
+    def point(axis: int, fraction: float) -> Tuple[float, float]:
+        angle = -math.pi / 2 + 2 * math.pi * axis / count
+        return centre_x + radius * fraction * math.cos(angle), centre_y + radius * fraction * math.sin(angle)
+
+    boxes, lines, labels = [], [], []
+    for ring in range(1, 5):
+        for axis in range(count):
+            x1, y1 = point(axis, ring / 4)
+            x2, y2 = point((axis + 1) % count, ring / 4)
+            lines.append(SceneLine(x1=x1, y1=y1, x2=x2, y2=y2, arrow="none", glued=False, stroke="#D0D5DD"))
+    for axis, item in enumerate(diagram.items):
+        x, y = point(axis, 1.0)
+        lines.append(SceneLine(x1=centre_x, y1=centre_y, x2=x, y2=y, arrow="none", glued=False, stroke="#D0D5DD"))
+        lx, ly = point(axis, 1.12)
+        texts = tuple(SceneText(line, LABEL_SIZE, bold=True) for line in _wrap(item.label, label_w, LABEL_SIZE, 2))
+        height = len(texts) * LINE_H + 4
+        if abs(lx - centre_x) < 1:
+            x0, align = lx - label_w / 2, "center"
+        elif lx > centre_x:
+            x0, align = lx, "left"
+        else:
+            x0, align = lx - label_w, "right"
+        labels.append(SceneLabel(id=f"axis-{axis + 1}", x=x0, y=ly - height / 2, w=label_w, h=height, text=texts,
+                                 fill="#FFFFFF", text_color=TEXT_COLOUR, align=align))
+    legend_y = centre_y + radius + 40
+    for index, series in enumerate(diagram.series):
+        tint = _tint(index)
+        dashed = index == 0 and len(diagram.series) > 1
+        points = [point(axis, min(1.0, max(0.0, value / scale))) for axis, value in enumerate(series.values)]
+        for axis, (x1, y1) in enumerate(points):
+            x2, y2 = points[(axis + 1) % len(points)]
+            lines.append(SceneLine(x1=x1, y1=y1, x2=x2, y2=y2, arrow="none", glued=False, dashed=dashed,
+                                   stroke=tint[1]))
+        for axis, (x, y) in enumerate(points):
+            boxes.append(SceneBox(id=f"series-{index + 1}-{axis + 1}", kind="infographic-badge", x=x - 4, y=y - 4,
+                                  w=8, h=8, fill="#FFFFFF" if dashed else tint[1], stroke=tint[1], shape="circle",
+                                  stroke_width=1.5, text_color=TEXT_COLOUR))
+        lx = MARGIN + index * 170
+        lines.append(SceneLine(x1=lx, y1=legend_y, x2=lx + 28, y2=legend_y, arrow="none", glued=False,
+                               dashed=dashed, stroke=tint[1]))
+        labels.append(SceneLabel(id=f"series-{index + 1}", x=lx + 32, y=legend_y - 9, w=130, h=18,
+                                 text=(SceneText(series.label, TEXT_SIZE + 1),), fill="#FFFFFF",
+                                 text_color=TEXT_COLOUR, align="left"))
+    width = max(centre_x + radius + label_w + MARGIN, MARGIN + 170 * len(diagram.series) + MARGIN)
+    return boxes, lines, width, legend_y + 14 + MARGIN, labels
+
+
+def _rings(diagram: InfographicDiagram):
+    """Concentric rings, the first item outermost; each ring's words sit in its own band, at the top.
+
+    The rings are frames (drawn first), so the dependency arrows and the words lie on top of them.
+    """
+    count = len(diagram.items)
+    band, core = 62.0, 64.0
+    outer = core + band * (count - 1)
+    centre = MARGIN + outer
+    frames, lines, labels = [], [], []
+    for index, item in enumerate(diagram.items):
+        radius = outer - band * index
+        tint = _tint(count - 1 - index)
+        frames.append(SceneFrame(id=f"ring-{index + 1}", label="", x=centre - radius, y=centre - radius,
+                                 w=2 * radius, h=2 * radius, style="solid", label_position="none", fill=tint[0],
+                                 stroke=tint[1], stroke_width=1.5, radius=radius))
+        inner_most = index == count - 1
+        if inner_most:
+            width = 1.5 * radius
+        else:
+            # The chord of the ring halfway down its band, so the words stay inside the ring.
+            depth = band * 0.62
+            width = 2 * math.sqrt(max(0.0, radius ** 2 - (radius - depth) ** 2)) - 2 * TEXT_PAD
+        texts = [SceneText(line, LABEL_SIZE + 1, bold=True, color=tint[1]) for line in _wrap(item.label, width, LABEL_SIZE + 1, 2)]
+        texts += [SceneText(line, TEXT_SIZE, color=MUTED) for line in _wrap(item.text, width, TEXT_SIZE, 3 if inner_most else 2)]
+        height = len(texts) * LINE_H + 4
+        y = centre - height / 2 if inner_most else centre - radius + (band - height) / 2 + 2
+        labels.append(SceneLabel(id=f"ring-{index + 1}-text", x=centre - width / 2, y=y, w=width, h=height,
+                                 text=tuple(texts), fill="none", text_color=TEXT_COLOUR))
+    if diagram.arrows:
+        for angle in (205.0, 335.0, 90.0):
+            rad = math.radians(angle)
+            far = (centre + (outer - 8) * math.cos(rad), centre + (outer - 8) * math.sin(rad))
+            near = (centre + (core + 4) * math.cos(rad), centre + (core + 4) * math.sin(rad))
+            start, end = (far, near) if diagram.arrows == "inward" else (near, far)
+            lines.append(SceneLine(x1=start[0], y1=start[1], x2=end[0], y2=end[1], arrow="filled", glued=False,
+                                   stroke=TEXT_COLOUR))
+    height = 2 * outer + 2 * MARGIN
+    if diagram.arrows_label:
+        labels.append(SceneLabel(id="arrows", x=MARGIN, y=height - MARGIN + 6, w=2 * outer, h=18,
+                                 text=(SceneText(diagram.arrows_label, LABEL_SIZE, bold=True),), fill="#FFFFFF",
+                                 text_color=TEXT_COLOUR))
+        height += 24
+    return [], lines, 2 * outer + 2 * MARGIN, height, labels, frames
+
 LAYOUTS = {"steps": _steps, "cycle": _cycle, "compare": _compare, "pyramid": _pyramid, "timeline": _timeline,
-           "stats": _stats}
+           "stats": _stats, "funnel": _funnel, "bands": _bands, "before-after": _before_after, "quadrant": _quadrant,
+           "radar": _radar, "rings": _rings}
 
 
 def build_infographic_scene(diagram: InfographicDiagram, caption: bool = True) -> Scene:
-    boxes, lines, width, height = LAYOUTS[diagram.type](diagram)
-    scene = Scene(width=width, height=height, boxes=boxes, lines=lines)
+    boxes, lines, width, height, *rest = LAYOUTS[diagram.type](diagram)
+    scene = Scene(width=width, height=height, boxes=boxes, lines=lines, labels=list(rest[0]) if rest else [],
+                  frames=list(rest[1]) if len(rest) > 1 else [])
     if caption:
         scene.caption = diagram_caption(diagram)
         scene.height += CAPTION_HEIGHT
@@ -301,18 +599,55 @@ def place_infographic(diagram: InfographicDiagram) -> InfographicDiagram:
     return diagram
 
 
+def _all_items(diagram: InfographicDiagram) -> List[InfographicItem]:
+    """The items of the diagram and of its before-after panels, in reading order."""
+    panels = [panel for panel in (diagram.before, diagram.transition, diagram.after) if panel is not None]
+    return list(diagram.items) + [item for panel in panels for item in panel.items]
+
+
 def check_infographic(diagram: InfographicDiagram):
     from diagramforge.svg import safe_link
 
     problems = []
     count = len(diagram.items)
     low, high = MIN_ITEMS[diagram.type], MAX_ITEMS[diagram.type]
-    if count < low:
+    if count < low and diagram.type != "before-after":
         problems.append(problem("diagram_infographic_rule", f"a {diagram.type} needs at least {low} items; it has {count}"))
-    if count > high:
+    if count > high and diagram.type != "before-after":
         problems.append(problem("diagram_infographic_rule",
                                 f"a {diagram.type} shows at most {high} items; it has {count}; split it"))
-    for index, item in enumerate(diagram.items, start=1):
+    owners = {"across": ("bands",), "before": ("before-after",), "after": ("before-after",),
+              "transition": ("before-after",), "x_axis": ("quadrant",), "y_axis": ("quadrant",), "scale": ("radar",),
+              "series": ("radar",), "arrows": ("rings",), "arrows_label": ("rings",)}
+    for field, types in owners.items():
+        if getattr(diagram, field) and diagram.type not in types:
+            problems.append(problem("diagram_infographic_rule", f"'{field}' belongs to a {types[0]} infographic only"))
+    if diagram.type == "before-after":
+        if diagram.items:
+            problems.append(problem("diagram_infographic_rule",
+                                    "a before-after puts its items in 'before' and 'after', not in 'items'"))
+        if diagram.before is None or diagram.after is None:
+            problems.append(problem("diagram_infographic_rule", "a before-after needs both 'before' and 'after'"))
+        for key in ("before", "transition", "after"):
+            panel = getattr(diagram, key)
+            if panel is not None and len(panel.items) > PANEL_ITEMS:
+                problems.append(problem("diagram_infographic_rule",
+                                        f"'{key}' shows at most {PANEL_ITEMS} items; it has {len(panel.items)}"))
+    if diagram.type == "radar":
+        if not 1 <= len(diagram.series) <= RADAR_SERIES:
+            problems.append(problem("diagram_infographic_rule",
+                                    f"a radar needs 1 to {RADAR_SERIES} series; it has {len(diagram.series)}"))
+        for series in diagram.series:
+            if len(series.values) != count:
+                problems.append(problem("diagram_infographic_rule",
+                                        f"series '{series.label}' needs one value per item ({count}); it has "
+                                        f"{len(series.values)}"))
+            if any(value < 0 or (diagram.scale and value > diagram.scale) for value in series.values):
+                problems.append(problem("diagram_infographic_rule",
+                                        f"series '{series.label}' has a value below 0 or above the scale"))
+    if diagram.type == "rings" and diagram.arrows_label and not diagram.arrows:
+        problems.append(problem("diagram_infographic_rule", "'arrows_label' needs 'arrows'", severity="warning"))
+    for index, item in enumerate(_all_items(diagram), start=1):
         if item.link and not safe_link(item.link):
             problems.append(problem("diagram_infographic_rule",
                                     f"item {index} link must be a #fragment, a relative path or an http(s) address"))
@@ -330,8 +665,17 @@ def check_infographic(diagram: InfographicDiagram):
 
 def infographic_visible_text(diagram: InfographicDiagram) -> List[str]:
     texts: List[str] = [diagram.title] if diagram.title else []
+    texts.extend(value for value in (diagram.across, diagram.y_axis, diagram.x_axis) if value)
     for item in diagram.items:
         texts.extend(value for value in (item.value, item.label, item.text) if value)
+    for panel in (diagram.before, diagram.transition, diagram.after):
+        if panel is not None:
+            texts.append(panel.label)
+            for item in panel.items:
+                texts.extend(value for value in (item.value, item.label, item.text) if value)
+    texts.extend(series.label for series in diagram.series)
+    if diagram.arrows_label:
+        texts.append(diagram.arrows_label)
     return texts
 
 
@@ -344,5 +688,15 @@ def infographic_to_yaml(diagram: InfographicDiagram) -> str:
             data[key] = getattr(diagram, key)
     if diagram.orientation != "auto":
         data["orientation"] = diagram.orientation
-    data["items"] = [item.model_dump(exclude_none=True) for item in diagram.items]
+    for key in ("across", "x_axis", "y_axis", "scale", "arrows", "arrows_label"):
+        if getattr(diagram, key) is not None:
+            data[key] = getattr(diagram, key)
+    if diagram.items:
+        data["items"] = [item.model_dump(exclude_none=True) for item in diagram.items]
+    for key in ("before", "transition", "after"):
+        panel = getattr(diagram, key)
+        if panel is not None:
+            data[key] = panel.model_dump(exclude_none=True)
+    if diagram.series:
+        data["series"] = [series.model_dump() for series in diagram.series]
     return dump_extended(data)

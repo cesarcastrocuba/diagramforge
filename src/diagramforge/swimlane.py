@@ -8,6 +8,7 @@ through the gap between two columns when they change lanes.
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from typing import Dict, List, Literal, Optional, Set, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
@@ -51,6 +52,20 @@ SWIMLANE_PAD = 12.0
 # The gap after every column, so an elbow always has a free corridor, even on
 # the last column. The band is a little wider than its last step because of it.
 SWIMLANE_STEP_GAP = 40.0
+
+# The sizes ``density: compact`` uses instead, for a book page: the same text, less air.
+COMPACT_SIZES = {
+    "SWIMLANE_BAND_H": 78.0,
+    "SWIMLANE_STEP_W": 104.0,
+    "SWIMLANE_STEP_H": 46.0,
+    "SWIMLANE_CELL_H": 52.0,
+    "SWIMLANE_DIAMOND_W": 82.0,
+    "SWIMLANE_DIAMOND_H": 54.0,
+    "SWIMLANE_STEP_GAP": 26.0,
+    "SWIMLANE_PAD": 8.0,
+    "SWIMLANE_LABEL_SIZE": 9.0,
+    "SWIMLANE_DECISION_SIZE": 8.5,
+}
 
 SWIMLANE_LABEL_SIZE = 10.0
 SWIMLANE_DECISION_SIZE = 9.0
@@ -128,6 +143,8 @@ class SwimlaneDiagram(BaseModel):
     title: Optional[str] = None
     style: Optional[Literal["classic", "outline", "cloud"]] = None
     direction: str = "LR"
+    # ``compact`` draws smaller steps, lower lanes and narrower gaps, for a page of a book.
+    density: Literal["normal", "compact"] = "normal"
     legend: Optional[Literal["auto", "none"]] = None
     orientation: Literal["auto", "portrait", "landscape"] = "auto"
     lanes: List[SwimlaneLane] = Field(..., min_length=1)
@@ -483,6 +500,39 @@ def _decision_label_center(
     return start
 
 
+def _shared_exits(parts, side: str, members: List[int]) -> Dict[int, Tuple[str, Tuple[float, float], float, float]]:
+    """Exit points and run levels for branches that leave one top or bottom edge.
+
+    Exits are spread along the edge in the order of their targets, left to
+    right. Each branch first runs straight out of the diamond to its own level:
+    a branch turning right runs deeper the nearer its target, one turning left
+    the same, so no run crosses another.
+    """
+    box = parts[members[0]][3]
+    x, y, w, h = box
+    centre = x + w / 2
+    ordered = sorted(members, key=lambda index: parts[index][4][0] + parts[index][4][2] / 2)
+    count = len(ordered)
+    spacing = min(16.0, (w / 2 - 8) * 2 / max(1, count - 1))
+    edge = y + h if side == "bottom" else y
+    sign = 1.0 if side == "bottom" else -1.0
+    out: Dict[int, Tuple[str, Tuple[float, float], float, float]] = {}
+    right = [i for i in ordered if parts[i][4][0] + parts[i][4][2] / 2 >= centre]
+    left = [i for i in ordered if i not in right]
+    depth: Dict[int, int] = {}
+    for rank, index in enumerate(right):
+        depth[index] = len(right) - rank  # the nearest target runs deepest
+    for rank, index in enumerate(left):
+        depth[index] = rank + 1  # the farthest target runs deepest
+    for position, index in enumerate(ordered):
+        offset = (position - (count - 1) / 2) * spacing
+        start = _diamond_edge_point(box, side, offset)
+        level = edge + sign * (3.0 + 5.0 * (depth[index] - 1))
+        outward = -1.0 if offset < 0 else 1.0
+        out[index] = (side, start, level, outward)
+    return out
+
+
 def _flow_lines(diagram: SwimlaneDiagram) -> List[SceneLine]:
     boxes = step_boxes(diagram)
     columns = swimlane_columns(diagram)
@@ -507,14 +557,28 @@ def _flow_lines(diagram: SwimlaneDiagram) -> List[SceneLine]:
             outgoing.setdefault(source_step.id, []).append(index)
     branch_order: Dict[int, int] = {}
     decision_exit: Dict[int, Tuple[str, Tuple[float, float]]] = {}
+    shared: Dict[int, Tuple[str, Tuple[float, float], float, float]] = {}
     rotation = (
         ("right", "bottom", "top", "left")
         if diagram.direction == "LR"
         else ("bottom", "right", "left", "top")
     )
-    for indexes in outgoing.values():
+    # The edges where flows enter each step: a branch never leaves by one.
+    incoming: Dict[str, Set[str]] = {}
+    for flow, source_step, target_step, _, _ in parts:
+        incoming.setdefault(target_step.id, set()).add(
+            _entry_side(
+                diagram.direction,
+                source_step.lane == target_step.lane,
+                columns[target_step.id] >= columns[source_step.id],
+                lane_positions[source_step.id],
+                lane_positions[target_step.id],
+            )
+        )
+    for decision_id, indexes in outgoing.items():
         grouped: Dict[str, List[int]] = {}
         used_sides: Set[str] = set()
+        taken = incoming.get(decision_id, set())
         for order, index in enumerate(indexes):
             branch_order[index] = order
             flow, source_step, target_step, _, _ = parts[index]
@@ -526,9 +590,22 @@ def _flow_lines(diagram: SwimlaneDiagram) -> List[SceneLine]:
                 lane_positions[source_step.id],
                 lane_positions[target_step.id],
             )
-            if side in used_sides:
+            cross_lane = (side in ("top", "bottom")) if diagram.direction == "LR" else (side in ("left", "right"))
+            if side in used_sides and cross_lane and diagram.direction == "LR":
+                # A second branch towards other lanes takes a free edge: the
+                # right one when its target lies ahead, else the other of top
+                # and bottom. With no free edge, the branches share one edge
+                # (see ``_shared_exits``).
+                opposite = "top" if side == "bottom" else "bottom"
+                for candidate in (("right", opposite) if forward else (opposite,)):
+                    if candidate not in used_sides and candidate not in taken:
+                        side = candidate
+                        break
+            elif side in used_sides:
                 # A second branch towards the same way leaves by another edge,
-                # so their first segments cannot lie on top of each other.
+                # so their first segments cannot lie on top of each other. In a
+                # left-to-right swimlane, branches towards other lanes share the
+                # top or bottom edge instead (see ``_shared_exits``).
                 start = rotation.index(side)
                 for step in range(1, len(rotation)):
                     candidate = rotation[(start + step) % len(rotation)]
@@ -538,6 +615,9 @@ def _flow_lines(diagram: SwimlaneDiagram) -> List[SceneLine]:
             used_sides.add(side)
             grouped.setdefault(side, []).append(index)
         for side, members in grouped.items():
+            if diagram.direction == "LR" and side in ("top", "bottom") and len(members) > 1:
+                shared.update(_shared_exits(parts, side, members))
+                continue
             for position, index in enumerate(members):
                 offset = (position - (len(members) - 1) / 2) * 20.0
                 if side in ("top", "bottom") and len(members) == 1:
@@ -582,19 +662,35 @@ def _flow_lines(diagram: SwimlaneDiagram) -> List[SceneLine]:
             end = _side_point(target, "left", _step_shape(target_step))
 
         corridor = _corridor_x(diagram, source_lane, target_lane)
+        label = ()
+        if flow.label:
+            label = tuple(
+                SceneText(line, SWIMLANE_FLOW_SIZE)
+                for line in wrap_text(flow.label, SWIMLANE_FLOW_LABEL_WIDTH, SWIMLANE_FLOW_SIZE)
+            )
+        if index in shared:
+            # Several branches leave the same top or bottom edge: each runs
+            # straight out of the diamond to its own level, then across and into
+            # its target, and its label sits beside the first run, outside.
+            side, start, level, outward = shared[index]
+            end = _side_point(target, entry_side, _step_shape(target_step))
+            points = ((start[0], level), (end[0], level))
+            label_x = label_y = None
+            if label:
+                widest = max(len(item.text) * item.size * 0.55 for item in label)
+                height = sum(item.size * LINE_HEIGHT for item in label)
+                label_x = start[0] + outward * (widest / 2 + 3.0)
+                # Just inside the run's level, so the label stays in the band.
+                label_y = level - (1 if side == "bottom" else -1) * (height / 2 + 1.0)
+            lines.append(SceneLine(start[0], start[1], end[0], end[1], label=label, arrow="filled",
+                                   source=flow.from_, target=flow.to, points=points,
+                                   label_x=label_x, label_y=label_y))
+            continue
         if source_step.kind == "decision":
             points = _decision_route(start, end, entry_side)
         else:
             points = _route(start, start_side, end, entry_side, corridor)
 
-        label = ()
-        if flow.label:
-            label = tuple(
-                SceneText(line, SWIMLANE_FLOW_SIZE)
-                for line in wrap_text(
-                    flow.label, SWIMLANE_FLOW_LABEL_WIDTH, SWIMLANE_FLOW_SIZE
-                )
-            )
         label_x = label_y = None
         if label and source_step.kind == "decision":
             first = points[0] if points else end
@@ -620,8 +716,28 @@ def _flow_lines(diagram: SwimlaneDiagram) -> List[SceneLine]:
     return lines
 
 
+@contextmanager
+def _density(diagram: SwimlaneDiagram):
+    """Use the compact sizes while a compact swimlane is laid out or checked."""
+    if getattr(diagram, "density", "normal") != "compact":
+        yield
+        return
+    module = globals()
+    saved = {name: module[name] for name in COMPACT_SIZES}
+    module.update(COMPACT_SIZES)
+    try:
+        yield
+    finally:
+        module.update(saved)
+
+
 def build_swimlane_scene(diagram: SwimlaneDiagram, caption: bool = True) -> Scene:
     """Lay out a swimlane as lane frames, step boxes and orthogonal flows."""
+    with _density(diagram):
+        return _build_swimlane_scene(diagram, caption)
+
+
+def _build_swimlane_scene(diagram: SwimlaneDiagram, caption: bool = True) -> Scene:
     columns = swimlane_columns(diagram)
     columns_count = max(columns.values(), default=0) + 1
     flow_pitch = _flow_pitch(diagram)
@@ -769,6 +885,11 @@ def _problem(rule: str, message: str):
 
 
 def check_swimlane(diagram: SwimlaneDiagram):
+    with _density(diagram):
+        return _check_swimlane(diagram)
+
+
+def _check_swimlane(diagram: SwimlaneDiagram):
     """Every rule a swimlane must satisfy. All of them are errors."""
     problems = []
     from diagramforge.validate import frame_label_box_problems

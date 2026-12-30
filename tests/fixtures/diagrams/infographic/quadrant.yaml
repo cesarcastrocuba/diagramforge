@@ -1,0 +1,10 @@
+type: quadrant
+title: Application portfolio in four moves
+alt: Applications with high value and high fit are invested in; low value and low fit are eliminated.
+x_axis: Technical fit
+y_axis: Business value
+items:
+  - {label: Migrate, text: Move to a better platform}
+  - {label: Invest, text: Extend and modernize}
+  - {label: Eliminate, text: "Retire, move its users"}
+  - {label: Tolerate, text: "Keep running, no new spend"}

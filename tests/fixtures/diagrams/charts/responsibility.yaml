@@ -1,0 +1,12 @@
+type: responsibility
+title: Who runs each layer per service model
+alt: The customer always owns data and access; the provider takes more layers from IaaS to SaaS.
+roles: [IaaS, PaaS, SaaS]
+key: {Customer: runs it, Provider: runs it}
+rows:
+  - {label: Data and access, cells: [Customer, Customer, Customer]}
+  - {label: Application, cells: [Customer, Customer, Provider]}
+  - {label: Runtime and middleware, cells: [Customer, Provider, Provider]}
+  - {label: Operating system, cells: [Customer, Provider, Provider]}
+  - {label: Virtualization, cells: [Provider, Provider, Provider]}
+  - {label: Physical hosts and network, cells: [Provider, Provider, Provider]}

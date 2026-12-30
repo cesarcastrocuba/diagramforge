@@ -1,0 +1,9 @@
+type: rings
+title: The dependency rule as rings
+alt: Adapters outside, use cases in the middle and the domain model at the centre; dependencies point inward.
+arrows: inward
+arrows_label: Dependencies point inward
+items:
+  - {label: Adapters, text: "web framework, database, provider SDK"}
+  - {label: Use cases, text: interfaces declared by policy}
+  - {label: Domain model, text: and invariants}
