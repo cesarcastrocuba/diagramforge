@@ -563,9 +563,22 @@ def _flow_lines(diagram: SwimlaneDiagram) -> List[SceneLine]:
         if diagram.direction == "LR"
         else ("bottom", "right", "left", "top")
     )
-    for indexes in outgoing.values():
+    # The edges where flows enter each step: a branch never leaves by one.
+    incoming: Dict[str, Set[str]] = {}
+    for flow, source_step, target_step, _, _ in parts:
+        incoming.setdefault(target_step.id, set()).add(
+            _entry_side(
+                diagram.direction,
+                source_step.lane == target_step.lane,
+                columns[target_step.id] >= columns[source_step.id],
+                lane_positions[source_step.id],
+                lane_positions[target_step.id],
+            )
+        )
+    for decision_id, indexes in outgoing.items():
         grouped: Dict[str, List[int]] = {}
         used_sides: Set[str] = set()
+        taken = incoming.get(decision_id, set())
         for order, index in enumerate(indexes):
             branch_order[index] = order
             flow, source_step, target_step, _, _ = parts[index]
@@ -578,7 +591,17 @@ def _flow_lines(diagram: SwimlaneDiagram) -> List[SceneLine]:
                 lane_positions[target_step.id],
             )
             cross_lane = (side in ("top", "bottom")) if diagram.direction == "LR" else (side in ("left", "right"))
-            if side in used_sides and not (cross_lane and diagram.direction == "LR"):
+            if side in used_sides and cross_lane and diagram.direction == "LR":
+                # A second branch towards other lanes takes a free edge: the
+                # right one when its target lies ahead, else the other of top
+                # and bottom. With no free edge, the branches share one edge
+                # (see ``_shared_exits``).
+                opposite = "top" if side == "bottom" else "bottom"
+                for candidate in (("right", opposite) if forward else (opposite,)):
+                    if candidate not in used_sides and candidate not in taken:
+                        side = candidate
+                        break
+            elif side in used_sides:
                 # A second branch towards the same way leaves by another edge,
                 # so their first segments cannot lie on top of each other. In a
                 # left-to-right swimlane, branches towards other lanes share the

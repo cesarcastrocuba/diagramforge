@@ -5,6 +5,8 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-30
+
 Nineteen new diagram types and two new packs (`DG-DEC-012`): 45 types in 6 packs. Three types
 change their look, so their published figures change when a caller repins: `pyramid`, `units` and
 the decision branches of `swimlane`.
@@ -25,9 +27,9 @@ the decision branches of `swimlane`.
 - `deployment` moved from the `architecture` pack to `infrastructure`, and `er-diagram` to `data`. Their YAML is unchanged; the old documentation addresses redirect to the new pages.
 - `pyramid` is drawn as a real triangle cut in levels; a level's name and text stand outside it with a leader, its number inside, so the top level shows its title too.
 - `units` draws one column per step, its series stacked (counts beside each segment, the total on top) instead of rows of squares. The YAML is the same; box ids keep their form.
-- `swimlane`: decision branches towards other lanes leave the diamond from its top or bottom edge, each at its own level, with the label beside the run, so no label covers the diamond's text.
+- `swimlane`: in a left-to-right swimlane, a second decision branch towards other lanes takes a free edge (the right one when its target lies ahead, else the other of top and bottom), never the edge a flow enters by; with no free edge the branches share the top or bottom edge, each at its own level with its label beside the run. No branch label covers the diamond's text any more. Of the 14 swimlanes in the published case sites, 2 change.
 
-## [0.11.0] - Unreleased
+## [0.11.0] - 2026-12-26
 
 ### Added
 
