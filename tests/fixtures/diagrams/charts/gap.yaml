@@ -1,0 +1,11 @@
+type: bars
+title: Claimed and evidenced maturity per capability
+alt: Evidence sits two levels below the claim on every capability.
+scale: 5
+value_label: evidenced
+target_label: claimed
+bars:
+  - {label: Sourcing, value: 2, target: 4}
+  - {label: Data and knowledge, value: 2, target: 4}
+  - {label: Evaluation, value: 1, target: 3}
+  - {label: Monitoring, value: 1, target: 3}

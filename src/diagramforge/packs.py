@@ -3,7 +3,8 @@
 A pack groups the diagram types of one field, so a reader finds a type by what it is for and
 the list does not grow as one flat catalogue. The pack names are the ones DocForge uses for its
 document packs (``generic``, ``architecture``, ``security``), so a document and its diagrams
-come from the pack of the same name. Type names stay unique across packs: a diagram's YAML names
+come from the pack of the same name; ``infographic``, ``infrastructure`` and ``data`` group the
+types of a field that has no document pack of its own. Type names stay unique across packs: a diagram's YAML names
 only its ``type`` and never its pack, and adding packs breaks no published diagram.
 
 Icon packs (``diagramforge icons``) are a different thing: they hold vendor icons, not types.
@@ -28,30 +29,48 @@ PACKS: tuple[DiagramPack, ...] = (
     DiagramPack(
         name="generic",
         title="Generic",
-        description="Diagrams of any field: interactions, processes, data flows, unit charts and mind maps.",
-        types=("sequence", "swimlane", "dataflow", "units", "mindmap"),
+        description=(
+            "Diagrams of any field: interactions, processes, data flows, unit charts, mind maps, bars against a "
+            "threshold, durations on a time axis, who does what, the causes of an effect, decisions and "
+            "pipelines of stages."
+        ),
+        types=("sequence", "swimlane", "dataflow", "units", "mindmap", "bars", "durations", "responsibility",
+               "fishbone", "decision-tree"),
     ),
     DiagramPack(
         name="architecture",
         title="Architecture",
         description=(
-            "Software, solution and enterprise architecture: C4, deployment, layers, "
-            "capabilities, value streams, domains, structure, states and dependencies."
+            "Software, solution and enterprise architecture: C4, layers, capabilities, value streams, "
+            "domains, structure, states and dependencies."
         ),
         types=(
             "c4-context",
             "c4-container",
             "c4-component",
-            "deployment",
             "layered-view",
             "capability-map",
             "value-stream",
             "context-map",
             "class-diagram",
-            "er-diagram",
             "state-machine",
             "module-dependencies",
         ),
+    ),
+    DiagramPack(
+        name="infrastructure",
+        title="Infrastructure",
+        description=(
+            "Cloud, network and infrastructure: where software runs (with vendor icons and a current to "
+            "target view) and how accounts are organised."
+        ),
+        types=("deployment", "account-hierarchy"),
+    ),
+    DiagramPack(
+        name="data",
+        title="Data",
+        description="Data architecture, engineering and governance: entities and their relationships.",
+        types=("er-diagram",),
     ),
     DiagramPack(
         name="security",
@@ -75,6 +94,13 @@ PACKS: tuple[DiagramPack, ...] = (
     ),
 )
 """Every pack, in the order the documentation shows them."""
+
+MOVED: dict[str, tuple[str, str]] = {
+    "deployment": ("architecture", "infrastructure"),
+    "er-diagram": ("architecture", "data"),
+}
+"""Types that changed pack: type -> (old pack, new pack). The YAML is unchanged (it names only the
+type); the documentation keeps a notice and a redirect at the old place."""
 
 
 def pack_names() -> tuple[str, ...]:

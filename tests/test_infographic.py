@@ -1,4 +1,4 @@
-"""The infographic pack (DG-DEC-006, DG-DEC-011): twelve types that read at a glance."""
+"""The infographic pack (DG-DEC-006, DG-DEC-012): twelve types that read at a glance."""
 
 from __future__ import annotations
 

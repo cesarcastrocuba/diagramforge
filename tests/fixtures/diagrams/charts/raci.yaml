@@ -1,0 +1,8 @@
+type: responsibility
+title: Exception approval (illustrative)
+alt: A RACI matrix for three activities.
+roles: [Requester, Security architect, Business director, Board]
+rows:
+  - {label: Request with compensating controls, cells: [R, C, I, ""], group: Request}
+  - {label: Assess within 2 working days, cells: [I, R, C, ""], group: Assess}
+  - {label: Accept up to 12 months, cells: [I, C, A, I], group: Assess}

@@ -1,6 +1,6 @@
 # Generic pack
 
-The diagram types of any field: who talks to whom and in which order, who does what in a process, how data moves, and how many of something there are. See [Diagram types](types.md) for every pack. On the documentation site each example is drawn above its YAML.
+The diagram types of any field: who talks to whom and in which order, who does what in a process, how data moves, how many of something there are, values against a threshold, durations on a time axis, who is responsible, the causes of an effect and decisions. See [Diagram types](types.md) for every pack. On the documentation site each example is drawn above its YAML.
 
 ## Sequence
 
@@ -210,3 +210,164 @@ paragraph, word for word, without a leading bold label such as **Definition.**;
 (a callout's title) are left out; a node's id is the heading's anchor
 (`{#sec-...}`) when it has one, else its words without the heading's number.
 
+## Bar charts
+
+Use `bars` for a few values on one scale, read against a threshold: losses of each option against
+a tolerance, coverage against a target. Bars run horizontally; `markers` draw lines across the plot
+(`tone: accent` for a second kind of mark), `highlight` marks the chosen bar and `unit` follows each
+value.
+
+````markdown
+```diagram
+type: bars
+title: Store ransomware options against the board's tolerance
+alt: Only option C brings the P90 loss, 5 M€, under the 8 M€ tolerance.
+unit: M€
+markers:
+  - {at: 8, label: Board tolerance 8 M€}
+bars:
+  - {label: Baseline, text: no change, value: 21}
+  - {label: A, text: "EDR + managed 24x7, cost 1.6 M€", value: 14}
+  - {label: B, text: "Immutable store backups, cost 1.2 M€", value: 11}
+  - {label: C (approved), text: "B + zero trust supplier access, cost 2.3 M€", value: 5, highlight: true}
+```
+````
+
+When every bar has a `target`, the chart becomes a gap chart: a dot for the `value`, a ring for the
+`target` and the gap between them, named by `value_label` and `target_label`.
+
+````markdown
+```diagram
+type: bars
+title: Claimed and evidenced maturity per capability
+alt: Evidence sits two levels below the claim on every capability.
+scale: 5
+value_label: evidenced
+target_label: claimed
+bars:
+  - {label: Sourcing, value: 2, target: 4}
+  - {label: Data and knowledge, value: 2, target: 4}
+  - {label: Evaluation, value: 1, target: 3}
+  - {label: Monitoring, value: 1, target: 3}
+```
+````
+
+## Durations
+
+Use `durations` for phases on a time axis from `start` to `end`: a recovery sequence, a plan.
+`after` draws the dependency arrows, `milestone: true` a diamond at `start`, `lane` groups tasks in
+bands (a roadmap by quarter), and `markers` the objectives.
+
+````markdown
+```diagram
+type: durations
+title: Recovering the minimum viable company
+alt: Identity, PKI, platforms and applications recover in sequence in 22 hours, within the 24-hour objective.
+unit: h
+start: 0
+end: 24
+note: "Before the vault: about 5 days (120 h), off this scale"
+markers:
+  - {at: 20, label: Online orders resume (h 20), tone: accent}
+  - {at: 24, label: Objective 24 h}
+tasks:
+  - {id: identity, label: Identity, start: 0, end: 6}
+  - {id: pki, label: PKI and secrets, start: 6, end: 9, after: [identity]}
+  - {id: platforms, label: Platforms and data, start: 9, end: 16, after: [pki]}
+  - {id: apps, label: Applications, start: 16, end: 22, after: [platforms]}
+```
+````
+
+````markdown
+```diagram
+type: durations
+title: Roadmap by quarter (illustrative)
+alt: Two lanes of work across four quarters with one milestone.
+unit: Q
+start: 0
+end: 4
+tasks:
+  - {id: lz, label: Landing zone, start: 0, end: 1, lane: Platform}
+  - {id: net, label: Network hub, start: 0.5, end: 2, lane: Platform, after: [lz]}
+  - {id: wave1, label: Migration wave 1, start: 2, end: 3, lane: Applications, after: [net]}
+  - {id: go, label: First workloads live, start: 3, milestone: true, lane: Applications, after: [wave1]}
+```
+````
+
+## Responsibility matrices
+
+Use `responsibility` for who does what: one row per activity, one column per role. Cells holding
+`R`, `A`, `C` and `I` are tinted as a RACI matrix and a key is added; any other short word (up to
+16 characters) is shown as written, with `key` explaining it, as in a customer and provider split.
+`group` heads a run of rows. `validate` warns when a row has more than one `A`.
+
+````markdown
+```diagram
+type: responsibility
+title: Who runs each layer per service model
+alt: The customer always owns data and access; the provider takes more layers from IaaS to SaaS.
+roles: [IaaS, PaaS, SaaS]
+key: {Customer: runs it, Provider: runs it}
+rows:
+  - {label: Data and access, cells: [Customer, Customer, Customer]}
+  - {label: Application, cells: [Customer, Customer, Provider]}
+  - {label: Runtime and middleware, cells: [Customer, Provider, Provider]}
+  - {label: Operating system, cells: [Customer, Provider, Provider]}
+  - {label: Virtualization, cells: [Provider, Provider, Provider]}
+  - {label: Physical hosts and network, cells: [Provider, Provider, Provider]}
+```
+````
+
+````markdown
+```diagram
+type: responsibility
+title: Exception approval (illustrative)
+alt: A RACI matrix for three activities.
+roles: [Requester, Security architect, Business director, Board]
+rows:
+  - {label: Request with compensating controls, cells: [R, C, I, ""], group: Request}
+  - {label: Assess within 2 working days, cells: [I, R, C, ""], group: Assess}
+  - {label: Accept up to 12 months, cells: [I, C, A, I], group: Assess}
+```
+````
+
+## Fishbones
+
+Use `fishbone` for the causes of one effect (an Ishikawa diagram): the `effect` at the head, one
+`bones` entry per category, each with its causes.
+
+````markdown
+```diagram
+type: fishbone
+title: Root causes of the retailer's costliest data issues
+alt: Three causes behind the 50 costliest of 340 issues; fixing them closed 31.
+note: Causes from the example in Section 7.4 of the Data Governance book.
+effect: {label: 50 costliest of 340 issues, text: "3 causes fixed: 31 closed"}
+bones:
+  - {label: Process, causes: [Manual stock adjustment in stores]}
+  - {label: System, causes: ["Mapping error, warehouse interface"]}
+  - {label: Supplier, causes: [Product data without validation]}
+  - {label: Rule, causes: []}
+```
+````
+
+## Decision trees
+
+Use `decision-tree` for a choice made by questions: `kind: question` nodes branch, each child names
+the `answer` that leads to it, and outcomes end the branches (`tone` colours them `critical`,
+`caution`, `good` or `neutral`). Nodes list their `parent`; the layout is automatic, top-down.
+A question needs at least two answers.
+
+````markdown
+```diagram
+type: decision-tree
+title: Which review a change gets
+alt: A change intake leads to a risk tier question; high goes to tier 1, medium to tier 2, low to tier 3.
+nodes:
+  - {id: intake, label: Change intake, text: short security brief}
+  - {id: tier, label: "Risk tier?", kind: question, parent: intake}
+  - {id: t1, label: Tier 1, text: "full threat model, design authority review", parent: tier, answer: high, tone: critical}
+  - {id: t2, label: Tier 2, text: "review, template threat model", parent: tier, answer: medium, tone: caution}
+  - {id: t3, label: Tier 3, text: self-service checklist, parent: tier, answer: low, tone: good}
+```
+````

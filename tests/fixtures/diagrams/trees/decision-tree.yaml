@@ -1,0 +1,9 @@
+type: decision-tree
+title: Which review a change gets
+alt: A change intake leads to a risk tier question; high goes to tier 1, medium to tier 2, low to tier 3.
+nodes:
+  - {id: intake, label: Change intake, text: short security brief}
+  - {id: tier, label: "Risk tier?", kind: question, parent: intake}
+  - {id: t1, label: Tier 1, text: "full threat model, design authority review", parent: tier, answer: high, tone: critical}
+  - {id: t2, label: Tier 2, text: "review, template threat model", parent: tier, answer: medium, tone: caution}
+  - {id: t3, label: Tier 3, text: self-service checklist, parent: tier, answer: low, tone: good}

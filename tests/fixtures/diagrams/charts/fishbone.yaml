@@ -1,0 +1,10 @@
+type: fishbone
+title: Root causes of the retailer's costliest data issues
+alt: Three causes behind the 50 costliest of 340 issues; fixing them closed 31.
+note: Causes from the example in Section 7.4 of the Data Governance book.
+effect: {label: 50 costliest of 340 issues, text: "3 causes fixed: 31 closed"}
+bones:
+  - {label: Process, causes: [Manual stock adjustment in stores]}
+  - {label: System, causes: ["Mapping error, warehouse interface"]}
+  - {label: Supplier, causes: [Product data without validation]}
+  - {label: Rule, causes: []}

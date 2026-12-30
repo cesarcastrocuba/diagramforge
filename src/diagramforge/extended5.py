@@ -21,14 +21,21 @@ SECURITY_TYPES = {
     "incident-timeline": ("incident_timeline", "incident_timeline"),
 }
 
-# The infographic pack (DG-DEC-006, DG-DEC-011): twelve types sharing one module.
+# The infographic pack (DG-DEC-006, DG-DEC-012): twelve types sharing one module.
 INFOGRAPHIC_TYPES = {name: ("infographic", "infographic") for name in (
     "steps", "cycle", "compare", "pyramid", "timeline", "stats", "funnel", "bands", "before-after", "quadrant", "radar",
     "rings")}
 
-# Types with a module of their own, laid out the same way: the security pack, the mind map and
-# the infographics.
-MODULE_TYPES = {**SECURITY_TYPES, "mindmap": ("mindmap", "mindmap"), **INFOGRAPHIC_TYPES}
+# The charts of the generic pack (DG-DEC-012): four types sharing one module.
+CHART_TYPES = {name: ("charts", "chart") for name in ("bars", "durations", "responsibility", "fishbone")}
+
+# Types with a module of their own, laid out the same way: the security pack, the mind map, the
+# infographics and the charts.
+# Trees drawn top-down (DG-DEC-012): a decision tree and a cloud account hierarchy.
+TREE_TYPES = {name: ("trees", "tree") for name in ("decision-tree", "account-hierarchy")}
+
+MODULE_TYPES = {**SECURITY_TYPES, "mindmap": ("mindmap", "mindmap"), **INFOGRAPHIC_TYPES, **CHART_TYPES,
+                **TREE_TYPES}
 
 EXTENDED_TYPES = frozenset(
     {"swimlane", "dataflow", "capability-map", "units", "context-map", "layered-view", "value-stream", "class-diagram", "er-diagram", "state-machine", "module-dependencies"}

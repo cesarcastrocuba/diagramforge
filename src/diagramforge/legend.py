@@ -82,6 +82,12 @@ DEFAULT_LEGEND: Dict[str, str] = {
     "quadrant": "none",
     "radar": "none",
     "rings": "none",
+    "bars": "none",
+    "durations": "none",
+    "responsibility": "auto",
+    "fishbone": "none",
+    "decision-tree": "none",
+    "account-hierarchy": "none",
 }
 
 

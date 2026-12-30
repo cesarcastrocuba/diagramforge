@@ -110,6 +110,12 @@ DIAGRAM_TYPE_NAMES = {
     "quadrant": "Quadrant",
     "radar": "Radar",
     "rings": "Rings",
+    "bars": "Bar chart",
+    "durations": "Durations",
+    "responsibility": "Responsibility matrix",
+    "fishbone": "Fishbone",
+    "decision-tree": "Decision tree",
+    "account-hierarchy": "Account hierarchy",
 }
 
 _FENCE_ANY = re.compile(r"^(?P<indent>[ \t]*)(?P<fence>`{3,}|~{3,})(?P<info>.*)$")

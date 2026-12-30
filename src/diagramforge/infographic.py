@@ -7,7 +7,7 @@ optional ``value``, and the ``link`` and ``note`` every node may carry):
 - ``cycle``: items on a circle, each arrow leading to the next and the last back to the first.
 - ``compare``: options side by side; ``text`` says when to choose one, ``note`` what follows.
 - ``pyramid``: levels of a real triangle, from the narrow top to the wide base, each explained
-  on the right (DG-DEC-011).
+  on the right (DG-DEC-012).
 - ``timeline``: moments on a line, labels alternating above and below it.
 - ``stats``: key figures as tiles, the ``value`` large over its ``label``.
 - ``funnel``: the inverted pyramid, from the wide top stage to the narrow bottom one.
@@ -347,13 +347,9 @@ def _pyramid(diagram: InfographicDiagram):
         bottom_w = base * (y + heights[index] - MARGIN) / total
         mid_w = (top_w + bottom_w) / 2
         tint = _tint(index)
-        # The label goes inside the level only when it fits on two lines at the level's middle width.
-        inner = []
-        usable = mid_w * 0.7
-        if usable > 60:
-            wrapped = wrap_text(item.value or item.label, usable - 2 * TEXT_PAD, LABEL_SIZE)
-            if len(wrapped) <= 2 and len(wrapped) * LINE_H + 2 * TEXT_PAD < heights[index]:
-                inner = [SceneText(line, LABEL_SIZE, bold=True) for line in wrapped]
+        # Every level follows one rule: its name and text sit on the right, joined by a line; inside it
+        # holds only its number, which fits even at the apex.
+        inner = [SceneText(str(index + 1), LABEL_SIZE + 2, bold=True, color=tint[1])]
         boxes.append(SceneBox(
             id=f"level-{index + 1}", kind="infographic-item", x=centre - bottom_w / 2, y=y, w=bottom_w,
             h=heights[index], fill=tint[0], stroke=tint[1], text=tuple(inner), shape="trapezoid",
@@ -361,7 +357,7 @@ def _pyramid(diagram: InfographicDiagram):
             taper=(bottom_w - top_w) / (2 * bottom_w) if bottom_w else 0.5,
         ))
         mid_y = y + heights[index] / 2
-        lines.append(SceneLine(x1=centre + mid_w / 2 + 6, y1=mid_y, x2=side_x - 6, y2=mid_y, arrow="none",
+        lines.append(SceneLine(x1=centre + mid_w / 2, y1=mid_y, x2=side_x - 6, y2=mid_y, arrow="none",
                                dashed=True, glued=False, stroke=tint[1]))
         labels.append(_side_label(f"level-{index + 1}-text", side_x, mid_y, side_w, item, tint[1]))
         y += heights[index] + gap
