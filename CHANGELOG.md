@@ -5,10 +5,14 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-30
+
 ### Added
 
 - `sitepages.image(source)` (an example drawn as an `<img>`) and `sitepages.draw_examples(markdown,
   render)`: a site chooses how it shows each drawing with its source (`DG-DEC-013`).
+- Book figures from DiagramForge types: a book may keep `assets/diagrams/src/<name>.yaml` beside its Graphviz sources. `diagramforge graphviz` (`handbookforge diagrams`) renders it to the same transparent PNG and manifest, and `--check` verifies it without a renderer (`diagramforge.bookfigure`, `DG-DEC-014`).
+- The `book` house style: one look for the Graphviz and the YAML figures of the books (near-white nodes, slate lines and text, one blue accent, four light tints). `classic` and `transparent` compose exactly what they did, so no book changes until it switches with `--style book`.
 
 ### Changed
 

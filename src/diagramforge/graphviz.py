@@ -94,7 +94,24 @@ _TRANSPARENT = {
     "edge_label_text": "#333333",
 }
 
-STYLES: dict[str, dict] = {"classic": _CLASSIC, "transparent": _TRANSPARENT}
+_BOOK = {
+    **_TRANSPARENT,
+    "name": "book",
+    # The book look (DiagramForge 0.13.0), shared with the YAML figures (diagramforge.bookfigure):
+    # near-white nodes, slate lines and text, the focal node on a light accent panel.
+    "text": "#1f2933",
+    "node_fill": "#f5f7fa",
+    "node_border": "#7b8794",
+    "diamond_fill": "#ffffff",
+    "edge": "#7b8794",
+    "cluster_border": "#9aa5b1",
+    "cluster_fill": "#fbfcfd",
+    "focal_fill": "#e6f0fa",
+    "edge_label_fill": "#ffffff",
+    "edge_label_text": "#3e4c59",
+}
+
+STYLES: dict[str, dict] = {"classic": _CLASSIC, "transparent": _TRANSPARENT, "book": _BOOK}
 """The house styles by name. ``classic`` must never change: books' manifests freeze it."""
 
 DEFAULT_STYLE = "transparent"
@@ -165,7 +182,7 @@ def compose(source: str, style: str | dict = DEFAULT_STYLE) -> str:
         pairs = [(k, v) for k, v in _ATTR.findall(raw) if k != "class"]
         if 'class="focal"' in raw:
             pairs += [
-                ("fillcolor", "white"),
+                ("fillcolor", f'"{values["focal_fill"]}"' if "focal_fill" in values else "white"),
                 ("color", f'"{values["accent"]}"'),
                 ("penwidth", str(values["focal_penwidth"])),
             ]
@@ -217,7 +234,23 @@ class Book:
         self.manifest = self.root / "assets" / "diagrams" / "render-manifest.json"
 
     def sources(self) -> list[Path]:
-        return sorted(self.src.glob("*.dot"))
+        """The Graphviz (``.dot``) and DiagramForge (``.yaml``) sources, by name."""
+
+        paths = sorted([*self.src.glob("*.dot"), *self.src.glob("*.yaml")])
+        stems = [p.stem for p in paths]
+        twins = sorted({s for s in stems if stems.count(s) > 1})
+        if twins:
+            raise SystemExit(f"two sources share a name: {', '.join(twins)}")
+        return paths
+
+    def source(self, name: str) -> Path:
+        """The source file of the figure ``name``, ``.dot`` or ``.yaml``."""
+
+        for suffix in (".dot", ".yaml"):
+            path = self.src / f"{name}{suffix}"
+            if path.is_file():
+                return path
+        raise FileNotFoundError(f"no source {self.src / name}.dot or .yaml")
 
     def manifest_data(self) -> dict | None:
         try:
@@ -228,9 +261,11 @@ class Book:
     def svg(self, name: str) -> str:
         """The figure ``name`` (its source file without ``.dot``) as SVG, in the book's style."""
 
-        path = self.src / f"{name}.dot"
-        if not path.is_file():
-            raise FileNotFoundError(f"no source {path}")
+        path = self.source(name)
+        if path.suffix == ".yaml":
+            from diagramforge import bookfigure
+
+            return bookfigure.svg(path.read_text(encoding="utf-8"))
         return svg(path.read_text(encoding="utf-8"), self.style_name())
 
     def style_name(self) -> str:
@@ -253,12 +288,18 @@ def render(book: Book, path: Path, style: str) -> int:
     """Render one source to its PNG; return the PNG width in pixels."""
 
     values = STYLES[style]
-    text = compose(path.read_text(encoding="utf-8"), values)
     book.out.mkdir(parents=True, exist_ok=True)
     out = book.out / f"{path.stem}.png"
-    cap = values["target_width_px"] / values["dpi"]
-    subprocess.run(["dot", "-Tpng", f"-Gsize={cap:.2f},40", "-o", str(out)], input=text.encode(), check=True)
-    _add_phys(out, values["dpi"])
+    if path.suffix == ".yaml":
+        from diagramforge import bookfigure
+
+        used = bookfigure.render_png(path.read_text(encoding="utf-8"), out, values["dpi"], values["target_width_px"])
+        _add_phys(out, used)
+    else:
+        text = compose(path.read_text(encoding="utf-8"), values)
+        cap = values["target_width_px"] / values["dpi"]
+        subprocess.run(["dot", "-Tpng", f"-Gsize={cap:.2f},40", "-o", str(out)], input=text.encode(), check=True)
+        _add_phys(out, values["dpi"])
     width = _png_width(out)
     if width > values["max_width_px"]:
         raise SystemExit(f"{path.name}: {width} px is wider than {values['max_width_px']} px")
@@ -291,9 +332,16 @@ def _entry(book: Book, path: Path, style: str) -> dict:
     if not png.exists():
         raise SystemExit(f"missing render for {path.name}: {png}")
     source = path.read_text(encoding="utf-8")
+    if path.suffix == ".yaml":
+        from diagramforge import bookfigure
+
+        # A YAML figure's "composed source" is its text plus the book look and the house style.
+        styled = json.dumps([source, bookfigure.look_digest(), STYLES[style]], sort_keys=True)
+    else:
+        styled = compose(source, STYLES[style])
     return {
         "source_sha256": _sha256(path.read_bytes()),
-        "styled_source_sha256": _sha256(compose(source, STYLES[style]).encode()),
+        "styled_source_sha256": _sha256(styled.encode()),
         "png_sha256": _sha256(png.read_bytes()),
     }
 
@@ -323,10 +371,10 @@ def render_all(book: Book, names: Sequence[str] = (), style: str | None = None) 
 
     chosen = style or book.style_name()
     switching = chosen != book.style_name() and book.manifest.exists()
-    paths = book.sources() if (not names or switching) else [book.src / f"{n}.dot" for n in names]
-    for path in paths:
-        if not path.is_file():
-            raise SystemExit(f"no source {path}")
+    try:
+        paths = book.sources() if (not names or switching) else [book.source(n) for n in names]
+    except FileNotFoundError as error:
+        raise SystemExit(str(error)) from error
     widths = sorted((render(book, p, chosen), p.name) for p in paths)
     _write_manifest(book, paths, chosen)
     return widths
@@ -347,14 +395,14 @@ def check_manifest(book: Book) -> list[str]:
         return ["manifest/source/render file sets differ or are empty"]
     errors = []
     for stem in sorted(sources):
-        if data["diagrams"][stem] != _entry(book, book.src / f"{stem}.dot", style):
+        if data["diagrams"][stem] != _entry(book, book.source(stem), style):
             errors.append(f"{stem}: source, composed source or PNG hash differs; render it again")
     return errors
 
 
 def main(argv: Sequence[str] | None = None, prog: str = "python -m diagramforge.graphviz") -> int:
     parser = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n")[0])
-    parser.add_argument("names", nargs="*", help="source names without .dot (default: all)")
+    parser.add_argument("names", nargs="*", help="source names without .dot or .yaml (default: all)")
     parser.add_argument("--root", type=Path, default=Path("."), help="the book repository (default: .)")
     parser.add_argument("--check", action="store_true", help="verify the manifest; needs no Graphviz")
     parser.add_argument("--style", choices=sorted(STYLES), help="switch the book's style and render every figure")

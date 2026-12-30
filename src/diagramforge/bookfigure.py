@@ -1,0 +1,216 @@
+"""DiagramForge YAML figures for the books, drawn in the books' ``book`` look.
+
+A book may keep a DiagramForge source (``assets/diagrams/src/<name>.yaml``: a timeline, a
+swimlane, a pyramid, any of the diagram types) beside its Graphviz sources. ``handbookforge
+diagrams`` renders it to ``assets/diagrams/rendered/<name>.png`` with the same width rules,
+resolution and transparent background as the Graphviz figures, and records it in the same
+manifest, so ``--check`` proves it without any renderer.
+
+The look is one palette shared with the Graphviz ``book`` style (:data:`LOOK`): near-white
+panels, a slate grey for lines and text, one blue accent and four light tints for the types that
+colour their parts (mind maps, infographics, charts). DiagramForge's own tokens are patched only
+while a book figure is drawn; nothing changes for documents, decks or the DiagramForge site.
+
+Drawing needs WeasyPrint (``diagramforge[pdf]``) and Poppler's ``pdftocairo``; checking needs
+neither.
+"""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import tempfile
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Iterator
+
+__all__ = ["LOOK", "book_tokens", "look_digest", "render_png", "scene", "svg"]
+
+LOOK = {
+    "version": 1,
+    "text": "#1f2933",
+    "muted": "#3e4c59",
+    "border": "#7b8794",
+    "panel": "#f5f7fa",
+    "accent": "#0065b3",
+    "accent_light": "#e6f0fa",
+    "danger": "#b42318",
+    # (fill, stroke) for parts that a type colours one by one, in order.
+    "tints": [
+        ["#e6f0fa", "#0065b3"],
+        ["#e3f2ef", "#0f7b6c"],
+        ["#eef0f3", "#52606d"],
+        ["#fbf1e1", "#a8650d"],
+    ],
+}
+"""The book look. A change here changes every YAML figure of every book: bump ``version``."""
+
+
+def look_digest() -> str:
+    """A stable digest of :data:`LOOK`, recorded in the manifest's composed-source hash."""
+
+    return hashlib.sha256(json.dumps(LOOK, sort_keys=True).encode()).hexdigest()
+
+
+def _patch(data: dict) -> dict:
+    """DiagramForge's token data with the book look applied to the diagram roles."""
+
+    look = LOOK
+    diagram = data["diagram"]
+    for name, role in diagram["classic"].items():
+        if isinstance(role, dict) and "fill" in role and role["fill"] != "none":
+            external = "external" in name
+            role.update(
+                fill="#ffffff" if external else look["accent_light"],
+                text=look["text"],
+                stroke=look["border"] if external else look["accent"],
+            )
+    lane = diagram["swimlane"]
+    lane["task"].update(fill=look["panel"], stroke=look["border"], text=look["text"])
+    lane["decision"].update(fill="#ffffff", stroke=look["accent"], text=look["accent"])
+    lane["lane_even"]["fill"] = "#f8fafc"
+    lane["lane_odd"]["fill"] = "#ffffff"
+    for key in ("start", "end"):
+        lane[key].update(stroke=look["text"])
+    flow = diagram["dataflow"]
+    flow["process"].update(fill=look["accent_light"], stroke=look["accent"], text=look["text"])
+    flow["external"].update(fill="#ffffff", stroke=look["border"], text=look["text"])
+    flow["trust"]["stroke"] = look["danger"]
+    return data
+
+
+def book_tokens():
+    """The packaged tokens with the book look applied."""
+
+    from diagramforge import host
+
+    base = host.default_host().load_tokens()
+    return host.Tokens(_patch(copy.deepcopy(base.data)))
+
+
+def _replace(target: dict, value: dict) -> None:
+    # Modules import these dicts by name, so they are changed in place, never rebound.
+    target.clear()
+    target.update(copy.deepcopy(value))
+
+
+@contextmanager
+def _book_look() -> Iterator[None]:
+    """Draw with the book look, then put DiagramForge's own look back.
+
+    DiagramForge reads its diagram tokens once, when a module is imported; the look is applied
+    to those module values for the drawing and restored afterwards.
+    """
+
+    from diagramforge import dataflow, host, infographic, layout, mindmap, swimlane
+
+    tokens = book_tokens()
+    diagram = tokens.data["diagram"]
+    standalone = host.default_host()
+    patched = host.Host(
+        current_tokens=lambda: tokens,
+        load_tokens=lambda path=None: tokens,
+        builtin_data=standalone.builtin_data,
+        platform_data=standalone.platform_data,
+        finalize_pdf=standalone.finalize_pdf,
+    )
+    lanes = {k: {**v, "width": swimlane.SWIMLANE_STYLES[k].get("width", 1.0)} for k, v in diagram["swimlane"].items()}
+    dicts = [
+        (layout.DIAGRAM_STYLES, diagram["classic"]),
+        (dataflow.DATAFLOW_STYLES, diagram["dataflow"]),
+        (swimlane.SWIMLANE_STYLES, lanes),
+    ]
+    tints = tuple(tuple(pair) for pair in LOOK["tints"])
+    values = [
+        (mindmap, "BRANCH_TINTS", tints),
+        (infographic, "BRANCH_TINTS", tints),
+        (dataflow, "TRUST_STROKE", diagram["dataflow"]["trust"]["stroke"]),
+        (swimlane, "LANE_FILLS", tuple(diagram["swimlane"][k]["fill"] for k in ("lane_even", "lane_odd"))),
+    ]
+    saved_dicts = [(target, copy.deepcopy(target)) for target, _ in dicts]
+    saved_values = [(module, name, getattr(module, name)) for module, name, _ in values]
+    try:
+        for target, value in dicts:
+            _replace(target, value)
+        for module, name, value in values:
+            setattr(module, name, value)
+        with host.use_host(patched):
+            yield
+    finally:
+        for target, value in saved_dicts:
+            _replace(target, value)
+        for module, name, value in saved_values:
+            setattr(module, name, value)
+
+
+def scene(source: str):
+    """Lay out one DiagramForge YAML source in the book look (no caption: the book has one)."""
+
+    from diagramforge.layout import build_scene
+    from diagramforge.model import DiagramError, parse_diagram
+
+    with _book_look():
+        try:
+            return build_scene(parse_diagram(source), caption=False)
+        except DiagramError as error:
+            raise SystemExit(f"invalid DiagramForge source: {error}") from error
+
+
+def svg(source: str) -> str:
+    """One YAML source as SVG in the book look, without a background."""
+
+    from diagramforge.svg import scene_to_svg
+
+    with _book_look():
+        return _transparent(scene_to_svg(scene(source)))
+
+
+def _transparent(text: str) -> str:
+    # The scene's own canvas rectangle is the first rect drawn: drop its fill so the page shows.
+    return re.sub(r'(<rect\b[^>]*?)fill="#[0-9A-Fa-f]{6}"', r'\1fill="none"', text, count=1)
+
+
+_SIZE = re.compile(r'width="([\d.]+)(?:pt)?"[^>]*?height="([\d.]+)(?:pt)?"')
+
+
+def render_png(source: str, out: Path, dpi: int, target_width_px: int) -> int:
+    """Draw ``source`` to ``out`` as a transparent PNG; return the resolution actually used.
+
+    The resolution is ``dpi`` unless the figure would be wider than ``target_width_px``; then it
+    shrinks so the PNG is that wide, as Graphviz's size cap does for the ``.dot`` figures.
+    """
+
+    try:
+        from weasyprint import HTML
+    except Exception as error:  # pragma: no cover - depends on the machine
+        raise SystemExit("drawing a YAML figure needs WeasyPrint: pip install 'diagramforge[pdf]'") from error
+    if shutil.which("pdftocairo") is None:  # pragma: no cover - depends on the machine
+        raise SystemExit("drawing a YAML figure needs Poppler's pdftocairo")
+    drawing = svg(source)
+    match = _SIZE.search(drawing)
+    if match is None:
+        raise SystemExit("the drawing has no size")
+    width, height = float(match.group(1)), float(match.group(2))
+    used = min(dpi, int(target_width_px * 72 / width))
+    page = (
+        '<!doctype html><html><head><meta charset="utf-8"><style>'
+        f"@page {{ size: {width}pt {height}pt; margin: 0; }} html, body {{ margin: 0; padding: 0; "
+        f"background: transparent; }} svg {{ width: {width}pt; height: {height}pt; display: block; }}"
+        f"</style></head><body>{drawing}</body></html>"
+    )
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as folder:
+        html = Path(folder) / "figure.html"
+        pdf = Path(folder) / "figure.pdf"
+        html.write_text(page, encoding="utf-8")
+        HTML(str(html)).write_pdf(str(pdf))
+        subprocess.run(
+            ["pdftocairo", "-png", "-transp", "-r", str(used), "-singlefile", str(pdf), str(out.with_suffix(""))],
+            check=True,
+            capture_output=True,
+        )
+    return used

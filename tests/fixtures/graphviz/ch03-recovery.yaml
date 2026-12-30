@@ -1,0 +1,7 @@
+type: timeline
+title: Recovery order
+alt: Three recovery steps by hour.
+items:
+  - {label: Hour 0, text: Clean room}
+  - {label: Hour 6, text: Identity restored}
+  - {label: Hour 16, text: Platforms and data}

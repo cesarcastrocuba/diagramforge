@@ -1,12 +1,8 @@
-# Book figures (Graphviz)
+# Book figures
 
-The handbooks draw their figures with Graphviz, in one house style that DiagramForge keeps, so
-every figure of every book looks the same and a change of style is one edit (`DG-DEC-002`).
-
-> [!NOTE]
-> This is how the books draw every figure today, so the command and its style stay supported.
-> Moving the books' figures to DiagramForge's own diagram types is planned, not decided; until a
-> book moves, its Graphviz sources and this command are what draw it.
+The handbooks draw their figures with Graphviz and, since 0.13.0, with any DiagramForge type, in
+one house style that DiagramForge keeps, so every figure of every book looks the same and a change
+of style is one edit (`DG-DEC-002`, `DG-DEC-014`).
 
 ## Sources and outputs
 
@@ -15,6 +11,14 @@ shapes, clusters and layout hints, with `class="focal"` on at most one node. No 
 those live in DiagramForge. `diagramforge graphviz` renders each source to
 `assets/diagrams/rendered/<name>.png` and records the hashes and the style in
 `assets/diagrams/render-manifest.json`.
+
+A figure whose shape a DiagramForge type draws better (a timeline, a swimlane, a pyramid, a
+funnel, bars against a threshold, a sequence) is a DiagramForge source instead:
+`assets/diagrams/src/<name>.yaml`, written as for any document ([Diagram types](../types.md)), with
+no colours. It is rendered to the same PNG path, at the same resolution and width rules, without a
+background, and recorded in the same manifest. Two sources may not share a name. Drawing a YAML
+figure needs WeasyPrint (`pip install 'diagramforge[pdf]'`) and Poppler's `pdftocairo`; `--check`
+needs neither. The book's caption stays in the manuscript, so the YAML `title` is not drawn.
 
 ```bash
 # render every figure (needs Graphviz)
@@ -37,6 +41,7 @@ fonts. Books run it through HandbookForge: `handbookforge diagrams`, and `--chec
 
 | Style | What it looks like |
 | --- | --- |
+| `book` | The look of the books from 0.13.0, shared by the Graphviz and the YAML figures (`diagramforge.bookfigure.LOOK`): no background, near-white nodes, slate lines and text, one blue accent for the focal node and four light tints for the types that colour their parts. A change of the look renders every YAML figure again. |
 | `transparent` | The default for a new book. No background: the PNG has an alpha channel, so a figure sits on the page colour of any edition and on both web themes. Everything that carries text is opaque and light, and lines are a middle grey with at least 3:1 contrast on white and on the dark theme. |
 | `classic` | The white-background style the architecture trilogy shipped with, identical to the books' former `scripts/render_diagrams.py`, so their manifests stay valid without a new render. |
 
@@ -44,5 +49,6 @@ A book keeps the style its manifest records; `--style` switches it and renders e
 
 ## As SVG
 
-`diagramforge.graphviz.svg(source, style)` returns a figure as SVG in the house style. MediaForge
+`diagramforge.graphviz.svg(source, style)` returns a figure as SVG in the house style, and
+`Book.svg(name)` a book's figure, `.dot` or `.yaml`. MediaForge
 uses it to reveal a figure step by step ([Step-by-step reveal](reveal.md)).
