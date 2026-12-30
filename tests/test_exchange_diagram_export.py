@@ -60,8 +60,10 @@ def test_swimlane_exports_with_a_subgraph_per_lane_and_safe_ids():
     assert "\n    end\n" not in text.replace("  end\n", "")
 
 
-# The infographic and security packs draw kinds Mermaid has no equivalent for: they say so.
-NO_MERMAID = {*get_pack("infographic").types, *get_pack("security").types}
+# The infographic and security packs, the charts, the trees and the use case diagram draw kinds
+# Mermaid has no equivalent for: they say so.
+NO_MERMAID = {*get_pack("infographic").types, *get_pack("security").types, "bars", "durations", "responsibility",
+              "fishbone", "decision-tree", "account-hierarchy", "use-case"}
 
 
 def test_every_valid_fixture_exports():

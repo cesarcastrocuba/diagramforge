@@ -106,3 +106,19 @@ def test_rules():
         parse_diagram("type: account-hierarchy\nnodes:\n  - {id: r, label: R}\n  - {id: a, label: A, parent: r, answer: yes}\n")
     with pytest.raises(DiagramError):
         parse_diagram("type: bars\nbars:\n  - {label: A, value: 1}\ntasks:\n  - {id: t, label: T, start: 0, end: 1}\n")
+
+
+def test_swimlane_compact_density_and_branches_clear_of_the_diamond():
+    source = (FIXTURES / "swimlane-branches.yaml").read_text(encoding="utf-8")
+    normal = build_scene(parse_diagram(source))
+    compact_diagram = parse_diagram(source.replace("title:", "density: compact\ntitle:", 1))
+    compact = build_scene(compact_diagram)
+    assert compact.width < normal.width and compact.height < normal.height
+    assert "density: compact" in diagram_to_yaml(compact_diagram)
+    assert [p for p in check_diagram(compact_diagram) if p.severity == "error"] == []
+    diamond = next(box for box in normal.boxes if box.id == "level")
+    for line in normal.lines:
+        if line.source == "level" and line.label_x is not None:
+            inside_x = diamond.x + 6 < line.label_x < diamond.x + diamond.w - 6
+            inside_y = diamond.y + 6 < line.label_y < diamond.y + diamond.h - 6
+            assert not (inside_x and inside_y), line.label

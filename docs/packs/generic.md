@@ -89,6 +89,12 @@ fewer than two outgoing flows is `diagram_decision`.
 through another step, and `diagram_text_overflow` when a lane or step label does
 not fit. `--print-layout` fills the computed column into every step.
 
+`density: compact` draws smaller steps, lower lanes and narrower gaps for a book
+page, with the same text a point smaller. When several branches of a decision go
+to other lanes, they leave the same top or bottom edge of the diamond side by
+side, run straight out to their own level and then across, with each label beside
+its run outside the diamond, so no label sits on the decision's text.
+
 ## Data flow
 
 A `dataflow` uses Yourdon/DeMarco notation: externals are rectangles with a grey

@@ -381,6 +381,8 @@ def extended_to_yaml(diagram, include_layout: bool = True) -> str:
             data["style"] = diagram.style
         if include_layout and diagram.direction != "LR":
             data["direction"] = diagram.direction
+        if getattr(diagram, "density", "normal") != "normal":
+            data["density"] = diagram.density
         if getattr(diagram, "legend", None):
             data["legend"] = diagram.legend
         if diagram.orientation != "auto":
