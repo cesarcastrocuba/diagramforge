@@ -5,6 +5,12 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-30
+
+### Fixed
+
+- `units`: the key stands beside the columns, one entry per line, so the chart is about as low as the rows of squares before 0.12.0. Under the chart it made the drawing too tall for a condensed slide panel (DocForge's deck checks), and a wide key shrank the whole chart. In a slide or panel region the stacks take the height the region leaves; the key text is 9 pt.
+
 ## [0.12.0] - 2026-12-30
 
 Nineteen new diagram types and two new packs (`DG-DEC-012`): 45 types in 6 packs. Three types

@@ -21,7 +21,6 @@ from diagramforge.layout import (
     CAPTION_HEIGHT,
     LEGEND_SWATCH_GAP,
     LEGEND_SWATCH_H,
-    LEGEND_TOP_GAP,
     LINE_HEIGHT,
     MARGIN,
     Scene,
@@ -51,7 +50,7 @@ UNIT_COL_MIN_W = 56.0
 UNIT_LABEL_W = 84.0
 UNIT_HEADER_SIZE = 8.5
 UNIT_LABEL_SIZE = 9.0
-UNIT_KEY_SIZE = 8.0
+UNIT_KEY_SIZE = 9.0
 UNIT_SQUARE_MAX = 14.0
 UNIT_SQUARE_MIN = 6.0
 UNIT_SQUARE_GAP = 3.0
@@ -180,9 +179,9 @@ def _content_width(region: Optional[Tuple[float, float]], steps: int) -> Tuple[f
     return max(UNIT_COL_MIN_W, available / max(1, steps)), label_w
 
 
-UNIT_BLOCK_MAX_H = 16.0
+UNIT_BLOCK_MAX_H = 12.0
 UNIT_BLOCK_MIN_H = 5.0
-UNIT_STACK_H = 200.0
+UNIT_STACK_H = 150.0
 UNIT_COUNT_SIZE = 9.5
 
 
@@ -201,15 +200,19 @@ def build_units_scene(
               for i in range(count)]
     max_total = max(totals + [1])
     col_w, _ = _content_width(region, count)
-    col_w = max(col_w, UNIT_COL_W)
     block_w = min(46.0, col_w * 0.52)
-    gap = UNIT_SQUARE_GAP if UNIT_STACK_H / max_total >= 10 else 1.5
-    block_h = max(UNIT_BLOCK_MIN_H, min(UNIT_BLOCK_MAX_H, UNIT_STACK_H / max_total - gap))
     total_h = UNIT_HEADER_SIZE * LINE_HEIGHT + 4
-    top = MARGIN + total_h
-    base_y = top + max_total * (block_h + gap)
     header_lines = max(len(_label_lines(step, col_w - 2 * UNIT_CELL_PAD, UNIT_HEADER_SIZE)) for step in steps)
     header_h = max(18.0, header_lines * UNIT_HEADER_SIZE * LINE_HEIGHT + 2 * UNIT_HEADER_PAD)
+    stack_h = UNIT_STACK_H
+    if region is not None:
+        # In a slide or panel the stacks take the height left by the labels and the key.
+        fixed = 2 * MARGIN + total_h + UNIT_HEADER_PAD + header_h
+        stack_h = max(UNIT_BLOCK_MIN_H * max_total, min(UNIT_STACK_H, region[1] - fixed))
+    gap = UNIT_SQUARE_GAP if stack_h / max_total >= 10 else 1.5
+    block_h = max(UNIT_BLOCK_MIN_H, min(UNIT_BLOCK_MAX_H, stack_h / max_total - gap))
+    top = MARGIN + total_h
+    base_y = top + max_total * (block_h + gap)
     width = MARGIN * 2 + count * col_w
     height = base_y + UNIT_HEADER_PAD + header_h + MARGIN
 
@@ -256,34 +259,40 @@ def build_units_scene(
 
 
 def _with_key(scene: Scene, diagram: UnitsDiagram) -> Scene:
-    """The key under the chart: one swatch per series, then "one block = one unit (note)"."""
+    """The key beside the chart: one swatch per series, then "one block = one unit (note)"."""
     from diagramforge.legend import legend_mode
 
     if legend_mode(diagram) != "auto":
         return scene
     tokens = current_tokens()
-    bottom = scene.height - MARGIN - (CAPTION_HEIGHT if scene.caption else 0.0)
-    top = bottom + LEGEND_TOP_GAP
     swatch = min(LEGEND_SWATCH_H, 12.0)
     roles = units_roles()
     key = roles.get(UNIT_KEY_ROLE) or roles.get(UNIT_SERIES_TONES[0]) or {}
     items = []
-    x = MARGIN
     entries = [(series.label, series_color(diagram, index), series_color(diagram, index), f"series-{index + 1}")
                for index, series in enumerate(diagram.series)]
     entries.append((f"= {diagram.unit}" + (f" ({diagram.note})" if diagram.note else ""),
                     tokens.color_value("canvas"), key.get("fill", "#4A5568"), "key-unit"))
+    # The key stands to the right of the columns, one entry per line, so the chart stays as
+    # low as the old rows of squares and keeps its size when a slide panel fits it to a width.
+    left = scene.width - MARGIN + 18.0
+    top = MARGIN + UNIT_HEADER_SIZE * LINE_HEIGHT + 4
+    row_y = top
+    right = left
     for text, fill, stroke, box_id in entries:
         text_w = len(text) * UNIT_KEY_SIZE * 0.55
         items.append(SceneLegendItem(
-            label=text, text=(SceneText(text, UNIT_KEY_SIZE),), text_x=x + swatch + LEGEND_SWATCH_GAP,
-            text_y=top + swatch / 2, text_w=text_w,
-            swatch=SceneBox(id=box_id, kind="units", x=x, y=top, w=swatch, h=swatch, fill=fill, stroke=stroke,
+            label=text, text=(SceneText(text, UNIT_KEY_SIZE),), text_x=left + swatch + LEGEND_SWATCH_GAP,
+            text_y=row_y + swatch / 2, text_w=text_w,
+            swatch=SceneBox(id=box_id, kind="units", x=left, y=row_y, w=swatch, h=swatch, fill=fill, stroke=stroke,
                             stroke_width=1.25, shape="rect", text_color=tokens.color_value("heading"))))
-        x += swatch + LEGEND_SWATCH_GAP + text_w + 16
-    scene.legend = SceneLegend(x=MARGIN, y=top, w=x - MARGIN - 16, h=swatch, items=tuple(items))
-    scene.width = max(scene.width, x - 16 + MARGIN)
-    scene.height += LEGEND_TOP_GAP + swatch
+        right = max(right, left + swatch + LEGEND_SWATCH_GAP + text_w)
+        row_y += swatch + 7
+    key_h = row_y - 7 - top
+    scene.legend = SceneLegend(x=left, y=top, w=right - left, h=key_h, items=tuple(items))
+    scene.width = right + MARGIN
+    chart_bottom = scene.height - (CAPTION_HEIGHT if scene.caption else 0.0)
+    scene.height += max(0.0, top + key_h + MARGIN - chart_bottom)
     return scene
 
 
