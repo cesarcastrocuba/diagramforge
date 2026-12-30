@@ -88,6 +88,7 @@ DEFAULT_LEGEND: Dict[str, str] = {
     "fishbone": "none",
     "decision-tree": "none",
     "account-hierarchy": "none",
+    "use-case": "none",
 }
 
 

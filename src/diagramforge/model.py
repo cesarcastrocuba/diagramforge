@@ -116,6 +116,7 @@ DIAGRAM_TYPE_NAMES = {
     "fishbone": "Fishbone",
     "decision-tree": "Decision tree",
     "account-hierarchy": "Account hierarchy",
+    "use-case": "Use case",
 }
 
 _FENCE_ANY = re.compile(r"^(?P<indent>[ \t]*)(?P<fence>`{3,}|~{3,})(?P<info>.*)$")

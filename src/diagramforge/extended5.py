@@ -34,8 +34,9 @@ CHART_TYPES = {name: ("charts", "chart") for name in ("bars", "durations", "resp
 # Trees drawn top-down (DG-DEC-012): a decision tree and a cloud account hierarchy.
 TREE_TYPES = {name: ("trees", "tree") for name in ("decision-tree", "account-hierarchy")}
 
+# The UML use case diagram of the architecture pack (DG-DEC-012).
 MODULE_TYPES = {**SECURITY_TYPES, "mindmap": ("mindmap", "mindmap"), **INFOGRAPHIC_TYPES, **CHART_TYPES,
-                **TREE_TYPES}
+                **TREE_TYPES, "use-case": ("usecase", "usecase")}
 
 EXTENDED_TYPES = frozenset(
     {"swimlane", "dataflow", "capability-map", "units", "context-map", "layered-view", "value-stream", "class-diagram", "er-diagram", "state-machine", "module-dependencies"}

@@ -1,6 +1,6 @@
 # Architecture pack
 
-The diagram types of software, solution and enterprise architecture: C4, layers, capabilities, value streams, domains, classes, states and module dependencies. Two types moved to packs of their own field, with their YAML unchanged: `deployment` and the cloud styles to the [infrastructure pack](infrastructure.md#deployment), `er-diagram` to the [data pack](data.md#entity-relationship-diagrams). See [Diagram types](types.md) for every pack. On the documentation site each example is drawn above its YAML.
+The diagram types of software, solution and enterprise architecture: C4, layers, capabilities, value streams, domains, classes, states, module dependencies and use cases. Two types moved to packs of their own field, with their YAML unchanged: `deployment` and the cloud styles to the [infrastructure pack](infrastructure.md#deployment), `er-diagram` to the [data pack](data.md#entity-relationship-diagrams). See [Diagram types](types.md) for every pack. On the documentation site each example is drawn above its YAML.
 
 ## C4 context
 
@@ -78,7 +78,7 @@ Kruchten's five views are all drawn with existing types; the physical view moves
 | Development | `module-dependencies`, `c4-container`, `c4-component` |
 | Process | `sequence`, `state-machine`, `swimlane` |
 | Physical | [`deployment`](infrastructure.md#deployment) |
-| Scenarios (+1) | `use-case`, `sequence` |
+| Scenarios (+1) | [`use-case`](#use-case-diagrams), `sequence` |
 
 `sequence` and `swimlane` are in the [generic pack](generic.md#sequence).
 
@@ -349,3 +349,46 @@ dependencies:
 warns about each cycle, a repeated dependency and, when `layers` lists the layers
 from top to bottom, a dependency from a lower layer to a higher one
 (`diagram_dependency_rule`).
+
+## Use case diagrams
+
+Use a `use-case` diagram for who uses a system for what, the classic view of the scenarios (+1)
+of the 4+1 model. It follows UML 2.5.1, clause 18: the `system` is a rectangle, each of its
+`cases` an ellipse inside it, each of its `actors` a stick figure outside it (`side: left`, the
+default, or `right`), and each entry of `links` joins an actor to a use case it takes part in.
+`relations` between use cases are `include` (a dashed arrow from the base to the included case),
+`extend` (from the extension to the base, with an optional `condition`) and `generalization` (a
+hollow triangle at the parent); an actor's `parent` draws a generalization between actors. The
+layout is automatic: use cases in the order written, in one column (two from seven on).
+
+````markdown
+```diagram
+type: use-case
+title: Who uses the order platform for what
+alt: A shopper places, tracks and cancels orders; placing an order includes authorizing the payment, done with the payment provider.
+system: Order platform
+actors:
+  - {id: shopper, label: Shopper}
+  - {id: member, label: Loyalty member, parent: shopper}
+  - {id: psp, label: Payment provider, side: right}
+cases:
+  - {id: place, label: Place order}
+  - {id: track, label: Track order}
+  - {id: cancel, label: Cancel order}
+  - {id: points, label: Redeem points}
+  - {id: pay, label: Authorize payment}
+links:
+  - {actor: shopper, case: place}
+  - {actor: shopper, case: track}
+  - {actor: shopper, case: cancel}
+  - {actor: member, case: points}
+  - {actor: psp, case: pay}
+relations:
+  - {from: place, to: pay, kind: include}
+  - {from: points, to: place, kind: extend, condition: member pays with points}
+```
+````
+
+`validate` reports an unknown actor or use case, a relation of a use case to itself, a condition
+on anything but an extend, a cycle of generalizations and, as a warning, a use case with no actor
+and no relation.

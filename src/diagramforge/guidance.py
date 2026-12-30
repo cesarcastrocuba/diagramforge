@@ -160,11 +160,11 @@ def _texts(diagram):
                 yield element.id, value
     frames = list(getattr(diagram, "boundaries", None) or ()) + list(getattr(diagram, "nodes", None) or ())
     for frame in frames:
-        for value in (frame.label, getattr(frame, "technology", None)):
+        for value in (getattr(frame, "label", None), getattr(frame, "technology", None)):
             if value:
                 yield frame.id, value
     for relation in getattr(diagram, "relations", ()) or ():
-        for value in (relation.label, getattr(relation, "technology", None)):
+        for value in (getattr(relation, "label", None), getattr(relation, "technology", None)):
             if value:
                 yield f"{relation.from_} -> {relation.to}", value
 

@@ -42,7 +42,7 @@ PACKS: tuple[DiagramPack, ...] = (
         title="Architecture",
         description=(
             "Software, solution and enterprise architecture: C4, layers, capabilities, value streams, "
-            "domains, structure, states and dependencies."
+            "domains, structure, states, dependencies and use cases."
         ),
         types=(
             "c4-context",
@@ -55,6 +55,7 @@ PACKS: tuple[DiagramPack, ...] = (
             "class-diagram",
             "state-machine",
             "module-dependencies",
+            "use-case",
         ),
     ),
     DiagramPack(

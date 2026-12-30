@@ -11,7 +11,7 @@ import math
 from typing import List, Optional, Sequence, Tuple
 
 from diagramforge import mindmap
-from diagramforge.layout import TEXT_PAD, SceneBox, SceneLabel, SceneLine, SceneText, wrap_text
+from diagramforge.layout import TEXT_PAD, SceneBox, SceneLabel, SceneLine, SceneText, text_width, wrap_text
 from diagramforge.security_style import LINE_COLOUR, MUTED, TEXT_COLOUR
 
 LINE_H = 13.0
@@ -69,6 +69,11 @@ def label(label_id: str, x: float, y: float, w: float, texts: Sequence[SceneText
     height = h if h is not None else len(texts) * LINE_H + 4
     return SceneLabel(id=label_id, x=x, y=y, w=w, h=height, text=tuple(texts), fill=fill, text_color=TEXT_COLOUR,
                       align=align)
+
+
+def text_width_of(text: str, size: float = LABEL_SIZE, bold: bool = True) -> float:
+    """The width ``text`` takes at ``size`` (bold by default), plus a little room."""
+    return text_width(text, size) * (1.0 if bold else 0.86) + 6
 
 
 def nice_step(span: float, ticks: int = 6) -> float:
