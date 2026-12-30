@@ -1,7 +1,8 @@
 # Infrastructure pack
 
 The diagram types of cloud, network and infrastructure architecture: where software runs, with
-vendor icons and a current to target view, and how the accounts of a cloud estate are organised.
+vendor icons and a current to target view, how networks connect, and how the accounts of a cloud
+estate are organised.
 `deployment` was in the [architecture pack](architecture.md) until this pack existed; its YAML is
 unchanged. See [Diagram types](types.md) for every pack. On the documentation site each example is
 drawn above its YAML.
@@ -35,6 +36,38 @@ or through a cycle (`diagram_node_cycle`), a member in two parents
 a sibling frame. Members of a node stay together under `layout: auto`; the
 placement runs from the innermost node out. `boundaries` is an error for a
 deployment diagram, and `nodes` is an error for every other type.
+
+## Network maps
+
+Use `network-map` for a hub and spoke network: one `region`, a `hub` with its shared `functions`
+(firewalls, transit, DNS, egress), the `spokes` peered to it below with their `subnets`, and the
+`outside` networks beside it (`side: left` or `right`), each linked to the hub `solid`, `dashed`
+(through a control) or `heavy` (a private interconnect). `to` points a link at one of the hub's
+functions and `tone: critical` colours a function or a link red.
+
+````markdown
+```diagram
+type: network-map
+title: Regional hub and spokes
+alt: In region A, a regional hub holds firewalls, transit, DNS and egress; three spokes peer through it; the internet reaches it through the firewalls only and colocation hubs connect over an interconnect.
+region: Region A
+hub:
+  label: Regional hub
+  functions:
+    - {label: Firewalls, tone: critical}
+    - {label: Transit}
+    - {label: DNS}
+    - {label: Egress}
+spoke_label: peering through the hub
+spokes:
+  - {label: "Spoke: order platform prod", subnets: [app subnet, data subnet]}
+  - {label: "Spoke: data platform", subnets: [app subnet, data subnet]}
+  - {label: "Spoke: shared tooling", subnets: [app subnet, data subnet]}
+outside:
+  - {label: Internet, text: through firewalls only, side: left, link_style: dashed, tone: critical, to: Firewalls}
+  - {label: Colocation hubs, text: "stores, DCs", side: right, link_style: heavy, link_label: interconnect}
+```
+````
 
 ## Account hierarchies
 

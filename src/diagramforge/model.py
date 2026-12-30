@@ -117,6 +117,12 @@ DIAGRAM_TYPE_NAMES = {
     "decision-tree": "Decision tree",
     "account-hierarchy": "Account hierarchy",
     "use-case": "Use case",
+    "pipeline": "Pipeline",
+    "lineage": "Lineage",
+    "event-flow": "Event flow",
+    "iam-access": "Access map",
+    "network-map": "Network map",
+    "star-schema": "Star schema",
 }
 
 _FENCE_ANY = re.compile(r"^(?P<indent>[ \t]*)(?P<fence>`{3,}|~{3,})(?P<info>.*)$")

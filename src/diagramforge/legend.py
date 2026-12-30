@@ -89,6 +89,12 @@ DEFAULT_LEGEND: Dict[str, str] = {
     "decision-tree": "none",
     "account-hierarchy": "none",
     "use-case": "none",
+    "pipeline": "none",
+    "lineage": "none",
+    "event-flow": "none",
+    "iam-access": "none",
+    "network-map": "none",
+    "star-schema": "none",
 }
 
 

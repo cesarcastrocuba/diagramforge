@@ -1,6 +1,6 @@
 # Architecture pack
 
-The diagram types of software, solution and enterprise architecture: C4, layers, capabilities, value streams, domains, classes, states, module dependencies and use cases. Two types moved to packs of their own field, with their YAML unchanged: `deployment` and the cloud styles to the [infrastructure pack](infrastructure.md#deployment), `er-diagram` to the [data pack](data.md#entity-relationship-diagrams). See [Diagram types](types.md) for every pack. On the documentation site each example is drawn above its YAML.
+The diagram types of software, solution and enterprise architecture: C4, layers, capabilities, value streams, domains, classes, states, module dependencies, use cases and event flows. Two types moved to packs of their own field, with their YAML unchanged: `deployment` and the cloud styles to the [infrastructure pack](infrastructure.md#deployment), `er-diagram` to the [data pack](data.md#entity-relationship-diagrams). See [Diagram types](types.md) for every pack. On the documentation site each example is drawn above its YAML.
 
 ## C4 context
 
@@ -392,3 +392,40 @@ relations:
 `validate` reports an unknown actor or use case, a relation of a use case to itself, a condition
 on anything but an extend, a cycle of generalizations and, as a warning, a use case with no actor
 and no relation.
+
+## Event flows
+
+Use `event-flow` for who publishes and who consumes, and what happens when a message fails.
+Each mark has its own meaning: a `topic` (publish-subscribe) shows the number of its
+subscribers on its fan-out; a `queue` (point-to-point) is a square box with three bars;
+consumers that share a `group` (competing consumers) sit in a dashed frame; a channel's `retry`
+is a dotted orange path back to it, with its rule; its `dead_letter` is a red dashed box reached
+by a red `failed` arrow (`when` renames it). Producers sit left, channels in the middle and
+consumers right. Message order between two parties is a [`sequence`](generic.md#sequence).
+
+````markdown
+```diagram
+type: event-flow
+title: Topics, queues, retries and a dead-letter channel
+alt: The order service publishes to a topic read by loyalty and analytics, and to a settlement queue read by two competing consumers that retry until retries are exhausted, then send the message to a dead-letter channel.
+producers:
+  - {id: orders, label: Producer, text: order service}
+channels:
+  - id: events
+    label: "Topic: order events"
+    kind: topic
+    publishers: [orders]
+    publish_label: publish
+  - id: settlement
+    label: "Queue: settlement"
+    kind: queue
+    publishers: [orders]
+    retry: retry until retries are exhausted
+    dead_letter: {label: Dead-letter channel, text: owner reviews}
+consumers:
+  - {id: loyalty, label: "Subscriber A: loyalty", channel: events}
+  - {id: analytics, label: "Subscriber B: analytics", channel: events}
+  - {id: c1, label: Competing consumer 1, channel: settlement, group: settlement}
+  - {id: c2, label: Competing consumer 2, channel: settlement, group: settlement}
+```
+````

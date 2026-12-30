@@ -1,0 +1,9 @@
+type: iam-access
+title: A workload reaches a resource without a stored secret
+alt: The order service is attested by the platform, which signs a token; a trust policy exchanges it for a short-lived credential to read stock.
+steps:
+  - {id: workload, label: Workload, text: order service, kind: identity}
+  - {id: platform, label: Platform identity, text: signs a token, kind: issuer, via: attested}
+  - {id: policy, label: Trust policy, text: token exchange, kind: policy, who: order service, may: read stock}
+  - {id: resource, label: Cloud resource, text: or partner API, kind: resource, via: short-lived credential}
+note: "No stored secret: every step is checked against the policy (least privilege)"

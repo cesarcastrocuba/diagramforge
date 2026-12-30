@@ -36,7 +36,12 @@ TREE_TYPES = {name: ("trees", "tree") for name in ("decision-tree", "account-hie
 
 # The UML use case diagram of the architecture pack (DG-DEC-012).
 MODULE_TYPES = {**SECURITY_TYPES, "mindmap": ("mindmap", "mindmap"), **INFOGRAPHIC_TYPES, **CHART_TYPES,
-                **TREE_TYPES, "use-case": ("usecase", "usecase")}
+                **TREE_TYPES, "use-case": ("usecase", "usecase"),
+                # One module each (DG-DEC-012): a pipeline of stages, lineage, an event flow, an IAM
+                # access map, a network map and a star schema.
+                "pipeline": ("pipeline", "pipeline"), "lineage": ("lineage", "lineage"),
+                "event-flow": ("eventflow", "eventflow"), "iam-access": ("iamaccess", "iamaccess"),
+                "network-map": ("networkmap", "networkmap"), "star-schema": ("starschema", "starschema")}
 
 EXTENDED_TYPES = frozenset(
     {"swimlane", "dataflow", "capability-map", "units", "context-map", "layered-view", "value-stream", "class-diagram", "er-diagram", "state-machine", "module-dependencies"}

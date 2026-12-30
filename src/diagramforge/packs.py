@@ -35,14 +35,14 @@ PACKS: tuple[DiagramPack, ...] = (
             "pipelines of stages."
         ),
         types=("sequence", "swimlane", "dataflow", "units", "mindmap", "bars", "durations", "responsibility",
-               "fishbone", "decision-tree"),
+               "fishbone", "decision-tree", "pipeline"),
     ),
     DiagramPack(
         name="architecture",
         title="Architecture",
         description=(
             "Software, solution and enterprise architecture: C4, layers, capabilities, value streams, "
-            "domains, structure, states, dependencies and use cases."
+            "domains, structure, states, dependencies, use cases and event flows."
         ),
         types=(
             "c4-context",
@@ -56,6 +56,7 @@ PACKS: tuple[DiagramPack, ...] = (
             "state-machine",
             "module-dependencies",
             "use-case",
+            "event-flow",
         ),
     ),
     DiagramPack(
@@ -63,24 +64,27 @@ PACKS: tuple[DiagramPack, ...] = (
         title="Infrastructure",
         description=(
             "Cloud, network and infrastructure: where software runs (with vendor icons and a current to "
-            "target view) and how accounts are organised."
+            "target view), how networks connect and how accounts are organised."
         ),
-        types=("deployment", "account-hierarchy"),
+        types=("deployment", "network-map", "account-hierarchy"),
     ),
     DiagramPack(
         name="data",
         title="Data",
-        description="Data architecture, engineering and governance: entities and their relationships.",
-        types=("er-diagram",),
+        description=(
+            "Data architecture, engineering and governance: entities and their relationships, where a datum "
+            "comes from, and a fact with its dimensions."
+        ),
+        types=("er-diagram", "lineage", "star-schema"),
     ),
     DiagramPack(
         name="security",
         title="Security",
         description=(
             "Security architecture, delivery and operations: attack trees, coverage of "
-            "controls or detections, and incident timelines."
+            "controls or detections, incident timelines and how an identity reaches a resource."
         ),
-        types=("attack-tree", "coverage-matrix", "incident-timeline"),
+        types=("attack-tree", "coverage-matrix", "incident-timeline", "iam-access"),
     ),
     DiagramPack(
         name="infographic",

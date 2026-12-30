@@ -1,0 +1,14 @@
+type: lineage
+title: Where the margin error came from
+alt: The billing provider's file feeds a spreadsheet that subtracts franchisee rebates, outside automated lineage, and the spreadsheet feeds the board pack together with the sales data product and the ledger.
+nodes:
+  - {id: billing, label: "Billing provider's file", text: "monthly → quarterly settlement"}
+  - {id: sheet, label: Spreadsheet, text: subtracts franchisee rebates, gap: true}
+  - {id: sales, label: Sales data product}
+  - {id: ledger, label: Ledger}
+  - {id: board, label: Board pack, text: franchise margin too high}
+edges:
+  - {from: billing, to: sheet}
+  - {from: sheet, to: board, gap: true}
+  - {from: sales, to: board}
+  - {from: ledger, to: board}

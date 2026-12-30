@@ -1,0 +1,22 @@
+type: event-flow
+title: Topics, queues, retries and a dead-letter channel
+alt: The order service publishes to a topic read by loyalty and analytics, and to a settlement queue read by two competing consumers that retry until retries are exhausted, then send the message to a dead-letter channel.
+producers:
+  - {id: orders, label: Producer, text: order service}
+channels:
+  - id: events
+    label: "Topic: order events"
+    kind: topic
+    publishers: [orders]
+    publish_label: publish
+  - id: settlement
+    label: "Queue: settlement"
+    kind: queue
+    publishers: [orders]
+    retry: retry until retries are exhausted
+    dead_letter: {label: Dead-letter channel, text: owner reviews}
+consumers:
+  - {id: loyalty, label: "Subscriber A: loyalty", channel: events}
+  - {id: analytics, label: "Subscriber B: analytics", channel: events}
+  - {id: c1, label: Competing consumer 1, channel: settlement, group: settlement}
+  - {id: c2, label: Competing consumer 2, channel: settlement, group: settlement}

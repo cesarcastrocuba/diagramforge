@@ -103,3 +103,82 @@ def edge_point(x: float, y: float, w: float, h: float, tx: float, ty: float, pad
     sy = (h / 2 + pad) / abs(dy) if dy else math.inf
     s = min(sx, sy)
     return cx + dx * s, cy + dy * s
+
+
+ACCENT = ("#E8F1FB", "#0065B3")
+PLAIN = ("#FFFFFF", "#9AA5B1")
+CRITICAL = ("#FDECEA", "#B42318")
+CAUTION = ("#FEF0C7", "#B54708")
+GOOD = ("#E3F2EF", "#0F7B6C")
+GREY = ("#EEF0F3", "#52606D")
+TONES = {"accent": ACCENT, "plain": PLAIN, "critical": CRITICAL, "caution": CAUTION, "good": GOOD, "grey": GREY}
+
+
+def validate_with(model, models, check, data):
+    """Validate ``data`` against ``model``, then run ``check``; errors raise ``DiagramError``."""
+    from pydantic import ValidationError
+
+    from diagramforge.model import DiagramError, describe_validation_errors
+
+    try:
+        diagram = model.model_validate(data)
+    except ValidationError as error:
+        raise DiagramError(describe_validation_errors(error, models)) from error
+    errors = [p.message for p in check(diagram) if p.severity == "error"]
+    if errors:
+        raise DiagramError("; ".join(errors))
+    return diagram
+
+
+def dump(diagram) -> str:
+    """A diagram's YAML, ``type`` first, defaults and empty fields left out."""
+    from diagramforge.extended5 import dump_extended
+
+    data = diagram.model_dump(exclude_none=True, exclude_defaults=True, by_alias=True)
+    return dump_extended({"type": diagram.type, **{key: value for key, value in data.items() if key != "type"}})
+
+
+def finish(scene, diagram, caption: bool):
+    """Add the caption under a scene."""
+    from diagramforge.layout import CAPTION_HEIGHT
+    from diagramforge.model import diagram_caption
+
+    if caption:
+        scene.caption = diagram_caption(diagram)
+        scene.height += CAPTION_HEIGHT
+    return scene
+
+
+def tinted(texts, colour: str):
+    """``texts`` with their bold lines in ``colour``."""
+    return tuple(SceneText(t.text, t.size, bold=t.bold, color=colour if t.bold else t.color) for t in texts)
+
+
+def unique_ids(ids, rule: str):
+    from diagramforge.security_style import problem
+
+    seen, problems = set(), []
+    for value in ids:
+        if value in seen:
+            problems.append(problem(rule, f"id '{value}' is used twice"))
+        seen.add(value)
+    return problems
+
+
+def link_problems(items, rule: str):
+    from diagramforge.security_style import problem
+    from diagramforge.svg import safe_link
+
+    return [problem(rule, f"'{getattr(item, 'id', None) or item.label}' link must be a #fragment, a relative path "
+                          "or an http(s) address")
+            for item in items if getattr(item, "link", None) and not safe_link(item.link)]
+
+
+def dashed(box_id: str, x: float, y: float, w: float, h: float, colours, texts, frames: list, labels: list) -> None:
+    """A dashed box: a dashed frame with its words on top (boxes have no dashed outline)."""
+    from diagramforge.layout import SceneFrame
+
+    frames.append(SceneFrame(id=box_id, label="", x=x, y=y, w=w, h=h, style="dashed", label_position="none",
+                             fill=colours[0], stroke=colours[1]))
+    height = len(texts) * LINE_H + 4
+    labels.append(label(f"{box_id}-text", x + 4, y + (h - height) / 2, w - 8, texts, align="center"))

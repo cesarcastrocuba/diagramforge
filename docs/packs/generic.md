@@ -378,3 +378,38 @@ nodes:
   - {id: t3, label: Tier 3, text: self-service checklist, parent: tier, answer: low, tone: good}
 ```
 ````
+
+## Pipelines
+
+Use `pipeline` for stages a thing passes through in order, each with controls: the zones of a
+data lake, the stages of a delivery pipeline (build, test, staging, production). An optional
+`source` box leads in; each stage is a column with its heading, its `text` and up to six
+`items`; a stage's `gate` is written on the arrow into it (the check a hand-off must pass).
+`side` boxes sit under a stage (`under`), dashed when temporary, with an optional arrow from
+the stage (`arrow: age`).
+
+````markdown
+```diagram
+type: pipeline
+title: Zones of the lake
+alt: Sources land in the raw zone, are cleaned and conformed, then modeled into curated data sets with owners; a sandbox expires and old data ages into the archive.
+source: {label: Sources, text: "apps, files, events"}
+stages:
+  - id: raw
+    label: Raw zone
+    text: as delivered, immutable
+    items: [orders_2026_12.json]
+  - id: cleaned
+    label: Cleaned zone
+    text: typed, deduplicated, conformed
+    items: [orders]
+    gate: schema checked
+  - id: curated
+    label: Curated zone
+    text: modeled data sets with owners
+    items: [sales by store and day]
+side:
+  - {label: "Sandbox: exploration, expires", under: raw, dashed: true}
+  - {label: "Archive: cold tier", under: curated, arrow: age}
+```
+````
