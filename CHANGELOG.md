@@ -12,7 +12,7 @@ versions use semantic versioning.
 - `sitepages.image(source)` (an example drawn as an `<img>`) and `sitepages.draw_examples(markdown,
   render)`: a site chooses how it shows each drawing with its source (`DG-DEC-013`).
 - Book figures from DiagramForge types: a book may keep `assets/diagrams/src/<name>.yaml` beside its Graphviz sources. `diagramforge graphviz` (`handbookforge diagrams`) renders it to the same transparent PNG and manifest, and `--check` verifies it without a renderer (`diagramforge.bookfigure`, `DG-DEC-014`).
-- In the book look, text is drawn 25% larger (book pages print a figure narrower than its canvas), a text may take one more line before it is cut, and a pyramid's side texts have no white panel.
+- In the book look, text is drawn 25% larger and a figure prints at 60% of its canvas, so its text and boxes match the Graphviz figures; steps and cycles have smaller boxes and longer arrows (`infographic.STEP_WIDTH`, `STEP_GAP`, `STEP_ROW_GAP`, `CYCLE_WIDTH`, `CYCLE_SPACING`, defaults unchanged); a text may take one more line before it is cut; a pyramid's side texts have no white panel; Graphviz arrow labels in the `book` style have no white panel.
 - The `book` house style: one look for the Graphviz and the YAML figures of the books (near-white nodes, slate lines and text, one blue accent, four light tints). `classic` and `transparent` compose exactly what they did, so no book changes until it switches with `--style book`.
 
 ### Changed

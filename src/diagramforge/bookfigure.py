@@ -32,9 +32,17 @@ from typing import Iterator
 __all__ = ["LOOK", "book_tokens", "look_digest", "render_png", "scene", "svg"]
 
 LOOK = {
-    "version": 2,
+    "version": 3,
     # Book pages print figures narrower than DiagramForge's own canvas: text is drawn larger.
     "text_scale": 1.25,
+    # Figures print at this share of their canvas, so their text matches the Graphviz figures.
+    "print_scale": 0.6,
+    # Longer arrows between steps and around a cycle, as in the Graphviz figures.
+    "step_width": 128.0,
+    "step_gap": 48.0,
+    "step_row_gap": 48.0,
+    "cycle_width": 150.0,
+    "cycle_spacing": 64.0,
     "text": "#1f2933",
     "muted": "#3e4c59",
     "border": "#7b8794",
@@ -146,6 +154,9 @@ def _book_look() -> Iterator[None]:
                           (infographic, ("LINE_H", "LABEL_SIZE", "TEXT_SIZE")),
                           (mindmap, ("LINE_H",)), (layout, ("LABEL_SIZE",))):
         values += [(module, name, getattr(module, name) * scale) for name in names]
+    values += [(infographic, "STEP_GAP", LOOK["step_gap"]), (infographic, "STEP_ROW_GAP", LOOK["step_row_gap"]),
+               (infographic, "CYCLE_SPACING", LOOK["cycle_spacing"]), (infographic, "STEP_WIDTH", LOOK["step_width"]),
+               (infographic, "CYCLE_WIDTH", LOOK["cycle_width"])]
     # Larger text needs room: one more line before a text is cut, and the block label scaled too.
     values += [(module, name, _one_more_line(getattr(module, name))) for module, name in ((kit, "wrap"),
                                                                                        (infographic, "_wrap"))]
@@ -203,7 +214,7 @@ _SIZE = re.compile(r'width="([\d.]+)(?:pt)?"[^>]*?height="([\d.]+)(?:pt)?"')
 
 
 def render_png(source: str, out: Path, dpi: int, target_width_px: int) -> int:
-    """Draw ``source`` to ``out`` as a transparent PNG; return the resolution actually used.
+    """Draw ``source`` to ``out`` as a transparent PNG; return the resolution to declare in it.
 
     The resolution is ``dpi`` unless the figure would be wider than ``target_width_px``; then it
     shrinks so the PNG is that wide, as Graphviz's size cap does for the ``.dot`` figures.
@@ -238,4 +249,5 @@ def render_png(source: str, out: Path, dpi: int, target_width_px: int) -> int:
             check=True,
             capture_output=True,
         )
-    return used
+    # The PNG keeps its pixels; its declared resolution makes it print at the look's scale.
+    return round(used / LOOK["print_scale"])

@@ -187,8 +187,17 @@ def _per_row(diagram: InfographicDiagram, default: int) -> int:
     return len(diagram.items) if diagram.orientation == "landscape" else default
 
 
+# Room between shapes: the arrows of steps and cycles are drawn in it (a host look may widen it).
+STEP_GAP = 34.0
+STEP_ROW_GAP = 40.0
+CYCLE_SPACING = 30.0
+STEP_WIDTH = 150.0
+CYCLE_WIDTH = 160.0
+
+
 def _steps(diagram: InfographicDiagram):
-    width, gap, per_row = 150.0, 34.0, _per_row(diagram, 4)
+    width, gap, per_row = STEP_WIDTH, STEP_GAP, _per_row(diagram, 4)
+    row_gap = STEP_ROW_GAP
     if diagram.orientation == "landscape":
         width, gap = 130.0, 24.0  # one row of up to eight prints at text size on a landscape page
     texts = [_text_block(item, width) for item in diagram.items]
@@ -197,7 +206,7 @@ def _steps(diagram: InfographicDiagram):
     for index, item in enumerate(diagram.items):
         row, col = divmod(index, per_row)
         x = MARGIN + col * (width + gap)
-        y = MARGIN + 14 + row * (height + 40)
+        y = MARGIN + 14 + row * (height + row_gap)
         tint = _tint(index)
         boxes.append(_box(f"step-{index + 1}", x, y, width, height, tint, texts[index], item))
         boxes.append(_badge(f"step-{index + 1}-n", x + 14, y, index + 1, tint))
@@ -207,20 +216,20 @@ def _steps(diagram: InfographicDiagram):
                 lines.append(_line(x + width, y + height / 2, x + width + gap, y + height / 2))
             else:
                 nx = MARGIN + ncol * (width + gap) + width / 2
-                ny = MARGIN + 14 + nrow * (height + 40)
-                mid = y + height + 20
+                ny = MARGIN + 14 + nrow * (height + row_gap)
+                mid = y + height + row_gap / 2
                 lines.append(_line(x + width / 2, y + height, nx, ny, points=((x + width / 2, mid), (nx, mid))))
     columns = min(per_row, len(diagram.items))
     rows = math.ceil(len(diagram.items) / per_row)
-    return boxes, lines, columns * width + (columns - 1) * gap + 2 * MARGIN, rows * height + (rows - 1) * 40 + 2 * MARGIN + 14
+    return boxes, lines, columns * width + (columns - 1) * gap + 2 * MARGIN, rows * height + (rows - 1) * row_gap + 2 * MARGIN + 14
 
 
 def _cycle(diagram: InfographicDiagram):
     count = len(diagram.items)
-    width = 160.0
+    width = CYCLE_WIDTH
     texts = [_text_block(item, width, 3, 5) for item in diagram.items]
     height = max(_block_height(t, 44.0) for t in texts)
-    radius = max(120.0, (width + 30) * count / (2 * math.pi))
+    radius = max(120.0, (width + CYCLE_SPACING) * count / (2 * math.pi))
     # Place the centres on the circle, then shift them so the drawing hugs its boxes.
     raw = [(radius * math.cos(-math.pi / 2 + 2 * math.pi * i / count),
             radius * math.sin(-math.pi / 2 + 2 * math.pi * i / count)) for i in range(count)]

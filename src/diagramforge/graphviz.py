@@ -107,7 +107,8 @@ _BOOK = {
     "cluster_border": "#9aa5b1",
     "cluster_fill": "#fbfcfd",
     "focal_fill": "#e6f0fa",
-    "edge_label_fill": "#ffffff",
+    # Graphviz sets a label beside its arrow, so it needs no panel: the page shows through.
+    "edge_label_fill": "transparent",
     "edge_label_text": "#3e4c59",
 }
 
