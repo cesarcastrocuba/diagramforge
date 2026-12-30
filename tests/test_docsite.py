@@ -38,6 +38,9 @@ def test_every_type_has_its_own_page_cut_from_its_pack(site):
 def test_one_page_lists_the_packs_and_every_type(site):
     page = (site / "packs" / "index.qmd").read_text(encoding="utf-8")
     assert page.count('<tr data-filter-value=') == sum(len(p.types) for p in PACKS)
+    # A drawing in the table opens the viewer beside its YAML, like a sample.
+    assert page.count('class="site-viewer-thumb site-diagram"') == sum(len(p.types) for p in PACKS)
+    assert 'data-quarto-disable-processing="true"' in page  # Quarto would fold each YAML onto one line
     assert 'data-site-filter="Generic"' in page and "## Description" in page
     assert not (site / "packs" / "types.md").exists()
     assert "location.replace" in (site / "packs" / "types.html").read_text(encoding="utf-8")

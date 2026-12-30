@@ -12,9 +12,10 @@ versions use semantic versioning.
 
 ### Changed
 
-- Documentation site (`DG-DEC-013`): every drawing shows the YAML that draws it, in tabs *Diagram*,
-  *YAML* and *Side by side*, with *Copy* and full screen (DesignForge `figure_block`); Samples is a
-  gallery that opens each drawing beside its YAML, with previous and next. *All packs* and *All
+- Documentation site (`DG-DEC-013`): every drawing shows the YAML that draws it, in tabs *Diagram*
+  and *YAML*, with *Copy* and full screen, which shows both side by side (DesignForge `figure_block`);
+  Samples is a gallery that opens each drawing beside its YAML, with previous and next, and so does a
+  click on a drawing in the tables of types (DesignForge `viewer_thumb`). *All packs* and *All
   diagram types* are one page, *Packs and types*, whose table of the 45 types has a drawing per row
   and pack filters (`packs/types.html` redirects to it). Type, pack, Reference and Project pages open
   with a *Description* heading; a type's page has Description, Example and Fields and checks. The
