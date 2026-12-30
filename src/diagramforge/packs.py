@@ -67,9 +67,11 @@ PACKS: tuple[DiagramPack, ...] = (
         title="Infographic",
         description=(
             "A few items to read at a glance: steps, a cycle, options side by side, a pyramid "
-            "of levels, a timeline and key figures."
+            "of levels, a timeline, key figures, a funnel, stacked bands, before and after, a two by "
+            "two grid, a radar and concentric rings."
         ),
-        types=("steps", "cycle", "compare", "pyramid", "timeline", "stats"),
+        types=("steps", "cycle", "compare", "pyramid", "timeline", "stats", "funnel", "bands", "before-after",
+               "quadrant", "radar", "rings"),
     ),
 )
 """Every pack, in the order the documentation shows them."""

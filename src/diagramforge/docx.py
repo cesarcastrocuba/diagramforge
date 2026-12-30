@@ -44,6 +44,7 @@ from diagramforge.layout import (
     SceneText,
     box_text_center,
     box_text_color,
+    trapezoid_corners,
     can_cap_height,
     frame_label_color,
     frame_label_lines,
@@ -677,6 +678,15 @@ def _box_shape(group, ids: DiagramIds, box: SceneBox, factor: float) -> etree._E
             closed=True,
             sites=_local_sites(box, factor),
         )
+    elif box.shape == "trapezoid":
+        _custom_geometry(
+            sp_pr,
+            tuple(((px - box.x) * factor, (py - box.y) * factor) for px, py in trapezoid_corners(box)),
+            width,
+            height,
+            closed=True,
+            sites=_local_sites(box, factor),
+        )
     elif box.shape == "bucket":
         _bucket_geometry(
             sp_pr,
@@ -1088,6 +1098,8 @@ def _scene_label_shape(group, ids: DiagramIds, label: SceneLabel, factor: float)
     width, _ = _label_size(label.text)
     if label.align == "left":
         centre_x = label.x + 2 + width / 2  # text starts 4 pt in, as in the SVG
+    elif label.align == "right":
+        centre_x = label.x + label.w - 2 - width / 2
     else:
         centre_x = label.x + label.w / 2
     _label_shape(
@@ -1098,7 +1110,7 @@ def _scene_label_shape(group, ids: DiagramIds, label: SceneLabel, factor: float)
         label.y + label.h / 2,
         label.text_color,
         factor,
-        align="left" if label.align == "left" else "center",
+        align=label.align if label.align in ("left", "right") else "center",
         fill=False,
         name=f"Label {label.id} text",
     )

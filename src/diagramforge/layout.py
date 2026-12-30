@@ -189,6 +189,7 @@ BOX_SHAPES = frozenset(
         "folder",
         "bucket",
         "terminal",
+        "trapezoid",
     }
 )
 DEFAULT_BOX_SHAPES: Dict[str, str] = {
@@ -309,6 +310,9 @@ class SceneBox:
     # wraps the box in ``<a>`` with a ``<title>``, and a page can show the note beside the figure.
     link: Optional[str] = None
     note: Optional[str] = None
+    # A ``trapezoid``'s slant: the share of the width cut from each end of the top edge (a pyramid
+    # level), or from the bottom edge when negative (a funnel stage); 0.5 meets in a point.
+    taper: float = 0.0
 
     def __post_init__(self) -> None:
         if not self.shape:
@@ -594,6 +598,18 @@ class Scene:
     warnings: List[str] = field(default_factory=list)
     # The author's alt text (``alt:``), used instead of the generated description.
     alt: str = ""
+
+
+def trapezoid_corners(box: SceneBox) -> Tuple[Tuple[float, float], ...]:
+    """The four corners of a ``trapezoid`` box, clockwise from the top left."""
+    top = box.w * max(0.0, min(0.5, box.taper))
+    bottom = box.w * max(0.0, min(0.5, -box.taper))
+    return (
+        (box.x + top, box.y),
+        (box.x + box.w - top, box.y),
+        (box.x + box.w - bottom, box.y + box.h),
+        (box.x + bottom, box.y + box.h),
+    )
 
 
 def box_text_color(box: SceneBox) -> str:

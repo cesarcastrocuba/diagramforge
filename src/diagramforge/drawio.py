@@ -305,6 +305,14 @@ def _box_style(
         pairs.append(("ellipse", ""))
     elif box.shape == "diamond":
         pairs.append(("rhombus", ""))
+    elif box.shape == "trapezoid":
+        pairs.extend([
+            ("shape", "trapezoid"),
+            ("perimeter", "trapezoidPerimeter"),
+            ("size", _n(min(0.5, abs(box.taper)))),
+        ])
+        if box.taper < 0:
+            pairs.append(("flipV", 1))
     elif box.shape in ("rect", "node", "store", "folder"):
         pairs.append(("rounded", 0))
     else:
@@ -363,6 +371,7 @@ def _frame_style(frame: SceneFrame) -> str:
         ("whiteSpace", "wrap"),
         ("html", 1),
         ("rounded", 1 if frame.radius > 0 else 0),
+        *((("arcSize", 50),) if frame.radius and 2 * frame.radius >= min(frame.w, frame.h) else ()),
         ("fillColor", fill),
         ("strokeColor", stroke),
         ("strokeWidth", stroke_w),

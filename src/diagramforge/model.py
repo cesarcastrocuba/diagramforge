@@ -104,6 +104,12 @@ DIAGRAM_TYPE_NAMES = {
     "pyramid": "Pyramid",
     "timeline": "Timeline",
     "stats": "Key figures",
+    "funnel": "Funnel",
+    "bands": "Bands",
+    "before-after": "Before and after",
+    "quadrant": "Quadrant",
+    "radar": "Radar",
+    "rings": "Rings",
 }
 
 _FENCE_ANY = re.compile(r"^(?P<indent>[ \t]*)(?P<fence>`{3,}|~{3,})(?P<info>.*)$")

@@ -76,6 +76,12 @@ DEFAULT_LEGEND: Dict[str, str] = {
     "pyramid": "none",
     "timeline": "none",
     "stats": "none",
+    "funnel": "none",
+    "bands": "none",
+    "before-after": "none",
+    "quadrant": "none",
+    "radar": "none",
+    "rings": "none",
 }
 
 

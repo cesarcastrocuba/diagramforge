@@ -1,0 +1,15 @@
+type: before-after
+title: Replacing a provider behind one port
+alt: Today every consumer calls the provider SDK; in the target a small domain port and an adapter hide it.
+before:
+  label: "Today: provider called from every consumer"
+  items:
+    - {label: Checkout, text: calls the provider SDK}
+    - {label: Billing, text: calls the provider SDK}
+    - {label: Reporting, text: calls the provider SDK}
+after:
+  label: "Target: one replaceable boundary"
+  items:
+    - {label: "Domain port", text: small and stable}
+    - {label: "Adapter", text: provider-specific}
+    - {label: "Provider", text: or its replacement}

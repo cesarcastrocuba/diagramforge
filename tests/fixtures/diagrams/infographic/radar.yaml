@@ -1,0 +1,12 @@
+type: radar
+title: Claimed and evidenced maturity
+alt: Evidenced maturity is two levels below the claimed one on all four capabilities.
+scale: 5
+items:
+  - {label: Sourcing}
+  - {label: Data and knowledge}
+  - {label: Evaluation}
+  - {label: Monitoring}
+series:
+  - {label: claimed, values: [4, 4, 3, 3]}
+  - {label: evidenced, values: [2, 2, 1, 1]}

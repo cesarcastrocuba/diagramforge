@@ -21,8 +21,10 @@ SECURITY_TYPES = {
     "incident-timeline": ("incident_timeline", "incident_timeline"),
 }
 
-# The infographic pack (DG-DEC-006): six types sharing one module.
-INFOGRAPHIC_TYPES = {name: ("infographic", "infographic") for name in ("steps", "cycle", "compare", "pyramid", "timeline", "stats")}
+# The infographic pack (DG-DEC-006, DG-DEC-011): twelve types sharing one module.
+INFOGRAPHIC_TYPES = {name: ("infographic", "infographic") for name in (
+    "steps", "cycle", "compare", "pyramid", "timeline", "stats", "funnel", "bands", "before-after", "quadrant", "radar",
+    "rings")}
 
 # Types with a module of their own, laid out the same way: the security pack, the mind map and
 # the infographics.

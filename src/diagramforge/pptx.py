@@ -50,6 +50,7 @@ from diagramforge.layout import (
     ScenePill,
     SceneText,
     box_text_color,
+    trapezoid_corners,
     box_text_center,
     frame_label_color,
     frame_label_lines,
@@ -88,8 +89,9 @@ _BOX_SHAPES = {
     "terminal": MSO_SHAPE.ROUNDED_RECTANGLE,
     "folder": MSO_SHAPE.RECTANGLE,
     "bucket": MSO_SHAPE.RECTANGLE,
+    "trapezoid": MSO_SHAPE.RECTANGLE,
 }
-FREEFORM_SHAPES = frozenset({"folder", "bucket"})
+FREEFORM_SHAPES = frozenset({"folder", "bucket", "trapezoid"})
 
 
 def _emu(value: float) -> int:
@@ -267,6 +269,8 @@ def _draw_freeform_box(
             (box.x + box.w, box.y + box.h),
             (box.x, box.y + box.h),
         )
+    elif box.shape == "trapezoid":
+        corners = trapezoid_corners(box)
     else:
         inset = min(10.0, box.w * 0.12)
         radius = 10.0
@@ -649,7 +653,7 @@ def _draw_scene_label(
         top,
         label.text_color,
         fill=label.fill,
-        align=PP_ALIGN.LEFT if label.align == "left" else PP_ALIGN.CENTER,
+        align={"left": PP_ALIGN.LEFT, "right": PP_ALIGN.RIGHT}.get(label.align, PP_ALIGN.CENTER),
     )
     box.name = f"Diagram label {label.id}"
     if label.stroke:

@@ -1,0 +1,8 @@
+type: funnel
+title: Third-party tiers
+alt: About 2,400 third parties are screened; about 60 critical ones get technical review.
+items:
+  - {label: All third parties, value: "~2,400", text: "Screening: sanctions, finances, basic posture"}
+  - {label: Moderate and low, value: "~2,130", text: "Questionnaire (moderate) or standard terms (low)"}
+  - {label: High, value: "210", text: "Independent assurance reports, SSO, SCIM"}
+  - {label: Critical, value: "~60", text: "Technical review and testing"}
