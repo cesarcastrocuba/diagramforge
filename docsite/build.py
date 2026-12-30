@@ -99,6 +99,7 @@ GET_STARTED: list[tuple[str, list[Page]]] = [
 """Get started, as on DocForge's site: the overview, then First steps, How it works and Help."""
 
 GUIDES: list[Page] = [
+    ("guides/which-type.md", "Which type to use", "signpost-split"),
     ("guides/in-documents.md", "Diagrams in documents", "file-earmark-richtext"),
     ("guides/office.md", "Word and PowerPoint", "file-earmark-slides"),
     ("guides/import.md", "Import a diagram", "box-arrow-in-down"),

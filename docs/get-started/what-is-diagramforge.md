@@ -10,8 +10,9 @@ between them; DiagramForge checks it, lays it out once and draws that same layou
   draw.io, Mermaid and PlantUML, and as native shapes with glued connectors in PowerPoint and Word.
 - **Checked before it is drawn.** Unknown fields come back with a "did you mean" hint; overlaps,
   lines through boxes, vague labels and missing descriptions are reported with their rule name.
-- **26 types in 4 packs.** Every type belongs to one pack: `generic`, `architecture`, `security`
-  and `infographic`. The pack names are DocForge's document pack names.
+- **45 types in 6 packs.** Every type belongs to one pack: `generic`, `architecture`,
+  `infrastructure`, `data`, `security` and `infographic`. Most pack names are DocForge's document
+  pack names.
 - **The look of its caller.** Colours and fonts come from the program that draws the diagram,
   so a document's brand reaches its diagrams. On its own it uses its packaged look.
 - **Book figures and videos.** It also renders the books' Graphviz figures in one house style and

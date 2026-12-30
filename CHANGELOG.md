@@ -5,6 +5,28 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+Nineteen new diagram types and two new packs (`DG-DEC-012`): 45 types in 6 packs. Three types
+change their look, so their published figures change when a caller repins: `pyramid`, `units` and
+the decision branches of `swimlane`.
+
+### Added
+
+- `infrastructure` pack: `deployment` (moved), `network-map` (a hub with its functions, the spokes and their subnets, outside networks on dedicated, VPN or internet links) and `account-hierarchy` (organisation units, accounts and the policies that apply to them).
+- `data` pack: `er-diagram` (moved), `lineage` (where a datum comes from, uncovered steps dashed in red with a key) and `star-schema` (a fact table with its measures and grain, its dimensions above and below).
+- `generic`: `bars` (a threshold or a target and the gap to it), `durations` (phases on a calendar with dependencies, milestones and lanes by quarter), `responsibility` (RACI or who runs each layer), `fishbone`, `decision-tree` and `pipeline` (stages with gates, side checks under a stage, for data zones and delivery pipelines).
+- `infographic`: `funnel`, `bands`, `before-after` (with an optional step in between), `quadrant` (a 2x2 grid), `radar` and `rings`.
+- `architecture`: `use-case` (a UML use case diagram: actors, a system boundary, `include`, `extend` with its condition and generalization) and `event-flow` (producers, topics with their fan-out, queues, consumer groups, retry and a dead-letter channel).
+- `security`: `iam-access` (how an identity reaches a resource, the policy that decides, what is denied).
+- `swimlane`: `density: compact` for a long process on a book page.
+- The guide "Which type to use", by the question a figure answers.
+
+### Changed
+
+- `deployment` moved from the `architecture` pack to `infrastructure`, and `er-diagram` to `data`. Their YAML is unchanged; the old documentation addresses redirect to the new pages.
+- `pyramid` is drawn as a real triangle cut in levels; a level's name and text stand outside it with a leader, its number inside, so the top level shows its title too.
+- `units` draws one column per step, its series stacked (counts beside each segment, the total on top) instead of rows of squares. The YAML is the same; box ids keep their form.
+- `swimlane`: decision branches towards other lanes leave the diamond from its top or bottom edge, each at its own level, with the label beside the run, so no label covers the diamond's text.
+
 ## [0.11.0] - Unreleased
 
 ### Added

@@ -6,14 +6,17 @@ PowerPoint and Word. DocForge, the Handbook library and MediaForge use it (`DG-D
 
 ## Diagram types
 
-Every diagram type belongs to one pack, named like DocForge's document packs (`DG-DEC-004`):
+Every diagram type belongs to one pack (`DG-DEC-004`, `DG-DEC-012`); most are named like DocForge's
+document packs:
 
 | Pack | Types |
 | --- | --- |
-| `generic` | sequence, swimlane, dataflow (with trust boundaries), units, mind map |
-| `architecture` | C4 context, container and component, deployment, layered view, capability map, value stream, context map, class, entity relationship, state machine, module dependencies |
-| `security` | attack tree, coverage matrix, incident timeline |
-| `infographic` | steps, cycle, compare, pyramid, timeline, stats |
+| `generic` | sequence, swimlane, dataflow (with trust boundaries), units, mind map, bars, durations, responsibility, fishbone, decision tree, pipeline |
+| `architecture` | C4 context, container and component, layered view, capability map, value stream, context map, class, state machine, module dependencies, use case, event flow |
+| `infrastructure` | deployment (with cloud styles), network map, account hierarchy |
+| `data` | entity relationship, lineage, star schema |
+| `security` | attack tree, coverage matrix, incident timeline, IAM access map |
+| `infographic` | steps, cycle, compare, pyramid, timeline, stats, funnel, bands, before and after, quadrant, radar, rings |
 
 `diagramforge types` lists them; [All diagram types](docs/packs/types.md) links one
 page per pack and one per type, each type with when to use it and a complete example.
