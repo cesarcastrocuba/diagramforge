@@ -8,13 +8,16 @@ The pages mirror ``docs/`` (``docs/specs/`` stays off the site). Around them the
 
 - one page per diagram type, cut from its pack page at the type's ``##`` section (the table of
   ``docs/packs/types.md`` names each type's section), and the pack page with the list of its types;
-- All packs and Samples (every type's first example, drawn), from ``diagramforge.packs``;
+- Packs (the packs and every type in one filterable table, with ``docs/packs/types.md``'s text) and
+  Samples (every type's first example in a gallery that opens it beside its YAML), from
+  ``diagramforge.packs``;
 - Commands, from the ``diagramforge`` command's own argument parser;
 - the Project pages and Dependencies and versions (``coreforge.projectsite``);
 - a page at every address the site had before, which sends the reader to the new page.
 
-Every complete YAML example is drawn above its source (``diagramforge.sitepages``). Nothing is
-counted or listed by hand: the packs, types, commands and versions are read at build time.
+Every complete YAML example is drawn with its source in tabs, with *Copy* and full screen
+(``diagramforge.sitepages`` draws it, DesignForge ``figure_block`` shows it, ``DF-DEC-017``). Nothing
+is counted or listed by hand: the packs, types, commands and versions are read at build time.
 """
 
 from __future__ import annotations
@@ -66,6 +69,7 @@ GENERATED = {
     "CHANGELOG.md": "project/changelog.qmd",
     "SECURITY.md": "project/security.qmd",
     "NOTICE.md": "project/licences.qmd",
+    "docs/packs/types.md": "packs/index.qmd",
 }
 """Repository files the generated Project pages show: a link to one goes to its page."""
 INTERNAL = ("docs/specs/",)
@@ -113,6 +117,13 @@ EXAMPLES: list[Page] = [
     ("examples/index.md", "Overview", "info-circle"),
     ("examples/samples.qmd", "Samples", "images"),
 ]
+DESCRIBED = frozenset({
+    "contributing.md", "onboarding.md", "architecture.md", "codebase-guide.md", "reference/python-api.md",
+})
+"""Docs pages of the Project and Reference sections: they open with a Description heading over their
+lead, as the platform's Engineering and Project pages do (the generated ones get it from CoreForge)."""
+FAQ = "get-started/faq.md"
+
 REFERENCE: list[Page] = [
     ("reference/commands.qmd", "Commands", "terminal"),
     ("reference/python-api.md", "Python API", "code-slash"),
@@ -178,11 +189,32 @@ def rewrite(text: str, source: str, here: str, sections: dict[tuple[str, str], s
 BARE_DIAGRAM = re.compile(r"(?<!````markdown\n)^```diagram\n(type:.*?)^```\n", re.S | re.M)
 
 
+def _figure(image: str, source: str, block: str = "", kind: str = "yaml") -> str:
+    """A drawing with its source in tabs (Diagram, YAML or Markdown, Side by side), Copy and full
+    screen: DesignForge's ``figure_block`` (``DF-DEC-017``)."""
+    from designforge.quartosite import figure_block
+
+    return sb.html_block(figure_block(image, source, source_label="Markdown" if kind == "markdown" else "YAML"))
+
+
 def draw(markdown: str) -> str:
-    """Every example drawn above its YAML; a bare ``diagram`` block (a figure of the page, not an
-    example) becomes its drawing alone."""
-    drawn = sitepages.draw_examples(markdown)
-    return BARE_DIAGRAM.sub(lambda match: sitepages.drawing(match.group(1)), drawn)
+    """Every example drawn with its YAML in tabs; a bare ``diagram`` block (a figure of the page)
+    too, so every drawing on the site shows the YAML that draws it."""
+    drawn = sitepages.draw_examples(markdown, _figure)
+    return BARE_DIAGRAM.sub(lambda match: _figure(sitepages.image(match.group(1)), match.group(1)), drawn)
+
+
+def lead(body: str) -> str:
+    """A page's lead for its header and meta description: the first sentence when it is short
+    enough to show whole, else the first paragraph cut at a word."""
+    sentence = first_sentence(body)
+    return sentence if 0 < len(sentence) <= 200 else page_description(body)
+
+
+def described(body: str) -> str:
+    """A Description heading over a page's first paragraph."""
+    text = body.lstrip()
+    return text if text.startswith("## ") else "## Description {#description}\n\n" + text
 
 
 def docs_page(title: str, body: str, source: str, *, raw: str, extra: dict[str, Any] | None = None) -> str:
@@ -191,7 +223,7 @@ def docs_page(title: str, body: str, source: str, *, raw: str, extra: dict[str, 
 
     meta = page_meta(RAW + source, raw, last_changed(REPO, source))
     tools = page_tools(REPOSITORY, source, title)
-    description = page_description(body)
+    description = lead(body)
     return (header(title, description, **(extra or {})) + sb.html_block(meta) + "\n"
             + draw(body).strip() + "\n\n" + sb.html_block(tools))
 
@@ -212,15 +244,16 @@ def pack_and_type_pages(sections_map: dict[tuple[str, str], str]) -> dict[str, s
                 continue
             names.append((name, heading))
             type_here = type_page(pack.name, name)
-            rows.append(f"| [{heading}]({name}.md) | `{name}` | {first_sentence(body)} |")
+            examples = sitepages.example_sources(body)
+            rows.append((f"{name}.html", heading, name, pack.title, first_sentence(body),
+                         sitepages.image(examples[0]) if examples else ""))
             text = rewrite(demote(body), source, type_here, sections_map)
             chip = (f"Type `{name}` · [{pack.title} pack](index.md) · "
-                    f"[All diagram types](../types.md)")
-            first, _, rest = text.strip().partition("\n\n")
-            pages[type_here] = docs_page(heading, f"{first}\n\n{chip}\n\n{rest}\n", source, raw=body)
-        table = ("\n## Types {#types}\n\n| Type | Name in the YAML | When to use it |\n| --- | --- | --- |\n"
-                 + "\n".join(rows) + "\n")
-        body = rewrite(intro, source, here, sections_map) + table + "\n" + rewrite("".join(kept), source, here, sections_map)
+                    f"[All packs and types](../index.qmd#types)")
+            pages[type_here] = docs_page(heading, type_body(text, chip), source, raw=body)
+        table = "\n## Types {#types}\n" + sb.html_block(types_table(rows, pack_filter=False))
+        body = (described(rewrite(intro, source, here, sections_map)) + table + "\n"
+                + rewrite("".join(kept), source, here, sections_map))
         pages[here] = docs_page(title, body, source, raw=raw)
         # Each type page ends with the other types of its pack, in reading order.
         for name, heading in names:
@@ -231,7 +264,50 @@ def pack_and_type_pages(sections_map: dict[tuple[str, str], str]) -> dict[str, s
     return pages
 
 
-def packs_index() -> str:
+def type_body(text: str, chip: str) -> str:
+    """A type's page: Description (what it shows, up to its first example), Example (the first
+    example with its YAML), then Fields and checks (the rest of the section)."""
+    first, _, rest = text.strip().partition("\n\n")
+    match = re.search(r"^(?:```yaml\ntype:|````markdown\n```diagram\n)", rest, re.M)
+    if not match:
+        return f"## Description {{#description}}\n\n{first}\n\n{chip}\n\n{rest}\n"
+    before, example = rest[: match.start()].strip(), rest[match.start():]
+    fence = "````" if example.startswith("````") else "```"
+    close = re.compile(rf"\n{fence}(?:\n|\Z)").search(example, len(fence))
+    end = close.end() if close else len(example)
+    block, after = example[:end], example[end:].strip()
+    page = f"## Description {{#description}}\n\n{first}\n\n{chip}\n\n"
+    page += (before + "\n\n" if before else "") + "## Example {#example}\n\n" + block + "\n"
+    if after:
+        page += ("\n" if after.startswith("## ") else "\n## Fields and checks {#fields}\n\n") + after + "\n"
+    return page
+
+
+def types_table(rows: list[tuple[str, str, str, str, str, str]], *, pack_filter: bool) -> str:
+    """The types as a table: a small drawing, the type's name, the name in the YAML, its pack and
+    when to use it. With ``pack_filter``, pack chips above filter the rows."""
+    body = "".join(
+        f'<tr data-filter-value="{escape(pack)}"><td class="dg-thumb">{image}</td>'
+        f'<td><a href="{escape(href)}"><strong>{escape(heading)}</strong></a></td><td><code>{escape(name)}</code></td>'
+        + (f"<td>{escape(pack)}</td>" if pack_filter else "")
+        + f"<td>{ps.inline(when)}</td></tr>"
+        for href, heading, name, pack, when, image in rows
+    )
+    head = ("<tr><th>Drawing</th><th>Type</th><th>In the YAML</th>" + ("<th>Pack</th>" if pack_filter else "")
+            + "<th>When to use it</th></tr>")
+    table = f'<table class="table dg-types"><thead>{head}</thead><tbody>{body}</tbody></table>'
+    if not pack_filter:
+        return table
+    counts = [(pack.title, len(pack.types)) for pack in PACKS]
+    chips = f'<button type="button" class="site-chip" data-site-filter="" aria-pressed="true">All · {len(rows)}</button>'
+    chips += "".join(f'<button type="button" class="site-chip" data-site-filter="{escape(t)}" aria-pressed="false">'
+                     f"{escape(t)} · {n}</button>" for t, n in counts)
+    return f'<div data-site-filter-scope><div class="site-filter">{chips}</div>{table}</div>'
+
+
+def packs_index(sections_map: dict[tuple[str, str], str]) -> str:
+    """One page for the packs and their types: the text of ``docs/packs/types.md``, a card per
+    pack, then every type in one table that the pack chips filter."""
     from designforge.quartosite import cover_hue, shelf, shelf_card
 
     cards = []
@@ -240,19 +316,32 @@ def packs_index() -> str:
             href=f"{pack.name}/index.html", kicker="Pack", title=pack.title,
             heading=f"{pack.title} pack", chips=[f"{len(pack.types)} types", pack.name],
             text_line=pack.description,
-            links=[("Open the pack", f"{pack.name}/index.html"), ("Its types", f"{pack.name}/index.html#types")],
+            links=[("Open the pack", f"{pack.name}/index.html"), ("Samples", f"../examples/samples.html#{pack.name}")],
             colour=cover_hue(index)))
-    count = sum(len(p.types) for p in PACKS)
-    return (header("All packs", f"The {len(PACKS)} diagram packs of DiagramForge and their {count} types.",
-                   **{"page-layout": "full"})
-            + f"Every diagram type belongs to one of {len(PACKS)} packs, the types of one field. A diagram's "
-            "YAML names only its `type`, never its pack; `diagramforge types` lists them. "
-            "[All diagram types](types.md) shows every type in one table.\n"
-            + sb.html_block(shelf(cards)))
+    raw = (DOCS / "packs" / "types.md").read_text(encoding="utf-8")
+    _, intro, _ = split_sections(raw)
+    # The text before the table: what a pack is, how to list the types; the table is drawn below.
+    intro = intro.split("\n| Pack |", 1)[0].strip()
+    rows = []
+    for pack in PACKS:
+        _, _, found = split_sections((DOCS / "packs" / f"{pack.name}.md").read_text(encoding="utf-8"))
+        for heading, body in found:
+            name = sections_map.get((pack.name, slug(heading)))
+            if name:
+                examples = sitepages.example_sources(body)
+                rows.append((f"{pack.name}/{name}.html", heading, name, pack.title, first_sentence(body),
+                             sitepages.image(examples[0]) if examples else ""))
+    count = len(rows)
+    return (header("Packs and types", f"The {len(PACKS)} diagram packs of DiagramForge and their {count} types, "
+                   "each with a drawing and when to use it.", **{"page-layout": "full"})
+            + described(rewrite(intro, "docs/packs/types.md", "packs/index.qmd", sections_map)) + "\n"
+            + "\n## Packs {#packs}\n" + sb.html_block(shelf(cards))
+            + f"\n## All {count} types {{#types}}\n\nA chip shows one pack's types; a row opens the type's page.\n"
+            + sb.html_block(types_table(rows, pack_filter=True)))
 
 
 def sample_cards(sections_map: dict[tuple[str, str], str]) -> list[tuple[Any, list[tuple[str, str, str, str]]]]:
-    """Per pack, each type's first example: ``(type, title, page, drawing)``."""
+    """Per pack, each type's first example: ``(type, title, page, YAML)``."""
     found = []
     for pack in PACKS:
         _, _, sections = split_sections((DOCS / "packs" / f"{pack.name}.md").read_text(encoding="utf-8"))
@@ -261,22 +350,22 @@ def sample_cards(sections_map: dict[tuple[str, str], str]) -> list[tuple[Any, li
             name = sections_map.get((pack.name, slug(heading)))
             examples = sitepages.example_sources(body) if name else []
             if examples:
-                cards.append((name, heading, f"../packs/{pack.name}/{name}.html", sitepages.drawing(examples[0])))
+                cards.append((name, heading, f"../packs/{pack.name}/{name}.html", examples[0]))
         found.append((pack, cards))
     return found
 
 
 def samples_page(sections_map: dict[tuple[str, str], str]) -> str:
+    from designforge.quartosite import gallery, gallery_card
+
     parts = [header("Samples", "Every diagram type drawn from its example, by pack.", **{"page-layout": "full"}),
              "One drawing per diagram type: the first example of its page, drawn by this release of "
-             "DiagramForge. Open a drawing for its YAML, what each field means and more examples.\n"]
+             "DiagramForge. Open a drawing to see it large beside its YAML, copy the YAML, or go through "
+             "every type with the arrows; its page has what each field means and more examples.\n"]
     for pack, cards in sample_cards(sections_map):
-        items = "".join(
-            f'<a class="dg-sample" href="{escape(href)}">{figure.strip()}'
-            f'<span class="dg-sample-title">{escape(title)}</span><code>{escape(name)}</code></a>'
-            for name, title, href, figure in cards)
-        parts.append(f"\n## {pack.title} pack {{#{pack.name}}}\n\n{pack.description}\n"
-                     + sb.html_block(f'<div class="dg-samples">{items}</div>'))
+        items = [gallery_card(href=href, title=title, chip=name, drawing=sitepages.image(source), source=source)
+                 for name, title, href, source in cards]
+        parts.append(f"\n## {pack.title} pack {{#{pack.name}}}\n\n{pack.description}\n" + sb.html_block(gallery(items)))
     return "\n".join(parts)
 
 
@@ -287,7 +376,7 @@ def commands_page() -> str:
     intro = ("`diagramforge` (or `python -m diagramforge`) draws, checks and imports diagrams. This page is "
              "written from the command's own argument parser when the site is built, so it matches the "
              "release. A Markdown file stands for its fenced `diagram` blocks.")
-    return sb.commands_page(cli.parser(), "diagramforge", intro,
+    return sb.commands_page(cli.parser(), "diagramforge", "## Description {#description}\n\n" + intro,
                             instead={"graphviz": "Its options are in [Book figures (Graphviz)](../guides/book-figures.md)."})
 
 
@@ -320,7 +409,7 @@ def home_page(sections_map: dict[tuple[str, str], str]) -> str:
         accent="written as YAML.",
         lede="Laid out once and drawn the same way everywhere: SVG, PDF, PNG, draw.io, Mermaid, "
              "PlantUML and native Word and PowerPoint shapes.",
-        actions=[("Get started", "getting-started.html"), ("Browse the types", "packs/types.html")],
+        actions=[("Get started", "getting-started.html"), ("Browse the types", "packs/index.html#types")],
         facts=[(str(len(PACKS)), "packs"), (str(types), "diagram types"), (str(len(FORMATS)), "render formats")],
         covers=covers,
     )
@@ -371,8 +460,7 @@ def _links(pages: list[Page]) -> tuple[qs.Link, ...]:
 def sections(sections_map: dict[tuple[str, str], str]) -> list[qs.Section]:
     get_started = qs.Section("Get started", "rocket-takeoff",
                              tuple(qs.Group(title, _links(pages)) for title, pages in GET_STARTED))
-    catalogue = (qs.Link("packs/index.qmd", "All packs", "grid-3x3-gap"),
-                 qs.Link("packs/types.md", "All diagram types", "diagram-3"))
+    catalogue = (qs.Link("packs/index.qmd", "All packs and types", "grid-3x3-gap"),)
     each = tuple(qs.Link(f"packs/{p.name}/index.md", f"{p.title} pack", "box") for p in PACKS)
     by_pack = []
     for pack in PACKS:
@@ -438,7 +526,8 @@ REDIRECTS: dict[str, tuple[str, dict[str, str]]] = {
         "notation-checks": "guides/quality.html#checks-and-notation-warnings",
         "themes": "concepts/look-and-host.html#themes",
     }),
-    "types.html": ("packs/types.html", {}),
+    "types.html": ("packs/index.html", {}),
+    "packs/types.html": ("packs/index.html", {}),
     "embedding-and-layout.html": ("guides/office.html", {
         "two-way-relations": "concepts/layout.html#two-way-relations",
         "automatic-layout": "concepts/layout.html#automatic-layout",
@@ -475,19 +564,19 @@ def redirects(sections_map: dict[tuple[str, str], str]) -> dict[str, str]:
 # --------------------------------------------------------------------------- the build
 
 
-LAYER_CSS = """/* DiagramForge's layer on the template: the drawn examples and the samples grid. */
+LAYER_CSS = """/* DiagramForge's layer on the template: the drawn examples and the types table. The drawing with its
+   YAML, the gallery and its viewer are DesignForge's (DF-DEC-017). */
+.dg-types td { vertical-align: middle; }
+.dg-types td code { white-space: nowrap; }
+.dg-types .dg-thumb { width: 7.5rem; }
+.dg-types .dg-thumb img { display: block; max-width: 7rem; max-height: 3.6rem; width: auto; height: auto; margin: 0 auto; }
+body.quarto-dark .dg-types .dg-thumb img { filter: invert(1) hue-rotate(180deg); }
+@media (prefers-color-scheme: dark) { body:not(.quarto-light) .dg-types .dg-thumb img { filter: invert(1) hue-rotate(180deg); } }
 .diagram-example { margin: 1.2rem 0 .6rem; padding: 1rem; background: transparent; border: 1px solid var(--border); border-radius: 12px; overflow-x: auto; }
 /* Dark scheme: the drawing is inverted with its hues kept, so text and lines turn light (as in the books). */
 body.quarto-dark .diagram-example img { filter: invert(1) hue-rotate(180deg); }
 @media (prefers-color-scheme: dark) { body:not(.quarto-light) .diagram-example img { filter: invert(1) hue-rotate(180deg); } }
 .diagram-example img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
-.dg-samples { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1.2rem; margin: 1rem 0 2rem; }
-.dg-sample { display: flex; flex-direction: column; gap: .45rem; padding: .8rem; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: inherit; text-decoration: none; }
-.dg-sample:hover, .dg-sample:focus-visible { border-color: var(--accent); }
-.dg-sample .diagram-example { margin: 0; padding: .5rem; height: 11rem; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.dg-sample .diagram-example img { max-height: 10rem; width: auto; }
-.dg-sample-title { font-weight: 700; color: var(--accent); }
-.dg-sample code { align-self: flex-start; font-size: .78rem; }
 """
 
 CHROME = sb.chrome_script("docsite.build")
@@ -544,9 +633,14 @@ def build_site(out: Path = OUT, log: Callable[[str], None] = print) -> dict[str,
         body = re.sub(r"\A#\s+.+?\n+", "", raw)
         if path == "README.md":
             title = "Overview"
-        pages[target] = docs_page(title or "DiagramForge", rewrite(body, path, target, sections_map), path, raw=raw)
+        body = rewrite(body, path, target, sections_map)
+        if target == FAQ:
+            body = sb.faq_cards(body)
+        elif target in DESCRIBED:
+            body = described(body)
+        pages[target] = docs_page(title or "DiagramForge", body, path, raw=raw)
     pages.update(pack_and_type_pages(sections_map))
-    pages["packs/index.qmd"] = packs_index()
+    pages["packs/index.qmd"] = packs_index(sections_map)
     pages["examples/samples.qmd"] = samples_page(sections_map)
     pages["reference/commands.qmd"] = commands_page()
     pages["index.qmd"] = home_page(sections_map)

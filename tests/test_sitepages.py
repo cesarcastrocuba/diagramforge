@@ -70,3 +70,16 @@ def test_every_infographic_example_is_drawn():
 def test_example_sources_lists_every_complete_example_in_page_order():
     sources = sitepages.example_sources(EXAMPLE + EMBEDDED)
     assert [s.splitlines()[0] for s in sources] == ["type: c4-context", "type: steps"]
+
+
+def test_a_site_can_show_the_drawing_and_its_source_its_own_way():
+    seen = []
+
+    def render(img, source, block, kind):
+        seen.append((kind, source))
+        return f"[{kind}]\n"
+
+    page = sitepages.draw_examples(EXAMPLE, render)
+    assert page.startswith("# Guide\n\n[yaml]\n") and "```yaml\ntype: c4-context" not in page
+    assert seen[0][1].startswith("type: c4-context") and len(seen) == 1
+    assert sitepages.image(seen[0][1]).startswith('<img src="data:image/svg+xml;base64,')

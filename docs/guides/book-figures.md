@@ -3,6 +3,11 @@
 The handbooks draw their figures with Graphviz, in one house style that DiagramForge keeps, so
 every figure of every book looks the same and a change of style is one edit (`DG-DEC-002`).
 
+> [!NOTE]
+> This is how the books draw every figure today, so the command and its style stay supported.
+> Moving the books' figures to DiagramForge's own diagram types is planned, not decided; until a
+> book moves, its Graphviz sources and this command are what draw it.
+
 ## Sources and outputs
 
 A book keeps structure-only Graphviz sources in `assets/diagrams/src/*.dot`: nodes, labels, edges,
@@ -11,12 +16,17 @@ those live in DiagramForge. `diagramforge graphviz` renders each source to
 `assets/diagrams/rendered/<name>.png` and records the hashes and the style in
 `assets/diagrams/render-manifest.json`.
 
-```text
-diagramforge graphviz                         # render every figure (needs Graphviz)
-diagramforge graphviz NAME...                 # render some
-diagramforge graphviz --check                 # verify the manifest; needs no Graphviz
-diagramforge graphviz --style transparent     # switch style; renders every figure
-diagramforge graphviz --root path/to/book     # a book elsewhere (default: .)
+```bash
+# render every figure (needs Graphviz)
+diagramforge graphviz
+# render some
+diagramforge graphviz NAME...
+# verify the manifest; needs no Graphviz
+diagramforge graphviz --check
+# switch style; renders every figure
+diagramforge graphviz --style transparent
+# a book elsewhere (default: .)
+diagramforge graphviz --root path/to/book
 ```
 
 `--check` lets CI prove the committed figures match their sources without installing Graphviz or

@@ -8,8 +8,8 @@ pictures.
 
 Pin a released commit, with the extras you need:
 
-```text
-diagramforge[docx,pptx,pdf] @ git+https://github.com/cesarcastrocuba/diagramforge@<40-hex commit> # vX.Y.Z
+```bash
+pip install "diagramforge[docx,pptx,pdf] @ git+https://github.com/cesarcastrocuba/diagramforge@<40-hex commit>"  # vX.Y.Z
 ```
 
 The [Releases](../project/releases.qmd) page lists every version with its commit. Callers pin a
@@ -29,7 +29,7 @@ A PNG also needs `pdftoppm` (Poppler); book figures need Graphviz.
 
 ## Check the installation
 
-```text
+```bash
 diagramforge --version
 diagramforge types
 ```

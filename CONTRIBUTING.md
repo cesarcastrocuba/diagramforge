@@ -1,5 +1,8 @@
 # Contributing
 
+How to propose a change to DiagramForge: the branch, the checks to run and what a pull request
+records.
+
 1. Read [`AGENTS.md`](AGENTS.md).
 2. Branch from `main` as `<type>/<topic>` (for example `feat/timeline-diagram`); the pull request
    title is a Conventional Commit.
@@ -43,8 +46,8 @@ or this table drift.
 | Python in CI | 3.14 |
 | Quarto | 1.11.9 |
 | Runner | ubuntu-24.04 |
-| CoreForge | v0.25.3 |
-| DesignForge | v0.20.0 |
+| CoreForge | v0.26.0 |
+| DesignForge | v0.21.0 |
 <!-- coreforge:stack:end -->
 
 ## Versions, links and tests
@@ -58,8 +61,8 @@ the Documentation check fails when they drift (`PLAT-DEC-008`).
 | Product | Version |
 | --- | --- |
 | DiagramForge (this repository) | 0.12.1 |
-| CoreForge | v0.25.3 |
-| DesignForge | v0.20.0 |
+| CoreForge | v0.26.0 |
+| DesignForge | v0.21.0 |
 <!-- coreforge:versions:end -->
 
 <!-- coreforge:links:begin -->

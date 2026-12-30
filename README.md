@@ -38,17 +38,28 @@ write_export(scene, diagram, Path("payments.svg"), "svg")   # or pdf, png, drawi
 Or from the command line, with nothing but the YAML (the built-in look, or the host's when a forge
 such as DocForge is installed):
 
-```text
-diagramforge render payments.yaml --to svg|png|pdf|drawio|mermaid   # -o OUT, --width, --no-source
-diagramforge check payments.yaml notes.md ...                       # --json; exit 1 on an error
-diagramforge report payments.yaml                                   # quality metrics; --json, --baseline SAVED
-diagramforge layout payments.yaml                                   # every computed at; --suggest [--write]
-diagramforge import picture.svg|flow.mmd|flow.d2|page.drawio        # back to YAML; --recognise for a bare picture
-diagramforge compare payments.yaml original.png                     # the redraw beside the original
-diagramforge types                                                  # the types, pack by pack; --pack NAME, --json
-diagramforge icons status | diagramforge icons sync aws --accept-terms
-diagramforge icons list azure --search kubernetes | diagramforge icons show azure/aks
-diagramforge graphviz --check                                       # book figures, below
+```bash
+# Draw it: --to svg, png, pdf, drawio or mermaid (-o OUT, --width, --no-source)
+diagramforge render payments.yaml --to svg
+# Check it, or a Markdown file's diagram blocks (--json; exit 1 on an error)
+diagramforge check payments.yaml notes.md
+# Quality metrics (--json, --baseline SAVED)
+diagramforge report payments.yaml
+# Every computed position (--suggest [--write])
+diagramforge layout payments.yaml
+# Back to YAML from SVG, Mermaid, D2 or draw.io (--recognise for a bare picture)
+diagramforge import flow.mmd
+# The redraw beside the original picture
+diagramforge compare payments.yaml original.png
+# The types, pack by pack (--pack NAME, --json)
+diagramforge types
+# Vendor icons: what is cached, sync a pack, search and show one
+diagramforge icons status
+diagramforge icons sync aws --accept-terms
+diagramforge icons list azure --search kubernetes
+diagramforge icons show azure/aks
+# Book figures (below)
+diagramforge graphviz --check
 ```
 
 A Markdown file stands for its fenced `diagram` blocks, read one by one.
@@ -58,8 +69,8 @@ the DocForge name still counts.
 
 Install it from Git at a released commit, with the extras you need:
 
-```text
-diagramforge[docx,pptx,pdf] @ git+https://github.com/cesarcastrocuba/diagramforge@<40-hex commit> # vX.Y.Z
+```bash
+pip install "diagramforge[docx,pptx,pdf] @ git+https://github.com/cesarcastrocuba/diagramforge@<40-hex commit>"  # vX.Y.Z
 ```
 
 | Extra | Adds |
@@ -76,11 +87,15 @@ edges, clusters, `class="focal"` on one node; no colours or fonts). `diagramforg
 renders them in one house style to `assets/diagrams/rendered/*.png` and records hashes in
 `assets/diagrams/render-manifest.json`:
 
-```text
-diagramforge graphviz            # render every figure (needs Graphviz)
-diagramforge graphviz NAME...    # render some
-diagramforge graphviz --check    # verify the manifest; needs no Graphviz
-diagramforge graphviz --style transparent   # switch style; renders every figure
+```bash
+# render every figure (needs Graphviz)
+diagramforge graphviz
+# render some
+diagramforge graphviz NAME...
+# verify the manifest; needs no Graphviz
+diagramforge graphviz --check
+# switch style; renders every figure
+diagramforge graphviz --style transparent
 ```
 
 `transparent` (default for a new book) has no background, so the figure takes the page colour of
@@ -93,8 +108,9 @@ A video shows a figure a part at a time, as the narration names each part. `diag
 reads the parts of the SVG (a Graphviz figure, or a DiagramForge diagram drawn with stable ids)
 and writes each part's step as `data-df-step`; the caller decides when each step shows:
 
-```text
-diagramforge reveal assets/diagrams/src/ch03-add-loop.dot                  # list the parts
+```bash
+# list the parts
+diagramforge reveal assets/diagrams/src/ch03-add-loop.dot
 diagramforge reveal assets/diagrams/src/ch03-add-loop.dot --plan "d | s | i | v adr" -o staged.svg
 diagramforge reveal payments.yaml --plan "shopper | api | db merchant" -o staged.svg
 ```
