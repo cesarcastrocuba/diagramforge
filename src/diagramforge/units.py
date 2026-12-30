@@ -1,14 +1,14 @@
-"""Unit charts: how many of what at each step, as one square per unit.
+"""Unit charts: how many of what at each step, as one block per unit.
 
-A unit chart (also called a unit dot plot or a pictogram grid) answers "how many
-of what at each step" without an axis: one column per step, one row per series,
-and one small square per unit. It reads faster than a grouped bar chart when the
-counts are small integers and the point is the handover from one series to
-another, such as pods moving from one cloud to the next.
+A unit chart answers "how many of what at each step" without an axis: one column per step, the
+series stacked in it as blocks (one block per unit, the first series at the bottom), the count
+of each series beside its blocks and the step's total on top. It reads faster than a grouped
+bar chart when the counts are small integers and the point is the handover from one series to
+another, such as pods moving from one cloud to the next (redesigned in DG-DEC-012; the YAML is
+unchanged).
 
-The layout is automatic and deterministic: no ``at`` coordinates are needed or
-accepted. A cell wraps to at most two rows of squares, and the square size is
-chosen from the widest cell so every square in the chart is the same size.
+The layout is automatic and deterministic: no ``at`` coordinates are needed or accepted, and
+every block in the chart is the same size, chosen from the tallest column.
 """
 
 from __future__ import annotations
@@ -180,113 +180,73 @@ def _content_width(region: Optional[Tuple[float, float]], steps: int) -> Tuple[f
     return max(UNIT_COL_MIN_W, available / max(1, steps)), label_w
 
 
+UNIT_BLOCK_MAX_H = 16.0
+UNIT_BLOCK_MIN_H = 5.0
+UNIT_STACK_H = 200.0
+UNIT_COUNT_SIZE = 9.5
+
+
 def build_units_scene(
     diagram: UnitsDiagram,
     caption: bool = True,
     region: Optional[Tuple[float, float]] = None,
 ) -> Scene:
-    """Lay out the grid of squares, its labels and the key under them."""
+    """One column per step: the series stacked as blocks (the first at the bottom), the count of
+    each series beside its blocks in its colour, the step's total on top and the step under the
+    base line, so the handover from one series to the next reads at a glance."""
+    tokens = current_tokens()
     steps = diagram.steps
     count = len(steps)
-    max_count = max((value for item in diagram.series for value in item.counts), default=0)
-    columns = square_columns(max_count)
-    rows = 1 if max_count <= columns else 2
-    col_w, label_w = _content_width(region, count)
-
-    inner = max(20.0, col_w - 2 * UNIT_CELL_PAD)
-    square = (inner - (columns - 1) * UNIT_SQUARE_GAP) / max(1, columns)
-    square = max(UNIT_SQUARE_MIN, min(UNIT_SQUARE_MAX, square))
-    cell_h = rows * square + (rows - 1) * UNIT_SQUARE_GAP + 2 * UNIT_CELL_PAD
-    row_h = max(cell_h, UNIT_LABEL_SIZE * LINE_HEIGHT + 2 * UNIT_CELL_PAD)
-
-    header_lines = max(
-        len(_label_lines(step, col_w - 2 * UNIT_CELL_PAD, UNIT_HEADER_SIZE))
-        for step in steps
-    )
-    header_h = max(22.0, header_lines * UNIT_HEADER_SIZE * LINE_HEIGHT + 2 * UNIT_HEADER_PAD)
-
-    grid_x = MARGIN + label_w
-    grid_y = MARGIN + header_h
-    width = grid_x + count * col_w + MARGIN
-    height = grid_y + len(diagram.series) * (row_h + UNIT_ROW_GAP) - UNIT_ROW_GAP + MARGIN
+    totals = [sum(series.counts[i] if i < len(series.counts) else 0 for series in diagram.series)
+              for i in range(count)]
+    max_total = max(totals + [1])
+    col_w, _ = _content_width(region, count)
+    col_w = max(col_w, UNIT_COL_W)
+    block_w = min(46.0, col_w * 0.52)
+    gap = UNIT_SQUARE_GAP if UNIT_STACK_H / max_total >= 10 else 1.5
+    block_h = max(UNIT_BLOCK_MIN_H, min(UNIT_BLOCK_MAX_H, UNIT_STACK_H / max_total - gap))
+    total_h = UNIT_HEADER_SIZE * LINE_HEIGHT + 4
+    top = MARGIN + total_h
+    base_y = top + max_total * (block_h + gap)
+    header_lines = max(len(_label_lines(step, col_w - 2 * UNIT_CELL_PAD, UNIT_HEADER_SIZE)) for step in steps)
+    header_h = max(18.0, header_lines * UNIT_HEADER_SIZE * LINE_HEIGHT + 2 * UNIT_HEADER_PAD)
+    width = MARGIN * 2 + count * col_w
+    height = base_y + UNIT_HEADER_PAD + header_h + MARGIN
 
     labels: List[SceneLabel] = []
     boxes: List[SceneBox] = []
-
-    for index, step in enumerate(steps):
-        labels.append(
-            SceneLabel(
-                id=f"step-{index + 1}",
-                x=grid_x + index * col_w,
-                y=MARGIN,
-                w=col_w,
-                h=header_h,
-                text=_label_lines(step, col_w - 2 * UNIT_CELL_PAD, UNIT_HEADER_SIZE),
-                fill="none",
-                text_color=current_tokens().color_value("heading"),
-                align="center",
-            )
-        )
-
-    boxes.append(
-        SceneBox(
-            id="units-rule",
-            kind="units",
-            x=grid_x,
-            y=grid_y - UNIT_RULE_H - UNIT_HEADER_PAD / 2,
-            w=count * col_w,
-            h=UNIT_RULE_H,
-            fill=current_tokens().color_value("rule"),
-            stroke=current_tokens().color_value("rule"),
-            shape="rect",
-            text_color=current_tokens().color_value("text"),
-        )
-    )
-
-    for row, series in enumerate(diagram.series):
-        row_y = grid_y + row * (row_h + UNIT_ROW_GAP)
-        labels.append(
-            SceneLabel(
-                id=f"series-{row + 1}",
-                x=MARGIN,
-                y=row_y,
-                w=label_w - 8.0,
-                h=row_h,
-                text=_label_lines(series.label, label_w - 16.0, UNIT_LABEL_SIZE),
-                fill="none",
-                text_color=current_tokens().color_value("text"),
-                align="left",
-            )
-        )
-        colour = series_color(diagram, row)
-        for column, units in enumerate(series.counts):
-            cell_x = grid_x + column * col_w
-            units_in_row = min(units, columns)
-            used_rows = (units + columns - 1) // columns if units else 0
+    heading, text_colour, rule = (tokens.color_value("heading"), tokens.color_value("text"),
+                                  tokens.color_value("rule"))
+    boxes.append(SceneBox(id="units-rule", kind="units", x=MARGIN, y=base_y + 1, w=count * col_w, h=UNIT_RULE_H,
+                          fill=rule, stroke=rule, shape="rect", text_color=text_colour))
+    for column, step in enumerate(steps):
+        cell_x = MARGIN + column * col_w
+        left = cell_x + (col_w - block_w) / 2 - 6
+        labels.append(SceneLabel(id=f"step-{column + 1}", x=cell_x, y=base_y + UNIT_HEADER_PAD, w=col_w, h=header_h,
+                                 text=tuple(SceneText(t.text, UNIT_HEADER_SIZE, bold=True) for t in
+                                            _label_lines(step, col_w - 2 * UNIT_CELL_PAD, UNIT_HEADER_SIZE)),
+                                 fill="none", text_color=heading, align="center"))
+        stacked = 0
+        for row, series in enumerate(diagram.series):
+            units = series.counts[column] if column < len(series.counts) else 0
+            colour = series_color(diagram, row)
             for position in range(units):
-                line = position // columns
-                slot = position % columns
-                in_row = (
-                    units_in_row
-                    if line < used_rows - 1
-                    else units - line * columns
-                )
-                left = cell_x + (col_w - (in_row * square + (in_row - 1) * UNIT_SQUARE_GAP)) / 2
-                top = row_y + (row_h - (used_rows * square + (used_rows - 1) * UNIT_SQUARE_GAP)) / 2
-                boxes.append(
-                    SceneBox(
-                        id=f"unit-{row + 1}-{column + 1}-{position + 1}",
-                        kind="units",
-                        x=left + slot * (square + UNIT_SQUARE_GAP),
-                        y=top + line * (square + UNIT_SQUARE_GAP),
-                        w=square,
-                        h=square,
-                        fill=colour,
-                        stroke=colour,
-                        shape="rect",
-                        text_color=current_tokens().color_value("heading"),
-                    )
-                )
+                y = base_y - (stacked + position + 1) * (block_h + gap) + gap
+                boxes.append(SceneBox(id=f"unit-{row + 1}-{column + 1}-{position + 1}", kind="units", x=left, y=y,
+                                      w=block_w, h=block_h, fill=colour, stroke=colour, shape="rect",
+                                      text_color=heading))
+            if units:
+                middle = base_y - (stacked + units / 2) * (block_h + gap) + gap / 2
+                labels.append(SceneLabel(id=f"count-{row + 1}-{column + 1}", x=left + block_w + 3,
+                                         y=middle - UNIT_COUNT_SIZE * LINE_HEIGHT / 2, w=22,
+                                         h=UNIT_COUNT_SIZE * LINE_HEIGHT,
+                                         text=(SceneText(str(units), UNIT_COUNT_SIZE, bold=True, color=colour),),
+                                         fill="none", text_color=colour, align="left"))
+            stacked += units
+        y_total = base_y - stacked * (block_h + gap) - total_h
+        labels.append(SceneLabel(id=f"total-{column + 1}", x=cell_x, y=y_total, w=col_w - 12, h=total_h,
+                                 text=(SceneText(str(totals[column]), UNIT_HEADER_SIZE, color=text_colour),),
+                                 fill="none", text_color=text_colour, align="center"))
 
     scene = Scene(width=width, height=height, labels=labels, boxes=boxes)
     if caption:
@@ -296,50 +256,33 @@ def build_units_scene(
 
 
 def _with_key(scene: Scene, diagram: UnitsDiagram) -> Scene:
-    """Draw "one square = one unit (note)" under the grid.
-
-    The key square is an outlined unit, not a filled one: a filled square in any
-    series colour would read as "this row", and the row labels already say which
-    row is which.
-    """
+    """The key under the chart: one swatch per series, then "one block = one unit (note)"."""
     from diagramforge.legend import legend_mode
 
     if legend_mode(diagram) != "auto":
         return scene
+    tokens = current_tokens()
     bottom = scene.height - MARGIN - (CAPTION_HEIGHT if scene.caption else 0.0)
     top = bottom + LEGEND_TOP_GAP
     swatch = min(LEGEND_SWATCH_H, 12.0)
     roles = units_roles()
     key = roles.get(UNIT_KEY_ROLE) or roles.get(UNIT_SERIES_TONES[0]) or {}
-    outline = key.get("fill", "#4A5568")
-    label = f"= {diagram.unit}"
-    if diagram.note:
-        label = f"{label} ({diagram.note})"
-    text_x = MARGIN + swatch + LEGEND_SWATCH_GAP
-    text_w = len(label) * UNIT_KEY_SIZE * 0.55
-    item = SceneLegendItem(
-        label=label,
-        text=(SceneText(label, UNIT_KEY_SIZE),),
-        text_x=text_x,
-        text_y=top + swatch / 2,
-        text_w=text_w,
-        swatch=SceneBox(
-            id="key-unit",
-            kind="units",
-            x=MARGIN,
-            y=top,
-            w=swatch,
-            h=swatch,
-            fill=current_tokens().color_value("canvas"),
-            stroke=outline,
-            stroke_width=1.25,
-            shape="rect",
-            text_color=current_tokens().color_value("heading"),
-        ),
-    )
-    scene.legend = SceneLegend(
-        x=MARGIN, y=top, w=swatch + LEGEND_SWATCH_GAP + text_w, h=swatch, items=(item,)
-    )
+    items = []
+    x = MARGIN
+    entries = [(series.label, series_color(diagram, index), series_color(diagram, index), f"series-{index + 1}")
+               for index, series in enumerate(diagram.series)]
+    entries.append((f"= {diagram.unit}" + (f" ({diagram.note})" if diagram.note else ""),
+                    tokens.color_value("canvas"), key.get("fill", "#4A5568"), "key-unit"))
+    for text, fill, stroke, box_id in entries:
+        text_w = len(text) * UNIT_KEY_SIZE * 0.55
+        items.append(SceneLegendItem(
+            label=text, text=(SceneText(text, UNIT_KEY_SIZE),), text_x=x + swatch + LEGEND_SWATCH_GAP,
+            text_y=top + swatch / 2, text_w=text_w,
+            swatch=SceneBox(id=box_id, kind="units", x=x, y=top, w=swatch, h=swatch, fill=fill, stroke=stroke,
+                            stroke_width=1.25, shape="rect", text_color=tokens.color_value("heading"))))
+        x += swatch + LEGEND_SWATCH_GAP + text_w + 16
+    scene.legend = SceneLegend(x=MARGIN, y=top, w=x - MARGIN - 16, h=swatch, items=tuple(items))
+    scene.width = max(scene.width, x - 16 + MARGIN)
     scene.height += LEGEND_TOP_GAP + swatch
     return scene
 

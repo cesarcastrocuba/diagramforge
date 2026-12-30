@@ -124,10 +124,11 @@ process. A process with no input or no output is the same rule. The other checks
 
 ## Unit charts
 
-A `units` chart answers "how many of what at each step" with one small square
-per unit: one column per step, one row per series. It suits small integer counts
-where the handover between two series is the point, such as pods moving from one
-cloud to another during a cutover.
+A `units` chart answers "how many of what at each step" with one block per
+unit: one column per step, the series stacked in it (the first at the bottom),
+the count of each series beside its blocks in its colour and the step's total on
+top. It suits small integer counts where the handover between two series is the
+point, such as pods moving from one cloud to another during a cutover.
 
 ````markdown
 ```diagram
@@ -143,16 +144,16 @@ series:
 ```
 ````
 
-One row per series, one column per step, and one square per unit in the series
-colour. `unit` names what a square stands for and `note` is a caveat; both are
-shown in the key under the grid (`= one pod (illustrative)`), which `legend:
-none` hides. Up to 8 steps, 4 series and 12 units per cell, with the counts of a
-series matching the steps one for one; a cell wraps to at most two rows and every
-square takes the same size, chosen from the widest cell. Series take the
-categorical roles of the diagram tokens in order (`series1` to `series4`), and
-`tone: <role>` picks another named role (`accent`, `positive`, `warning`,
-`critical`, `muted`). The layout is automatic, there are no `at` coordinates,
-and the chart works in documents, full slides and condensed panels.
+Every block takes the same size, chosen from the tallest column. The key under
+the chart has one swatch per series and an outlined block for `unit`, what a
+block stands for, with `note` as a caveat (`= one pod (illustrative)`); `legend:
+none` hides it. Up to 8 steps, 4 series and 12 units per cell, with the counts of
+a series matching the steps one for one. Series take the categorical roles of
+the diagram tokens in order (`series1` to `series4`), and `tone: <role>` picks
+another named role (`accent`, `positive`, `warning`, `critical`, `muted`). The
+layout is automatic, there are no `at` coordinates, and the chart works in
+documents, full slides and condensed panels. Until DiagramForge 0.12.0 the chart
+was a grid of loose squares, one row per series; the YAML did not change.
 
 ## Mind maps
 
