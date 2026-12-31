@@ -205,27 +205,30 @@ def _steps(diagram: InfographicDiagram):
     texts = [_text_block(item, width) for item in diagram.items]
     height = max(_block_height(t, 48.0) for t in texts) + 10
     own = [(_block_height(t, 48.0) + 10) if not STEP_EQUAL_HEIGHT else height for t in texts]
+    rows = math.ceil(len(diagram.items) / per_row)
+    # Each row is as tall as its tallest step, so a short last row leaves no empty band below.
+    row_h = [max(own[r * per_row:(r + 1) * per_row]) for r in range(rows)]
+    row_y = [MARGIN + 14 + sum(row_h[:r]) + r * row_gap for r in range(rows)]
     boxes, lines = [], []
     for index, item in enumerate(diagram.items):
         row, col = divmod(index, per_row)
         x = MARGIN + col * (width + gap)
-        y = MARGIN + 14 + row * (height + row_gap)
+        y, rh = row_y[row], row_h[row]
         tint = _tint(index)
-        top = y + (height - own[index]) / 2
+        top = y + (rh - own[index]) / 2
         boxes.append(_box(f"step-{index + 1}", x, top, width, own[index], tint, texts[index], item))
         boxes.append(_badge(f"step-{index + 1}-n", x + 14, top, index + 1, tint))
         if index + 1 < len(diagram.items):
             nrow, ncol = divmod(index + 1, per_row)
             if nrow == row:
-                lines.append(_line(x + width, y + height / 2, x + width + gap, y + height / 2))
+                lines.append(_line(x + width, y + rh / 2, x + width + gap, y + rh / 2))
             else:
                 nx = MARGIN + ncol * (width + gap) + width / 2
-                ny = MARGIN + 14 + nrow * (height + row_gap) + (height - own[index + 1]) / 2
-                mid = y + height + row_gap / 2
+                ny = row_y[nrow] + (row_h[nrow] - own[index + 1]) / 2
+                mid = y + rh + row_gap / 2
                 lines.append(_line(x + width / 2, top + own[index], nx, ny, points=((x + width / 2, mid), (nx, mid))))
     columns = min(per_row, len(diagram.items))
-    rows = math.ceil(len(diagram.items) / per_row)
-    return boxes, lines, columns * width + (columns - 1) * gap + 2 * MARGIN, rows * height + (rows - 1) * row_gap + 2 * MARGIN + 14
+    return boxes, lines, columns * width + (columns - 1) * gap + 2 * MARGIN, sum(row_h) + (rows - 1) * row_gap + 2 * MARGIN + 14
 
 
 def _cycle(diagram: InfographicDiagram):
