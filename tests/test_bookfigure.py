@@ -43,7 +43,10 @@ def test_yaml_svg_uses_the_look_and_restores_diagramforge():
         dataflow.TRUST_STROKE,
     )
     drawing = bookfigure.svg(YAML)
-    assert bookfigure.LOOK["tints"][0][1] in drawing or bookfigure.LOOK["accent"] in drawing
+    # A timeline is drawn plain, as the Graphviz figures: near-white panels, grey borders.
+    assert f'fill="{bookfigure.LOOK["panel"]}" stroke="{bookfigure.LOOK["border"]}"' in drawing
+    from diagramforge import svg as svg_module
+    assert svg_module.ROUND_RADIUS == 6.0
     assert "Identity" in drawing and "restored" in drawing
     after = (
         json.dumps(layout.DIAGRAM_STYLES, sort_keys=True),

@@ -32,7 +32,13 @@ from typing import Iterator
 __all__ = ["LOOK", "book_tokens", "look_digest", "render_png", "scene", "svg"]
 
 LOOK = {
-    "version": 5,
+    "version": 6,
+    # One family with the Graphviz figures: these types draw near-white boxes with a thin grey
+    # border, plain text and grey arrows; colour stays where it carries meaning (decision
+    # outcomes, charts, mind map branches).
+    "plain_types": ["steps", "cycle", "bands", "pyramid", "funnel", "timeline", "before-after", "compare",
+                    "quadrant", "stats", "decision-tree"],
+    "round_radius": 14.0,
     # Book pages print figures narrower than DiagramForge's own canvas: text is drawn larger.
     "text_scale": 1.3,
     # Figures print at this share of their canvas, so their text matches the Graphviz figures.
@@ -127,7 +133,7 @@ def _book_look() -> Iterator[None]:
     to those module values for the drawing and restored afterwards.
     """
 
-    from diagramforge import dataflow, host, infographic, kit, layout, mindmap, swimlane
+    from diagramforge import dataflow, host, infographic, kit, layout, mindmap, svg as svg_module, swimlane
 
     tokens = book_tokens()
     diagram = tokens.data["diagram"]
@@ -162,6 +168,7 @@ def _book_look() -> Iterator[None]:
                (infographic, "CYCLE_WIDTH", LOOK["cycle_width"]),
                (infographic, "STEP_EQUAL_HEIGHT", False)]
     values += [(infographic, name, value) for name, value in LOOK["pyramid"].items()]
+    values.append((svg_module, "ROUND_RADIUS", LOOK["round_radius"]))
     # Larger text needs room: one more line before a text is cut, and the block label scaled too.
     values += [(module, name, _one_more_line(getattr(module, name))) for module, name in ((kit, "wrap"),
                                                                                        (infographic, "_wrap"))]
@@ -196,11 +203,44 @@ def scene(source: str):
             raise SystemExit(f"invalid DiagramForge source: {error}") from error
     # No white panels on the book's tinted page: labels show the page, and white boxes take the
     # panel colour of the Graphviz figures' nodes.
+    if _type(source) in LOOK["plain_types"]:
+        _plain(drawn)
     segments = [segment for line in drawn.lines for segment in _segments(line)]
     drawn.labels = [_beside(dataclasses.replace(label, fill="none"), segments) if _white(label.fill) else label
                     for label in drawn.labels]
     drawn.boxes = [dataclasses.replace(box, fill=LOOK["panel"]) if _white(box.fill) else box for box in drawn.boxes]
     return drawn
+
+
+def _type(source: str) -> str:
+    import yaml
+
+    try:
+        return str((yaml.safe_load(source) or {}).get("type", ""))
+    except yaml.YAMLError:
+        return ""
+
+
+# Tints that mark a meaning (a decision's outcome), kept in the plain look.
+_MEANING = ("#fde2e1", "#fef0c7", "#dcfae6")  # security_style BAD, MIDDLE, GOOD
+
+
+def _plain(drawn) -> None:
+    """The Graphviz figures' box: near-white, thin grey border, plain text; grey arrows."""
+    boxes = []
+    for box in drawn.boxes:
+        if box.kind == "infographic-badge":
+            box = dataclasses.replace(box, fill=LOOK["border"], stroke=LOOK["border"])
+        elif box.fill and box.fill.lower() not in _MEANING and box.fill != "none" and box.shape != "diamond":
+            texts = tuple(dataclasses.replace(t, bold=False, color=None if t.color in (None, LOOK["muted"]) or
+                                              t.bold else t.color) for t in box.text)
+            box = dataclasses.replace(box, fill=LOOK["panel"], stroke=LOOK["border"], stroke_width=1.0,
+                                      text=texts, text_color=LOOK["text"])
+        boxes.append(box)
+    drawn.boxes = boxes
+    drawn.lines = [dataclasses.replace(line, stroke=LOOK["border"]) for line in drawn.lines]
+    drawn.labels = [dataclasses.replace(label, text=tuple(dataclasses.replace(t, color=LOOK["text"]) if t.bold
+                                                          else t for t in label.text)) for label in drawn.labels]
 
 
 def _segments(line):
@@ -236,8 +276,22 @@ def svg(source: str) -> str:
 
 
 def _transparent(text: str) -> str:
-    # The scene's own canvas rectangle is the first rect drawn: drop its fill so the page shows.
-    return re.sub(r'(<rect\b[^>]*?)fill="#[0-9A-Fa-f]{6}"', r'\1fill="none"', text, count=1)
+    # A canvas rectangle (one that covers the whole drawing from its corner), when the emitter
+    # draws one, loses its fill so the page shows; every other rectangle is a shape and keeps it.
+    box = re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', text)
+    if box is None:
+        return text
+    width = float(box.group(1))
+
+    def clear(match):
+        tag = match.group(0)
+        x = re.search(r'\bx="([\d.]+)"', tag)
+        w = re.search(r'\bwidth="([\d.]+)"', tag)
+        if (x is None or float(x.group(1)) == 0) and w is not None and abs(float(w.group(1)) - width) < 0.5:
+            return re.sub(r'fill="#[0-9A-Fa-f]{6}"', 'fill="none"', tag)
+        return tag
+
+    return re.sub(r"<rect\b[^>]*>", clear, text)
 
 
 _SIZE = re.compile(r'width="([\d.]+)(?:pt)?"[^>]*?height="([\d.]+)(?:pt)?"')
