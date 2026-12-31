@@ -108,6 +108,8 @@ _BOOK = {
     "cluster_fill": "#fbfcfd",
     "focal_fill": "#e6f0fa",
     # Graphviz sets a label beside its arrow, so it needs no panel: the page shows through.
+    # Graphviz sets a label's box beside its arrow; a wider margin keeps the text off the line.
+    "edge_label_pad": 5,
     "edge_label_fill": "transparent",
     "edge_label_text": "#3e4c59",
 }
@@ -164,7 +166,7 @@ def _html_label(text: str, style: dict) -> str:
         else:
             out.append(escape(part.replace('\\"', '"').replace("\\\\", "\\"), quote=False))
     return (
-        f'<<table border="0" cellborder="0" cellspacing="0" cellpadding="2" '
+        f'<<table border="0" cellborder="0" cellspacing="0" cellpadding="{style.get("edge_label_pad", 2)}" '
         f'bgcolor="{style["edge_label_fill"]}"><tr><td>'
         f'<font color="{style["edge_label_text"]}">{"".join(out)}</font></td></tr></table>>'
     )

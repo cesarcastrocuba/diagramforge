@@ -344,17 +344,25 @@ def _side_height(item: InfographicItem, width: float) -> float:
     return lines * LINE_H + 2 * TEXT_PAD
 
 
+# A pyramid's proportions (a host look may make it more compact).
+PYRAMID_SIDE_W = 250.0
+PYRAMID_MIN_LEVEL = 66.0
+PYRAMID_BASE_RATIO = 1.2
+PYRAMID_MIN_BASE = 300.0
+PYRAMID_SIDE_GAP = 50.0
+
+
 def _pyramid(diagram: InfographicDiagram):
     """Levels of one real triangle: the shape on the left, each level explained on the right."""
     count = len(diagram.items)
-    side_w, gap = 250.0, 6.0
-    heights = [max(66.0, _side_height(item, side_w) + 12) for item in diagram.items]
+    side_w, gap = PYRAMID_SIDE_W, 6.0
+    heights = [max(PYRAMID_MIN_LEVEL, _side_height(item, side_w) + 12) for item in diagram.items]
     total = sum(heights) + gap * (count - 1)
-    base = min(520.0, max(300.0, total * 1.2))
+    base = min(520.0, max(PYRAMID_MIN_BASE, total * PYRAMID_BASE_RATIO))
     centre = MARGIN + base / 2
     boxes, lines, labels = [], [], []
     y = MARGIN
-    side_x = MARGIN + base + 50
+    side_x = MARGIN + base + PYRAMID_SIDE_GAP
     for index, item in enumerate(diagram.items):
         top_w = base * (y - MARGIN) / total
         bottom_w = base * (y + heights[index] - MARGIN) / total

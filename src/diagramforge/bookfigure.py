@@ -32,17 +32,20 @@ from typing import Iterator
 __all__ = ["LOOK", "book_tokens", "look_digest", "render_png", "scene", "svg"]
 
 LOOK = {
-    "version": 4,
+    "version": 5,
     # Book pages print figures narrower than DiagramForge's own canvas: text is drawn larger.
-    "text_scale": 1.25,
+    "text_scale": 1.3,
     # Figures print at this share of their canvas, so their text matches the Graphviz figures.
-    "print_scale": 0.65,
+    "print_scale": 0.6,
     # Longer arrows between steps and around a cycle, as in the Graphviz figures.
     "step_width": 128.0,
     "step_gap": 48.0,
     "step_row_gap": 48.0,
-    "cycle_width": 140.0,
+    "cycle_width": 156.0,
     "cycle_spacing": 90.0,
+    # A compact pyramid: wider side texts (fewer lines), a steeper triangle, a shorter leader.
+    "pyramid": {"PYRAMID_SIDE_W": 330.0, "PYRAMID_MIN_LEVEL": 44.0, "PYRAMID_BASE_RATIO": 0.9,
+                "PYRAMID_MIN_BASE": 200.0, "PYRAMID_SIDE_GAP": 28.0},
     "text": "#1f2933",
     "muted": "#3e4c59",
     "border": "#7b8794",
@@ -158,6 +161,7 @@ def _book_look() -> Iterator[None]:
                (infographic, "CYCLE_SPACING", LOOK["cycle_spacing"]), (infographic, "STEP_WIDTH", LOOK["step_width"]),
                (infographic, "CYCLE_WIDTH", LOOK["cycle_width"]),
                (infographic, "STEP_EQUAL_HEIGHT", False)]
+    values += [(infographic, name, value) for name, value in LOOK["pyramid"].items()]
     # Larger text needs room: one more line before a text is cut, and the block label scaled too.
     values += [(module, name, _one_more_line(getattr(module, name))) for module, name in ((kit, "wrap"),
                                                                                        (infographic, "_wrap"))]
@@ -192,10 +196,30 @@ def scene(source: str):
             raise SystemExit(f"invalid DiagramForge source: {error}") from error
     # No white panels on the book's tinted page: labels show the page, and white boxes take the
     # panel colour of the Graphviz figures' nodes.
-    drawn.labels = [dataclasses.replace(label, fill="none") if _white(label.fill) else label
+    segments = [segment for line in drawn.lines for segment in _segments(line)]
+    drawn.labels = [_beside(dataclasses.replace(label, fill="none"), segments) if _white(label.fill) else label
                     for label in drawn.labels]
     drawn.boxes = [dataclasses.replace(box, fill=LOOK["panel"]) if _white(box.fill) else box for box in drawn.boxes]
     return drawn
+
+
+def _segments(line):
+    points = [(line.x1, line.y1), *(getattr(line, "points", None) or ()), (line.x2, line.y2)]
+    return list(zip(points, points[1:]))
+
+
+def _beside(label, segments):
+    """Without its white panel, a label that sat on a line moves beside it: right of a vertical
+    line, above a horizontal one, so text and line never overlap."""
+    left, top, right, bottom = label.x, label.y, label.x + label.w, label.y + label.h
+    for (x1, y1), (x2, y2) in segments:
+        if abs(x1 - x2) < 1 and left < x1 < right and min(y1, y2) < bottom and max(y1, y2) > top:
+            words = max(len(t.text) for t in label.text) * max(t.size for t in label.text) * 0.6 if label.text else 0
+            width = min(label.w, words + 8)
+            return dataclasses.replace(label, x=x1 + 3, w=width, align="left")
+        if abs(y1 - y2) < 1 and top < y1 < bottom and min(x1, x2) < right and max(x1, x2) > left:
+            return dataclasses.replace(label, y=y1 - label.h - 1)
+    return label
 
 
 def _white(fill) -> bool:
