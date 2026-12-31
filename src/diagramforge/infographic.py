@@ -193,6 +193,8 @@ STEP_ROW_GAP = 40.0
 CYCLE_SPACING = 30.0
 STEP_WIDTH = 150.0
 CYCLE_WIDTH = 160.0
+# Steps share the tallest step's height; a host look may size each step to its own text instead.
+STEP_EQUAL_HEIGHT = True
 
 
 def _steps(diagram: InfographicDiagram):
@@ -202,23 +204,25 @@ def _steps(diagram: InfographicDiagram):
         width, gap = 130.0, 24.0  # one row of up to eight prints at text size on a landscape page
     texts = [_text_block(item, width) for item in diagram.items]
     height = max(_block_height(t, 48.0) for t in texts) + 10
+    own = [(_block_height(t, 48.0) + 10) if not STEP_EQUAL_HEIGHT else height for t in texts]
     boxes, lines = [], []
     for index, item in enumerate(diagram.items):
         row, col = divmod(index, per_row)
         x = MARGIN + col * (width + gap)
         y = MARGIN + 14 + row * (height + row_gap)
         tint = _tint(index)
-        boxes.append(_box(f"step-{index + 1}", x, y, width, height, tint, texts[index], item))
-        boxes.append(_badge(f"step-{index + 1}-n", x + 14, y, index + 1, tint))
+        top = y + (height - own[index]) / 2
+        boxes.append(_box(f"step-{index + 1}", x, top, width, own[index], tint, texts[index], item))
+        boxes.append(_badge(f"step-{index + 1}-n", x + 14, top, index + 1, tint))
         if index + 1 < len(diagram.items):
             nrow, ncol = divmod(index + 1, per_row)
             if nrow == row:
                 lines.append(_line(x + width, y + height / 2, x + width + gap, y + height / 2))
             else:
                 nx = MARGIN + ncol * (width + gap) + width / 2
-                ny = MARGIN + 14 + nrow * (height + row_gap)
+                ny = MARGIN + 14 + nrow * (height + row_gap) + (height - own[index + 1]) / 2
                 mid = y + height + row_gap / 2
-                lines.append(_line(x + width / 2, y + height, nx, ny, points=((x + width / 2, mid), (nx, mid))))
+                lines.append(_line(x + width / 2, top + own[index], nx, ny, points=((x + width / 2, mid), (nx, mid))))
     columns = min(per_row, len(diagram.items))
     rows = math.ceil(len(diagram.items) / per_row)
     return boxes, lines, columns * width + (columns - 1) * gap + 2 * MARGIN, rows * height + (rows - 1) * row_gap + 2 * MARGIN + 14

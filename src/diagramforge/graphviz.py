@@ -208,15 +208,21 @@ def _png_width(path: Path) -> int:
 
 
 def _add_phys(path: Path, dpi: int) -> None:
-    """Insert a pHYs chunk so the PNG declares its resolution (Graphviz writes none)."""
+    """Give the PNG a pHYs chunk that declares ``dpi`` (Graphviz writes none; pdftocairo writes its own).
+
+    The declared resolution sets the figure's printed size, so a chunk already there is replaced.
+    """
 
     data = path.read_bytes()
-    if b"pHYs" in data:
-        return
     ppm = round(dpi / 0.0254)
     payload = struct.pack(">IIB", ppm, ppm, 1)
     chunk = struct.pack(">I", len(payload)) + b"pHYs" + payload
     chunk += struct.pack(">I", zlib.crc32(chunk[4:]) & 0xFFFFFFFF)
+    at = data.find(b"pHYs")
+    if at >= 4:
+        # Length (4) + type (4) + payload (9) + CRC (4), starting 4 bytes before the type.
+        path.write_bytes(data[:at - 4] + chunk + data[at - 4 + 21:])
+        return
     # The signature (8) and IHDR chunk (25) precede the first ancillary chunk.
     path.write_bytes(data[:33] + chunk + data[33:])
 

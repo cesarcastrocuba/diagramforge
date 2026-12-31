@@ -32,17 +32,17 @@ from typing import Iterator
 __all__ = ["LOOK", "book_tokens", "look_digest", "render_png", "scene", "svg"]
 
 LOOK = {
-    "version": 3,
+    "version": 4,
     # Book pages print figures narrower than DiagramForge's own canvas: text is drawn larger.
     "text_scale": 1.25,
     # Figures print at this share of their canvas, so their text matches the Graphviz figures.
-    "print_scale": 0.6,
+    "print_scale": 0.65,
     # Longer arrows between steps and around a cycle, as in the Graphviz figures.
     "step_width": 128.0,
     "step_gap": 48.0,
     "step_row_gap": 48.0,
-    "cycle_width": 150.0,
-    "cycle_spacing": 64.0,
+    "cycle_width": 140.0,
+    "cycle_spacing": 90.0,
     "text": "#1f2933",
     "muted": "#3e4c59",
     "border": "#7b8794",
@@ -156,7 +156,8 @@ def _book_look() -> Iterator[None]:
         values += [(module, name, getattr(module, name) * scale) for name in names]
     values += [(infographic, "STEP_GAP", LOOK["step_gap"]), (infographic, "STEP_ROW_GAP", LOOK["step_row_gap"]),
                (infographic, "CYCLE_SPACING", LOOK["cycle_spacing"]), (infographic, "STEP_WIDTH", LOOK["step_width"]),
-               (infographic, "CYCLE_WIDTH", LOOK["cycle_width"])]
+               (infographic, "CYCLE_WIDTH", LOOK["cycle_width"]),
+               (infographic, "STEP_EQUAL_HEIGHT", False)]
     # Larger text needs room: one more line before a text is cut, and the block label scaled too.
     values += [(module, name, _one_more_line(getattr(module, name))) for module, name in ((kit, "wrap"),
                                                                                        (infographic, "_wrap"))]
@@ -189,10 +190,16 @@ def scene(source: str):
             drawn = build_scene(parse_diagram(source), caption=False)
         except DiagramError as error:
             raise SystemExit(f"invalid DiagramForge source: {error}") from error
-    # A pyramid's side texts stand in free space: no white panel on the book's tinted page.
-    drawn.labels = [dataclasses.replace(label, fill="none") if _SIDE.fullmatch(label.id) else label
+    # No white panels on the book's tinted page: labels show the page, and white boxes take the
+    # panel colour of the Graphviz figures' nodes.
+    drawn.labels = [dataclasses.replace(label, fill="none") if _white(label.fill) else label
                     for label in drawn.labels]
+    drawn.boxes = [dataclasses.replace(box, fill=LOOK["panel"]) if _white(box.fill) else box for box in drawn.boxes]
     return drawn
+
+
+def _white(fill) -> bool:
+    return isinstance(fill, str) and fill.lower() in ("#ffffff", "#fff", "white")
 
 
 def svg(source: str) -> str:
@@ -209,7 +216,6 @@ def _transparent(text: str) -> str:
     return re.sub(r'(<rect\b[^>]*?)fill="#[0-9A-Fa-f]{6}"', r'\1fill="none"', text, count=1)
 
 
-_SIDE = re.compile(r"level-\d+-text")
 _SIZE = re.compile(r'width="([\d.]+)(?:pt)?"[^>]*?height="([\d.]+)(?:pt)?"')
 
 
