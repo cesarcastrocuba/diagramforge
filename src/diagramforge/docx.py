@@ -979,6 +979,7 @@ def _relation_label_shape(group, ids: DiagramIds, line: SceneLine, factor: float
         centre_y,
         DIAGRAM_STYLES["relation"]["text"],
         factor,
+        fill=not line.label_beside,
     )
 
 
