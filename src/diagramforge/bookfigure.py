@@ -32,7 +32,7 @@ from typing import Iterator
 __all__ = ["LOOK", "book_tokens", "look_digest", "render_png", "scene", "svg"]
 
 LOOK = {
-    "version": 8,
+    "version": 9,
     # One family with the Graphviz figures: these types draw near-white boxes with a thin grey
     # border, plain text and grey arrows; colour stays where it carries meaning (decision
     # outcomes, charts, mind map branches).
@@ -57,7 +57,9 @@ LOOK = {
     "cycle_spacing": 20.0,
     # A compact pyramid: wider side texts (fewer lines), a steeper triangle, a shorter leader.
     "pyramid": {"PYRAMID_SIDE_W": 330.0, "PYRAMID_MIN_LEVEL": 44.0, "PYRAMID_BASE_RATIO": 0.9,
-                "PYRAMID_MIN_BASE": 200.0, "PYRAMID_SIDE_GAP": 28.0},
+                "PYRAMID_MIN_BASE": 200.0, "PYRAMID_SIDE_GAP": 28.0,
+                # A cut top, as the chapter cards (16% of the base): the levels keep closer proportions.
+                "PYRAMID_APEX": 0.16},
     "text": "#1f2933",
     "muted": "#3e4c59",
     "border": "#7b8794",

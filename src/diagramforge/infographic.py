@@ -421,6 +421,8 @@ PYRAMID_MIN_LEVEL = 66.0
 PYRAMID_BASE_RATIO = 1.2
 PYRAMID_MIN_BASE = 300.0
 PYRAMID_SIDE_GAP = 50.0
+# The apex as a share of the base: 0 is a real point; a host look may cut the top flat.
+PYRAMID_APEX = 0.0
 
 
 def _pyramid(diagram: InfographicDiagram):
@@ -435,8 +437,9 @@ def _pyramid(diagram: InfographicDiagram):
     y = MARGIN
     side_x = MARGIN + base + PYRAMID_SIDE_GAP
     for index, item in enumerate(diagram.items):
-        top_w = base * (y - MARGIN) / total
-        bottom_w = base * (y + heights[index] - MARGIN) / total
+        apex = base * PYRAMID_APEX
+        top_w = apex + (base - apex) * (y - MARGIN) / total
+        bottom_w = apex + (base - apex) * (y + heights[index] - MARGIN) / total
         mid_w = (top_w + bottom_w) / 2
         tint = _tint(index)
         # Every level follows one rule: its name and text sit on the right, joined by a line; inside it
