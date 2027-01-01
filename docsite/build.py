@@ -190,8 +190,8 @@ BARE_DIAGRAM = re.compile(r"(?<!````markdown\n)^```diagram\n(type:.*?)^```\n", r
 
 
 def _figure(image: str, source: str, block: str = "", kind: str = "yaml") -> str:
-    """A drawing with its source in tabs (Diagram, YAML or Markdown, Side by side), Copy and full
-    screen: DesignForge's ``figure_block`` (``DF-DEC-017``)."""
+    """A drawing with its source in tabs (Diagram, YAML or Markdown), Copy and full screen (both
+    side by side): DesignForge's ``figure_block`` (``DF-DEC-017``)."""
     from designforge.quartosite import figure_block
 
     return sb.html_block(figure_block(image, source, source_label="Markdown" if kind == "markdown" else "YAML"))
@@ -246,7 +246,7 @@ def pack_and_type_pages(sections_map: dict[tuple[str, str], str]) -> dict[str, s
             type_here = type_page(pack.name, name)
             examples = sitepages.example_sources(body)
             rows.append((f"{name}.html", heading, name, pack.title, first_sentence(body),
-                         sitepages.image(examples[0]) if examples else ""))
+                         sitepages.image(examples[0]) if examples else "", examples[0] if examples else ""))
             text = rewrite(demote(body), source, type_here, sections_map)
             chip = (f"Type `{name}` · [{pack.title} pack](index.md) · "
                     f"[All packs and types](../index.qmd#types)")
@@ -283,19 +283,26 @@ def type_body(text: str, chip: str) -> str:
     return page
 
 
-def types_table(rows: list[tuple[str, str, str, str, str, str]], *, pack_filter: bool) -> str:
-    """The types as a table: a small drawing, the type's name, the name in the YAML, its pack and
-    when to use it. With ``pack_filter``, pack chips above filter the rows."""
+def types_table(rows: list[tuple[str, str, str, str, str, str, str]], *, pack_filter: bool) -> str:
+    """The types as a table: a small drawing (a click opens it large beside its YAML, with the
+    type's page and the previous and next types), the type's name, the name in the YAML, its pack
+    and when to use it. With ``pack_filter``, pack chips above filter the rows."""
+    from designforge.quartosite import viewer_thumb
+
+    def thumb(href: str, heading: str, image: str, source: str) -> str:
+        return viewer_thumb(href=href, title=heading, drawing=image, source=source) if image else ""
+
     body = "".join(
-        f'<tr data-filter-value="{escape(pack)}"><td class="dg-thumb">{image}</td>'
+        f'<tr data-filter-value="{escape(pack)}"><td class="dg-thumb">{thumb(href, heading, image, source)}</td>'
         f'<td><a href="{escape(href)}"><strong>{escape(heading)}</strong></a></td><td><code>{escape(name)}</code></td>'
         + (f"<td>{escape(pack)}</td>" if pack_filter else "")
         + f"<td>{ps.inline(when)}</td></tr>"
-        for href, heading, name, pack, when, image in rows
+        for href, heading, name, pack, when, image, source in rows
     )
     head = ("<tr><th>Drawing</th><th>Type</th><th>In the YAML</th>" + ("<th>Pack</th>" if pack_filter else "")
             + "<th>When to use it</th></tr>")
-    table = f'<table class="table dg-types"><thead>{head}</thead><tbody>{body}</tbody></table>'
+    # Quarto would read the table as its own and fold the YAML of each drawing onto one line.
+    table = f'<table class="table dg-types" data-quarto-disable-processing="true"><thead>{head}</thead><tbody>{body}</tbody></table>'
     if not pack_filter:
         return table
     counts = [(pack.title, len(pack.types)) for pack in PACKS]
@@ -330,13 +337,14 @@ def packs_index(sections_map: dict[tuple[str, str], str]) -> str:
             if name:
                 examples = sitepages.example_sources(body)
                 rows.append((f"{pack.name}/{name}.html", heading, name, pack.title, first_sentence(body),
-                             sitepages.image(examples[0]) if examples else ""))
+                             sitepages.image(examples[0]) if examples else "", examples[0] if examples else ""))
     count = len(rows)
     return (header("Packs and types", f"The {len(PACKS)} diagram packs of DiagramForge and their {count} types, "
                    "each with a drawing and when to use it.", **{"page-layout": "full"})
             + described(rewrite(intro, "docs/packs/types.md", "packs/index.qmd", sections_map)) + "\n"
             + "\n## Packs {#packs}\n" + sb.html_block(shelf(cards))
-            + f"\n## All {count} types {{#types}}\n\nA chip shows one pack's types; a row opens the type's page.\n"
+            + f"\n## All {count} types {{#types}}\n\nA chip shows one pack's types; a drawing opens large beside its YAML, "
+                     "a name opens the type's page.\n"
             + sb.html_block(types_table(rows, pack_filter=True)))
 
 

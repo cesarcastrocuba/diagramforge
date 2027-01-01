@@ -5,14 +5,11 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
-### Added
-
-- Cards in the book look (`DG-DEC-015`): `look: book` draws a card as a full page in the sober look of the book figures (slate header, greys, near-white shapes with a thin grey edge, blue only for the Key Takeaway box) through `diagramforge.card_sheet`. New panel kinds `key`, `decisions`, `pitfalls`, `checklist`, `results` and `links`; panels take `entries` (title, text, items, note, link), `half` and `columns`; a card takes up to ten panels. Pyramids, cycles, timelines and figures keep their layout in the book look with the figures' fills; the cycle is smaller. `classic` cards (the default) draw exactly as before, so no golden SVG changes.
-
 ## [0.13.0] - 2027-01-01
 
 ### Added
 
+- Cards in the book look (`DG-DEC-015`): `look: book` draws a card as a full page in the sober look of the book figures (slate header, greys, near-white shapes with a thin grey edge, blue only for the Key Takeaway box) through `diagramforge.card_sheet`. New panel kinds `key`, `decisions`, `pitfalls`, `checklist`, `results` and `links`; panels take `entries` (title, text, items, note, link), `half` and `columns`; a card takes up to ten panels. Pyramids, cycles, timelines and figures keep their layout in the book look with the figures' fills; the cycle is smaller. `classic` cards (the default) draw exactly as before, so no golden SVG changes.
 - `sitepages.image(source)` (an example drawn as an `<img>`) and `sitepages.draw_examples(markdown,
   render)`: a site chooses how it shows each drawing with its source (`DG-DEC-013`).
 - Book figures from DiagramForge types: a book may keep `assets/diagrams/src/<name>.yaml` beside its Graphviz sources. `diagramforge graphviz` (`handbookforge diagrams`) renders it to the same transparent PNG and manifest, and `--check` verifies it without a renderer (`diagramforge.bookfigure`, `DG-DEC-014`).
@@ -23,15 +20,16 @@ versions use semantic versioning.
 
 - `bars`: a row is as tall as its label and text need, so two labels no longer overlap; rows that fitted before are unchanged (no golden SVG changes).
 - `responsibility`: the label column and the role columns widen to their longest name, so a row label or a role is no longer cut; matrices that fitted before are unchanged (no golden SVG changes).
-- Documentation site (`DG-DEC-013`): every drawing shows the YAML that draws it, in tabs *Diagram*,
-  *YAML* and *Side by side*, with *Copy* and full screen (DesignForge `figure_block`); Samples is a
-  gallery that opens each drawing beside its YAML, with previous and next. *All packs* and *All
+- Documentation site (`DG-DEC-013`): every drawing shows the YAML that draws it, in tabs *Diagram*
+  and *YAML*, with *Copy* and full screen, which shows both side by side (DesignForge `figure_block`);
+  Samples is a gallery that opens each drawing beside its YAML, with previous and next, and so does a
+  click on a drawing in the tables of types (DesignForge `viewer_thumb`). *All packs* and *All
   diagram types* are one page, *Packs and types*, whose table of the 45 types has a drawing per row
   and pack filters (`packs/types.html` redirects to it). Type, pack, Reference and Project pages open
   with a *Description* heading; a type's page has Description, Example and Fields and checks. The
   FAQ folds its questions into cards by group, and the Project pages take the platform's look
   (CoreForge `CF-DEC-019`). The command examples are shell blocks with a *Copy* button.
-- Pins CoreForge `v0.26.0` (`4611fff`) and DesignForge `v0.21.0` (`c7f0eb7`) everywhere they are
+- Pins CoreForge `v0.27.0` (`1bdb39e`) and DesignForge `v0.23.0` (`6253eeb`) everywhere they are
   used.
 
 ## [0.12.1] - 2026-12-30
