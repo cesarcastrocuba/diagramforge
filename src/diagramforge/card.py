@@ -818,8 +818,7 @@ def _levels(block: CardLevels, x: float, y: float, w: float, s, scheme) -> Tuple
         height = len(label) * 11.0 * LEADING + sum(len(t) * size * LEADING + 3 for t in (text, note) if t) + (6 if compact else 14)
         rows.append((label, text, note, max(height, 30.0 if compact else 40.0)))
     total = sum(row[-1] for row in rows) + 4 * (len(rows) - 1)
-    # The book look ends in a point, as the book's pyramid figures do.
-    top_w, base_w = (0.0 if _BOOK.get() else pyramid * 0.16), pyramid
+    top_w, base_w = pyramid * 0.16, pyramid
     centre = x + pyramid / 2
 
     def width_at(offset: float) -> float:
