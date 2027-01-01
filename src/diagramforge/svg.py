@@ -457,7 +457,7 @@ def _line_label(line: SceneLine) -> list[str]:
     mid_x, mid_y = line_label_center(line)
     widest = max(len(item.text) * item.size * 0.55 for item in line.label)
     total_height = sum(item.size * LINE_HEIGHT for item in line.label)
-    parts = [
+    parts = [] if line.label_beside else [
         f'<rect x="{_n(mid_x - widest / 2 - 2)}" y="{_n(mid_y - total_height / 2 - 1)}" '
         f'width="{_n(widest + 4)}" height="{_n(total_height + 2)}" fill="#FFFFFF"/>'
     ]

@@ -14,9 +14,8 @@
 <text x="330.0" y="74.6" font-size="9.0" text-anchor="middle" fill="#FFFFFF">[Software System]</text>
 <text x="330.0" y="85.9" font-size="9.0" text-anchor="middle" fill="#FFFFFF">Holds accounts and moves money</text>
 <circle cx="100.0" cy="34.0" r="14.0" fill="#08427B" stroke="#08427B" stroke-width="1"/>
-<rect x="195.4" y="73.0" width="39.2" height="22.0" fill="#FFFFFF"/>
-<text x="215.0" y="82.0" font-size="8.0" text-anchor="middle" fill="#444444">Views</text>
-<text x="215.0" y="92.0" font-size="8.0" text-anchor="middle" fill="#444444">accounts</text>
+<text x="215.0" y="68.0" font-size="8.0" text-anchor="middle" fill="#444444">Views</text>
+<text x="215.0" y="78.0" font-size="8.0" text-anchor="middle" fill="#444444">accounts</text>
 <g class="diagram-legend">
 <rect x="20.0" y="134.0" width="26.0" height="8.0" rx="6" ry="6" fill="#08427B" stroke="#08427B" stroke-width="1"/>
 <circle cx="33.0" cy="130.5" r="2.5" fill="#08427B" stroke="#08427B" stroke-width="1"/>

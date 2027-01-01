@@ -13,6 +13,7 @@ from diagramforge import (
     parse_diagram,
     scene_to_svg,
 )
+from diagramforge.layout import line_label_center, line_label_rect
 from diagramforge.layout import (
     CAPTION_HEIGHT,
     CELL_H,
@@ -241,23 +242,16 @@ relations:
     label: Confirms
 """
     scene = build_scene(parse_diagram(source))
-    assert scene.lines[0].label_dy != 0
-    assert scene.lines[1].label_dy != 0
-    assert scene.lines[0].label_dy * scene.lines[1].label_dy < 0
-
+    # Each label sits beside its own line, one on each side, without a panel (DG-DEC-017).
+    first, second = (line_label_rect(line) for line in scene.lines[:2])
+    (_, y0), (_, y1) = line_label_center(scene.lines[0]), line_label_center(scene.lines[1])
+    assert (y0 - scene.lines[0].y1) * (y1 - scene.lines[1].y1) < 0
+    assert all(line.label_beside for line in scene.lines[:2])
     tree = etree.fromstring(scene_to_svg(scene).encode("utf-8"))
-    rects = tree.xpath(".//*[local-name()='rect' and @fill='#FFFFFF']")
-    assert len(rects) == 2
-
-    def bounds(rect):
-        x = float(rect.get("x"))
-        y = float(rect.get("y"))
-        return x, y, x + float(rect.get("width")), y + float(rect.get("height"))
-
-    first, second = bounds(rects[0]), bounds(rects[1])
+    assert not tree.xpath(".//*[local-name()='rect' and @fill='#FFFFFF']")
     intersects = (
-        first[0] < second[2] and second[0] < first[2]
-        and first[1] < second[3] and second[1] < first[3]
+        first[0] < second[0] + second[2] and second[0] < first[0] + first[2]
+        and first[1] < second[1] + second[3] and second[1] < first[1] + first[3]
     )
     assert not intersects
 

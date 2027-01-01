@@ -5,6 +5,10 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- Relation labels sit beside their arrow, without a white panel (`DG-DEC-017`, `diagramforge.labelplace`): right of a vertical run, above a horizontal one, off a slanted one, only where they overlap no box, label, arrowhead or line. A label with no free place keeps today's place and panel. **This changes every published diagram with relation labels** (C4, data flow, deployment, sequence, swimlane, ER, state machine, class, context map, module dependencies); the golden SVGs and the PowerPoint/Word shape summary are regenerated. draw.io files keep draw.io's own label placement.
+
 ## [0.13.0] - 2027-01-01
 
 ### Added

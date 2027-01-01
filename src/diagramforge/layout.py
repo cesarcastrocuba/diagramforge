@@ -445,6 +445,8 @@ class SceneLine:
     # The drawn dash pattern of a named line kind: ``dashed`` or ``dotted``.
     # Empty means the phase 1 boolean ``dashed`` still decides.
     dash: str = ""
+    # The label sits beside the line (diagramforge.labelplace): no white panel under it.
+    label_beside: bool = False
 
     def __post_init__(self) -> None:
         arrow = self.arrow
@@ -5747,6 +5749,9 @@ def compose_scene(
         from diagramforge.legend import apply_key_position
 
         raw = apply_key_position(raw, candidate)
+        from diagramforge.labelplace import place_beside
+
+        raw = place_beside(raw)
         if (
             raw.caption
             and hasattr(candidate, "elements")

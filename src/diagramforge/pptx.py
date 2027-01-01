@@ -877,8 +877,11 @@ def _draw_line_label(
         Emu(height),
     )
     label.name = f"Diagram relation {number} label"
-    label.fill.solid()
-    label.fill.fore_color.rgb = _rgb("#FFFFFF")
+    if relation.label_beside:
+        label.fill.background()
+    else:
+        label.fill.solid()
+        label.fill.fore_color.rgb = _rgb("#FFFFFF")
     label.line.fill.background()
     _fill_text(
         label.text_frame,

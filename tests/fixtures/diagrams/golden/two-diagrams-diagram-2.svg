@@ -19,11 +19,9 @@
 <ellipse cx="593.2" cy="32.0" rx="80.0" ry="12.0" fill="#438DD5" stroke="#438DD5" stroke-width="1"/>
 <text x="593.2" y="68.5" font-size="11.0" font-weight="bold" text-anchor="middle" fill="#FFFFFF">Ledger DB</text>
 <text x="593.2" y="80.2" font-size="9.0" text-anchor="middle" fill="#FFFFFF">[Database: PostgreSQL]</text>
-<rect x="192.0" y="59.0" width="61.2" height="22.0" fill="#FFFFFF"/>
-<text x="222.6" y="68.0" font-size="8.0" text-anchor="middle" fill="#444444">Sends authori</text>
-<text x="222.6" y="78.0" font-size="8.0" text-anchor="middle" fill="#444444">sations</text>
-<rect x="460.8" y="64.0" width="34.8" height="12.0" fill="#FFFFFF"/>
-<text x="478.2" y="73.0" font-size="8.0" text-anchor="middle" fill="#444444">Records</text>
+<text x="219.2" y="54.0" font-size="8.0" text-anchor="middle" fill="#444444">Sends authori</text>
+<text x="219.2" y="64.0" font-size="8.0" text-anchor="middle" fill="#444444">sations</text>
+<text x="478.2" y="64.0" font-size="8.0" text-anchor="middle" fill="#444444">Records</text>
 <rect x="269.2" y="121.8" width="93.1" height="23.2" fill="#FFFFFF"/>
 <text x="271.2" y="134.0" font-size="9.0" text-anchor="start" fill="#444444">Acquiring platform</text>
 <text x="271.2" y="144.0" font-size="8.0" text-anchor="start" fill="#444444">[Software System]</text>
