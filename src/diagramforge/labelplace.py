@@ -86,14 +86,14 @@ def _home(line: SceneLine, segments: Sequence[Segment]) -> Segment:
     return min(segments, key=distance)
 
 
-def _candidates(segment: Segment, w: float, h: float, start: float):
+def _candidates(segment: Segment, w: float, h: float, start: float, gap: float = GAP):
     """Centres beside a run: both sides, sliding from the label's own place along the run."""
     (x1, y1), (x2, y2) = segment
     dx, dy = x2 - x1, y2 - y1
     length = math.hypot(dx, dy)
     nx, ny = -dy / length, dx / length
     # Distance from the line to the centre so the nearest corner keeps GAP.
-    offset = GAP + (abs(nx) * w + abs(ny) * h) / 2
+    offset = gap + (abs(nx) * w + abs(ny) * h) / 2
     # Above before below, right before left.
     sides = (1, -1) if (ny < 0 or (abs(ny) < 1e-6 and nx > 0)) else (-1, 1)
     slides = sorted(_SLIDES, key=lambda t: abs(t - start))
@@ -138,6 +138,8 @@ def place_beside(scene: Scene) -> Scene:
         if rect is None or not segments:
             continue
         own = [r for r in placed]
+        mine = set(segments)
+        others = [segment for segment in all_segments if segment not in mine]
         w, h = rect[2], rect[3]
         if not any(_crosses(rect, segment, pad=0.5) for segment in all_segments):
             # Already beside its line (a sequence message, a self loop): it only loses its panel.
@@ -150,13 +152,20 @@ def place_beside(scene: Scene) -> Scene:
         dx, dy = x2 - x1, y2 - y1
         start = max(0.0, min(1.0, ((cx - x1) * dx + (cy - y1) * dy) / (dx * dx + dy * dy)))
         chosen: Optional[Tuple[float, float]] = None
-        for px, py in _candidates(home, w, h, start):
+        # The label's own run first, then the line's other runs; a second ring a little further out.
+        runs = [(home, start)] + [(segment, 0.5) for segment in segments if segment != home]
+        tries = [spot for gap in (GAP, GAP + 5.0) for run, at in runs
+                 for spot in _candidates(run, w, h, at, gap)]
+        for px, py in tries:
             box = (px - w / 2, py - h / 2, w, h)
             if box[0] < 0 or box[1] < 0 or box[0] + w > scene.width or box[1] + h > scene.height:
                 continue
             if any(_overlaps(box, other) for other in obstacles) or any(_overlaps(box, other) for other in own):
                 continue
             if any(_crosses(box, segment) for segment in all_segments):
+                continue
+            # Nearer its own line than any other, so a reader knows which arrow it names.
+            if any(_crosses(box, segment, pad=GAP + 3.0) for segment in others):
                 continue
             chosen = (px, py)
             break
@@ -167,4 +176,23 @@ def place_beside(scene: Scene) -> Scene:
                                            label_beside=True)
         placed.append(line_label_rect(lines[index]))
     scene.lines = lines
+    _bare_frame_labels(scene)
     return scene
+
+
+def _bare_frame_labels(scene: Scene) -> None:
+    """A frame's name loses its white panel when no line or other border runs under it."""
+    segments = [segment for line in scene.lines for segment in _segments(line)]
+    frames = []
+    for frame in scene.frames:
+        rect = frame_label_rect(frame)
+        if rect is None or frame.label_fill or frame.fill or frame.label_position == "left-header":
+            frames.append(frame)
+            continue
+        borders = [((x1, y1), (x2, y2)) for other in scene.frames if other is not frame
+                   for x1, y1, x2, y2 in frame_border_segments(other)]
+        if any(_crosses(rect, segment, pad=0.5) for segment in segments + borders):
+            frames.append(frame)
+            continue
+        frames.append(dataclasses.replace(frame, label_fill="none"))
+    scene.frames = frames

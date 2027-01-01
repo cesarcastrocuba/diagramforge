@@ -28,7 +28,7 @@
 <text x="236.2" y="56.4" font-size="6.4" text-anchor="middle" fill="#444444">[HTTPS/JSON]</text>
 <text x="236.2" y="90.0" font-size="8.0" text-anchor="middle" fill="#444444">Confirms</text>
 <text x="248.3" y="138.1" font-size="8.0" text-anchor="middle" fill="#444444">Publishes</text>
-<rect x="6.0" y="121.8" width="88.2" height="23.2" fill="#FFFFFF"/>
+<rect x="6.0" y="121.8" width="88.2" height="23.2" fill="none"/>
 <text x="8.0" y="134.0" font-size="9.0" text-anchor="start" fill="#444444">Payments platform</text>
 <text x="8.0" y="144.0" font-size="8.0" text-anchor="start" fill="#444444">[Software System]</text>
 <g class="diagram-legend">
