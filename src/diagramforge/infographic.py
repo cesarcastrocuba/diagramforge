@@ -70,6 +70,8 @@ class InfographicItem(BaseModel):
     value: Optional[str] = Field(None, min_length=1, max_length=24)
     link: Optional[str] = Field(None, min_length=1, max_length=2000)
     note: Optional[str] = Field(None, min_length=1, max_length=600)
+    # The one item the text singles out: drawn in the accent colour with a heavier border.
+    highlight: bool = False
 
 
 class InfographicPanel(BaseModel):
@@ -107,6 +109,7 @@ class InfographicDiagram(BaseModel):
     items: List[InfographicItem] = Field(default_factory=list)
     # bands: one band drawn across every layer (checks in the pipeline, an owner).
     across: Optional[str] = Field(None, min_length=1, max_length=200)
+    across_highlight: bool = False
     # before-after: the two panels, and an optional step between them.
     before: Optional[InfographicPanel] = None
     transition: Optional[InfographicPanel] = None
@@ -164,9 +167,12 @@ def _block_height(texts: Tuple[SceneText, ...], minimum: float = 34.0) -> float:
 
 def _box(box_id: str, x: float, y: float, w: float, h: float, tint: Tuple[str, str], texts, item: InfographicItem,
          shape: str = "round", fill: Optional[str] = None) -> SceneBox:
+    if item.highlight:
+        tint, fill = _tint(0), None
     return SceneBox(
         id=box_id, kind="infographic-item", x=x, y=y, w=w, h=h, fill=fill or tint[0], stroke=tint[1],
-        text=tuple(texts), shape=shape, stroke_width=1.5, text_color=TEXT_COLOUR, link=item.link, note=item.note,
+        text=tuple(texts), shape=shape, stroke_width=2.5 if item.highlight else 1.5, text_color=TEXT_COLOUR,
+        link=item.link, note=item.note,
     )
 
 
@@ -431,8 +437,9 @@ def _bands(diagram: InfographicDiagram):
         texts = tuple(SceneText(line, LABEL_SIZE + 1, bold=True, color=tint[1])
                       for line in _wrap(diagram.across, across_w, LABEL_SIZE + 1, 6))
         boxes.append(SceneBox(id="across", kind="infographic-item", x=right + 18, y=MARGIN, w=across_w,
-                              h=bottom - MARGIN, fill="#FFFFFF", stroke=tint[1], text=texts, shape="round",
-                              stroke_width=1.5, text_color=TEXT_COLOUR))
+                              h=bottom - MARGIN, fill=_tint(0)[0] if diagram.across_highlight else "#FFFFFF",
+                              stroke=_tint(0)[1] if diagram.across_highlight else tint[1], text=texts, shape="round",
+                              stroke_width=2.5 if diagram.across_highlight else 1.5, text_color=TEXT_COLOUR))
         right += 18 + across_w
     return boxes, [], right + MARGIN, bottom + MARGIN
 
@@ -640,7 +647,7 @@ def check_infographic(diagram: InfographicDiagram):
     if count > high and diagram.type != "before-after":
         problems.append(problem("diagram_infographic_rule",
                                 f"a {diagram.type} shows at most {high} items; it has {count}; split it"))
-    owners = {"across": ("bands",), "before": ("before-after",), "after": ("before-after",),
+    owners = {"across": ("bands",), "across_highlight": ("bands",), "before": ("before-after",), "after": ("before-after",),
               "transition": ("before-after",), "x_axis": ("quadrant",), "y_axis": ("quadrant",), "scale": ("radar",),
               "series": ("radar",), "arrows": ("rings",), "arrows_label": ("rings",)}
     for field, types in owners.items():

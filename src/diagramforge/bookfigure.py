@@ -32,15 +32,15 @@ from typing import Iterator
 __all__ = ["LOOK", "book_tokens", "look_digest", "render_png", "scene", "svg"]
 
 LOOK = {
-    "version": 6,
+    "version": 7,
     # One family with the Graphviz figures: these types draw near-white boxes with a thin grey
     # border, plain text and grey arrows; colour stays where it carries meaning (decision
     # outcomes, charts, mind map branches).
     "plain_types": ["steps", "cycle", "bands", "pyramid", "funnel", "timeline", "before-after", "compare",
                     "quadrant", "stats", "decision-tree"],
     "round_radius": 14.0,
-    # Variant under review: the plain figures with their titles and number badges in the accent blue.
-    "accent_titles": False,
+    # Titles in the plain types: "bold" (dark, over a grey detail), "plain" (all regular) or "accent" (blue).
+    "titles": "bold",
     # Book pages print figures narrower than DiagramForge's own canvas: text is drawn larger.
     "text_scale": 1.3,
     # Figures print at this share of their canvas, so their text matches the Graphviz figures.
@@ -228,27 +228,46 @@ _MEANING = ("#fde2e1", "#fef0c7", "#dcfae6")  # security_style BAD, MIDDLE, GOOD
 
 
 def _plain(drawn) -> None:
-    """The Graphviz figures' box: near-white, thin grey border, plain text; grey arrows."""
+    """The Graphviz figures' box: near-white, thin grey border, grey arrows.
+
+    Blue means one thing, the key box (an item marked ``highlight``), drawn as the Graphviz
+    figures' focal node. Weight makes the hierarchy: a title over its detail is bold and dark, the
+    detail regular and grey; a title alone is regular. Red, amber and green stay for outcomes.
+    """
+    titles = LOOK.get("titles", "bold")
     boxes = []
     for box in drawn.boxes:
-        accent = LOOK.get("accent_titles")
         if box.kind == "infographic-badge":
-            colour = LOOK["accent"] if accent else LOOK["border"]
+            colour = LOOK["accent"] if titles == "accent" else LOOK["border"]
             box = dataclasses.replace(box, fill=colour, stroke=colour)
-        elif box.fill and box.fill.lower() not in _MEANING and box.fill != "none" and box.shape != "diamond":
-            if accent:
-                texts = tuple(dataclasses.replace(t, color=LOOK["accent"]) if t.bold else t for t in box.text)
-            else:
-                texts = tuple(dataclasses.replace(t, bold=False, color=None if t.color in (None, LOOK["muted"]) or
-                                                  t.bold else t.color) for t in box.text)
-            box = dataclasses.replace(box, fill=LOOK["panel"], stroke=LOOK["border"], stroke_width=1.0,
-                                      text=texts, text_color=LOOK["text"])
+        elif box.shape == "diamond":
+            texts = tuple(dataclasses.replace(t, bold=False, color=LOOK["text"]) for t in box.text)
+            box = dataclasses.replace(box, fill=LOOK["panel"], stroke=LOOK["border"], stroke_width=1.0, text=texts,
+                                      text_color=LOOK["text"])
+        elif box.fill and box.fill.lower() not in _MEANING and box.fill != "none":
+            key = box.stroke_width >= 2.5
+            box = dataclasses.replace(
+                box, fill=LOOK["accent_light"] if key else LOOK["panel"], stroke=LOOK["accent"] if key else LOOK["border"],
+                stroke_width=1.8 if key else 1.0, text=_weights(box.text, titles), text_color=LOOK["text"])
         boxes.append(box)
     drawn.boxes = boxes
     drawn.lines = [dataclasses.replace(line, stroke=LOOK["border"]) for line in drawn.lines]
-    title = LOOK["accent"] if LOOK.get("accent_titles") else LOOK["text"]
+    title = LOOK["accent"] if titles == "accent" else LOOK["text"]
     drawn.labels = [dataclasses.replace(label, text=tuple(dataclasses.replace(t, color=title) if t.bold
                                                           else t for t in label.text)) for label in drawn.labels]
+
+
+def _weights(texts, titles):
+    detail = any(not t.bold for t in texts)
+    out = []
+    for t in texts:
+        if not t.bold:
+            out.append(dataclasses.replace(t, color=LOOK["muted"]))
+        elif titles == "plain" or not detail:
+            out.append(dataclasses.replace(t, bold=False, color=LOOK["text"]))
+        else:
+            out.append(dataclasses.replace(t, color=LOOK["accent"] if titles == "accent" else LOOK["text"]))
+    return tuple(out)
 
 
 def _segments(line):
