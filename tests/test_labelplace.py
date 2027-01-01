@@ -1,8 +1,8 @@
 """Relation labels beside their arrow (DG-DEC-017)."""
 
-from diagramforge import build_scene, parse_diagram
+from diagramforge import build_scene, parse_diagram, scene_to_svg
 from diagramforge import labelplace
-from diagramforge.layout import line_label_rect, line_points
+from diagramforge.layout import Scene, SceneFrame, SceneLine, SceneText, line_label_rect, line_points
 
 SOURCE = """
 type: c4-container
@@ -31,11 +31,25 @@ def test_labels_move_beside_their_line_and_lose_the_panel():
 
 
 def test_a_label_without_room_stays_on_its_line_with_its_panel():
-    # The 70 pt run between two neighbouring containers has no room beside it.
-    scene = build_scene(parse_diagram(SOURCE))
-    short = next(line for line in scene.lines if line.target == "b")
-    assert not short.label_beside
-    assert _crosses_own_line(short)
+    # A canvas too small for the label beside the line: it keeps its place and panel.
+    line = SceneLine(x1=10.0, y1=20.0, x2=90.0, y2=20.0,
+                     label=(SceneText("A label wider than the drawing", 8.0),))
+    scene = labelplace.place_beside(Scene(width=100.0, height=40.0, lines=[line]))
+    assert not scene.lines[0].label_beside
+    assert _crosses_own_line(scene.lines[0])
+
+
+def test_the_placement_is_deterministic():
+    first = scene_to_svg(build_scene(parse_diagram(SOURCE)))
+    assert all(scene_to_svg(build_scene(parse_diagram(SOURCE))) == first for _ in range(3))
+
+
+def test_a_frame_name_clear_of_every_line_loses_its_panel():
+    frame = SceneFrame(id="f", label="Platform", x=10.0, y=10.0, w=200.0, h=100.0)
+    scene = labelplace.place_beside(Scene(width=240.0, height=140.0, frames=[frame],
+                                          lines=[SceneLine(x1=0.0, y1=0.0, x2=1.0, y2=0.0,
+                                                           label=(SceneText("x", 8.0),))]))
+    assert scene.frames[0].label_fill == "none"
 
 
 def test_switching_off_restores_labels_on_the_line():

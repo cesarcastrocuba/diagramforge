@@ -1071,7 +1071,7 @@ def _frame_label_shape(group, ids: DiagramIds, frame: SceneFrame, factor: float)
         frame_label_color(frame),
         factor,
         align,
-        fill=True,
+        fill=(frame.label_fill or "").lower() != "none",
         fill_color=frame.label_fill or frame.fill or "#FFFFFF",
     )
 
