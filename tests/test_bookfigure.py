@@ -105,3 +105,21 @@ def test_real_yaml_render_is_transparent(tmp_path):
     assert 0 < width <= graphviz.STYLES["book"]["max_width_px"]
     assert png[25] == 6 and b"pHYs" in png
     assert book.svg("ch03-recovery").startswith("<svg")
+
+
+def test_titled_node_gets_a_bold_title_over_a_muted_detail():
+    from diagramforge import graphviz
+
+    text = graphviz.compose('digraph G { a [class="titled", label="Asset\\nvalue to the business"]; }', "book")
+    assert '<<b>Asset</b><br/><font color="#3e4c59">value to the business</font>>' in text
+    assert "class" not in text.split("node [width")[-1]
+
+
+def test_book_boxes_fit_their_text():
+    from diagramforge import infographic
+
+    source = "type: cycle\ntitle: Loop\nitems:\n  - {label: Plan}\n  - {label: Do}\n  - {label: Check and act on findings}\n"
+    drawn = bookfigure.scene(source)
+    widths = sorted(box.w for box in drawn.boxes if box.kind == "infographic-item")
+    assert widths[0] < widths[-1]
+    assert infographic.FIT_TEXT is False

@@ -32,7 +32,7 @@ from typing import Iterator
 __all__ = ["LOOK", "book_tokens", "look_digest", "render_png", "scene", "svg"]
 
 LOOK = {
-    "version": 7,
+    "version": 8,
     # One family with the Graphviz figures: these types draw near-white boxes with a thin grey
     # border, plain text and grey arrows; colour stays where it carries meaning (decision
     # outcomes, charts, mind map branches).
@@ -41,16 +41,20 @@ LOOK = {
     "round_radius": 14.0,
     # Titles in the plain types: "bold" (dark, over a grey detail), "plain" (all regular) or "accent" (blue).
     "titles": "bold",
-    # Book pages print figures narrower than DiagramForge's own canvas: text is drawn larger.
-    "text_scale": 1.3,
+    # Book pages print figures narrower than DiagramForge's own canvas: text is drawn larger, so
+    # that at the print scale a title prints at 9 pt, the Graphviz figures' size.
+    "text_scale": 1.225,
     # Figures print at this share of their canvas, so their text matches the Graphviz figures.
     "print_scale": 0.6,
+    # Boxes fit their text, as Graphviz nodes do: these margins (7.8 and 6 pt printed, as the
+    # Graphviz book style's) and, for steps and cycles, these widths as the wrap limits.
+    "fit_pad": [13.0, 10.0],
     # Longer arrows between steps and around a cycle, as in the Graphviz figures.
-    "step_width": 128.0,
+    "step_width": 165.0,
     "step_gap": 48.0,
     "step_row_gap": 48.0,
-    "cycle_width": 156.0,
-    "cycle_spacing": 90.0,
+    "cycle_width": 200.0,
+    "cycle_spacing": 10.0,
     # A compact pyramid: wider side texts (fewer lines), a steeper triangle, a shorter leader.
     "pyramid": {"PYRAMID_SIDE_W": 330.0, "PYRAMID_MIN_LEVEL": 44.0, "PYRAMID_BASE_RATIO": 0.9,
                 "PYRAMID_MIN_BASE": 200.0, "PYRAMID_SIDE_GAP": 28.0},
@@ -135,7 +139,7 @@ def _book_look() -> Iterator[None]:
     to those module values for the drawing and restored afterwards.
     """
 
-    from diagramforge import dataflow, host, infographic, kit, layout, mindmap, svg as svg_module, swimlane
+    from diagramforge import dataflow, host, infographic, kit, layout, mindmap, svg as svg_module, swimlane, trees
 
     tokens = book_tokens()
     diagram = tokens.data["diagram"]
@@ -168,7 +172,9 @@ def _book_look() -> Iterator[None]:
     values += [(infographic, "STEP_GAP", LOOK["step_gap"]), (infographic, "STEP_ROW_GAP", LOOK["step_row_gap"]),
                (infographic, "CYCLE_SPACING", LOOK["cycle_spacing"]), (infographic, "STEP_WIDTH", LOOK["step_width"]),
                (infographic, "CYCLE_WIDTH", LOOK["cycle_width"]),
-               (infographic, "STEP_EQUAL_HEIGHT", False)]
+               (infographic, "STEP_EQUAL_HEIGHT", False), (infographic, "FIT_TEXT", True), (trees, "FIT_TEXT", True)]
+    values += [(module, name, LOOK["fit_pad"][i]) for module in (infographic, trees)
+               for i, name in enumerate(("FIT_PAD_X", "FIT_PAD_Y"))]
     values += [(infographic, name, value) for name, value in LOOK["pyramid"].items()]
     values.append((svg_module, "ROUND_RADIUS", LOOK["round_radius"]))
     # Larger text needs room: one more line before a text is cut, and the block label scaled too.

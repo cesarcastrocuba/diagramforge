@@ -1,7 +1,8 @@
 """Graphviz figures for the books: one house style, rendered the same way in every book.
 
 A book keeps structure-only Graphviz sources in ``assets/diagrams/src/*.dot``: nodes, labels,
-edges, shapes, clusters and layout hints, with ``class="focal"`` on at most one node. Colour,
+edges, shapes, clusters and layout hints, with ``class="focal"`` on at most one node and
+``class="titled"`` on a node whose first line is a title over a detail. Colour,
 font, resolution, pen widths, margins and spacing live here, in :data:`STYLES`, so every figure of
 every book looks the same and a change of style is one edit.
 
@@ -97,6 +98,11 @@ _TRANSPARENT = {
 _BOOK = {
     **_TRANSPARENT,
     "name": "book",
+    # 9 pt text with margins to match, as the YAML figures print: a figure that fits the page needs no
+    # shrinking, so the text keeps one size across the book.
+    "fontsize": 9,
+    "margin": "0.11,0.08",
+    "node_min": [0.4, 0.3],
     # The book look (DiagramForge 0.13.0), shared with the YAML figures (diagramforge.bookfigure):
     # near-white nodes, slate lines and text, the focal node on a light accent panel.
     "text": "#1f2933",
@@ -127,6 +133,9 @@ _EDGE_STATEMENT = re.compile(rf"({_NODE_ID}\s*(?:-[->]\s*{_NODE_ID}\s*)+)\[([^\]
 
 
 def _header(style: dict) -> str:
+    # A style may lower Graphviz's smallest node (0.75 x 0.5 in) so a box fits its text.
+    smallest = (f' node [width={style["node_min"][0]}, height={style["node_min"][1]}];\n'
+                if "node_min" in style else "")
     return (
         'graph [fontname="{font}", fontsize={fontsize}, fontcolor="{text}", '
         'bgcolor="{bg}", pad={pad}, nodesep={nodesep}, ranksep={ranksep}, dpi={dpi}];\n'
@@ -135,7 +144,7 @@ def _header(style: dict) -> str:
         'penwidth={penwidth}, margin="{margin}"];\n'
         ' edge [fontname="{font}", fontsize={fontsize}, color="{edge}", '
         'fontcolor="{edge}", arrowsize={arrowsize}, penwidth={penwidth}];\n'
-    ).format(bg=style.get("background", "white"), **style)
+    ).format(bg=style.get("background", "white"), **style) + smallest
 
 
 def _cluster_style(style: dict) -> str:
@@ -183,7 +192,10 @@ def compose(source: str, style: str | dict = DEFAULT_STYLE) -> str:
     def attributes(match: re.Match) -> str:
         raw = match.group(1)
         pairs = [(k, v) for k, v in _ATTR.findall(raw) if k != "class"]
-        if 'class="focal"' in raw:
+        roles = dict(_ATTR.findall(raw)).get("class", '""').strip('"').split()
+        if "titled" in roles:
+            pairs = [(k, _titled(v, values) if k == "label" else v) for k, v in pairs]
+        if "focal" in roles:
             pairs += [
                 ("fillcolor", f'"{values["focal_fill"]}"' if "focal_fill" in values else "white"),
                 ("color", f'"{values["accent"]}"'),
@@ -203,6 +215,16 @@ def compose(source: str, style: str | dict = DEFAULT_STYLE) -> str:
             rest,
         )
     return head + "\n " + _header(values) + rest
+
+
+def _titled(label: str, values: dict) -> str:
+    """A node marked ``class="titled"``: its first line is a bold title, the others a regular detail."""
+
+    lines = [escape(line) for line in label.strip('"').split("\\n")]
+    detail = "<br/>".join(lines[1:])
+    colour = values.get("edge_label_text", values["text"])
+    body = f'<br/><font color="{colour}">{detail}</font>' if detail else ""
+    return f"<<b>{lines[0]}</b>{body}>"
 
 
 def _png_width(path: Path) -> int:
