@@ -5,6 +5,10 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Cards in the book look (`DG-DEC-015`): `look: book` draws a card as a full page in the sober look of the book figures (slate header, greys, near-white shapes with a thin grey edge, blue only for the Key Takeaway box) through `diagramforge.card_sheet`. New panel kinds `key`, `decisions`, `pitfalls`, `checklist`, `results` and `links`; panels take `entries` (title, text, items, note, link), `half` and `columns`; a card takes up to ten panels. Pyramids, cycles, timelines and figures keep their layout in the book look with the figures' fills; the cycle is smaller. `classic` cards (the default) draw exactly as before, so no golden SVG changes.
+
 ## [0.13.0] - 2026-12-30
 
 ### Added
