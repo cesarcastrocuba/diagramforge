@@ -29,7 +29,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
-__all__ = ["LOOK", "book_tokens", "look_digest", "render_png", "scene", "svg"]
+__all__ = ["LOOK", "book_tokens", "document_scene", "look_digest", "render_png", "scene", "svg"]
 
 LOOK = {
     "version": 10,
@@ -374,3 +374,167 @@ def render_png(source: str, out: Path, dpi: int, target_width_px: int) -> int:
         )
     # The PNG keeps its pixels; its declared resolution makes it print at the look's scale.
     return round(used / LOOK["print_scale"])
+
+
+# --- The book look for documents (DG-DEC-016) --------------------------------------------------
+#
+# A document that a forge prints (a case's PDF or Word file) may draw its diagrams in the books'
+# sober look while its web page keeps DiagramForge's colours. Only colours change: every position,
+# size and text stays as laid out, so a figure takes the same room in both looks.
+
+def _hue(colour):
+    """Hue (degrees), saturation and lightness of ``#rrggbb``, or None for anything else."""
+    import colorsys
+
+    if not isinstance(colour, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", colour):
+        return None
+    r, g, b = (int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    h, lightness, s = colorsys.rgb_to_hls(r, g, b)
+    return h * 360, s, lightness
+
+
+def _meaning(colour) -> bool:
+    """A red, amber or green that says something (risk, status, an outcome): it stays."""
+    found = _hue(colour)
+    if found is None:
+        return False
+    hue, saturation, lightness = found
+    if saturation < 0.35 or lightness > 0.97:
+        return False
+    return hue < 60 or hue >= 330 or 80 <= hue <= 165
+
+
+def _dark(colour) -> bool:
+    found = _hue(colour)
+    return found is not None and found[2] < 0.55
+
+
+def _key_boxes(boxes) -> set:
+    """The one key box: the only emphasised box in a non-meaning colour, if there is exactly one."""
+    emphasised = [i for i, box in enumerate(boxes)
+                  if box.stroke_width >= 1.5 and not _meaning(box.fill) and _hue(box.fill)
+                  and not _white(box.fill) and box.fill.lower() not in ("none",)]
+    return set(emphasised) if len(emphasised) == 1 else set()
+
+
+def _sober_text(texts, dark_fill: bool):
+    out = []
+    for t in texts:
+        if t.color and (_meaning(t.color) or dark_fill or not _hue(t.color) or _hue(t.color)[2] > 0.7):
+            colour = LOOK["text"] if t.bold else LOOK["muted"]
+            out.append(dataclasses.replace(t, color=None if not t.color else colour))
+        else:
+            out.append(t)
+    return tuple(out)
+
+
+def _sober_box(box, key: bool = False):
+    if box.fill in (None, "none") and box.shape not in ("store",):
+        stroke = box.stroke if _meaning(box.stroke) else LOOK["border"]
+        return dataclasses.replace(box, stroke=stroke)
+    if _meaning(box.fill):
+        return box
+    if _dark(box.fill) and not box.text and box.w <= 24 and box.h <= 24:
+        # A small solid mark without text (a state machine's start dot) stays solid.
+        return dataclasses.replace(box, fill=LOOK["text"], stroke=LOOK["text"])
+    dark = _dark(box.fill)
+    if key:
+        fill, stroke, width = LOOK["accent_light"], LOOK["accent"], max(box.stroke_width, 1.5)
+    elif box.shape == "store" or box.fill in (None, "none"):
+        fill, stroke, width = box.fill, LOOK["border"], box.stroke_width
+    elif box.stroke_width == 0 or box.stroke == box.fill and not dark:
+        # A band or a text cell without a border (a timeline's time column): the page shows.
+        fill, stroke, width = "none" if _white(box.fill) or _hue(box.fill) and _hue(box.fill)[2] > 0.96 else LOOK["panel"], \
+            "none" if box.stroke_width == 0 else LOOK["border"], box.stroke_width
+    else:
+        fill, stroke, width = LOOK["panel"], LOOK["border"], min(box.stroke_width, 1.0)
+    text_color = LOOK["text"] if (dark or box.text_color is None or _meaning(box.text_color)
+                                  or (_hue(box.text_color) or (0, 0, 0))[2] > 0.7) else box.text_color
+    themed = dataclasses.replace(box, fill=fill, stroke=stroke, stroke_width=width, text_color=text_color,
+                                 text=_sober_text(box.text, dark), chrome_color=LOOK["border"] if box.chrome_color else None)
+    if box.decorations:
+        themed = dataclasses.replace(themed, decorations=tuple(_sober_decoration(d) for d in box.decorations))
+    return themed
+
+
+def _sober_decoration(decoration):
+    """Chrome drawn over a box (a browser's dots, a table's header band and its text), recoloured in place."""
+    if decoration.kind == "text":
+        fill = decoration.fill if _meaning(decoration.fill) else (LOOK["text"] if decoration.bold else LOOK["muted"])
+        return dataclasses.replace(decoration, fill=fill)
+    fill = decoration.fill
+    if fill and fill != "none" and not _meaning(fill) and not _white(fill):
+        fill = "#e4e7eb"
+    stroke = decoration.stroke if _meaning(decoration.stroke) or not decoration.stroke else LOOK["border"]
+    return dataclasses.replace(decoration, fill=fill, stroke=stroke)
+
+
+def _sober_line(line):
+    if _meaning(line.stroke) and line.tone in ("warning", "critical", "positive"):
+        return line
+    return dataclasses.replace(line, stroke=LOOK["border"],
+                               marker_fill=LOOK["panel"] if line.marker_fill else None,
+                               marker_stroke=LOOK["border"] if line.marker_stroke else None,
+                               marker_text_color=LOOK["text"] if line.marker_text_color else None)
+
+
+def _sober_frame(frame):
+    if _meaning(frame.stroke):
+        # A trust boundary keeps its red: it marks where the risk is.
+        return frame
+    fill = None if frame.fill is None else ("none" if frame.fill == "none" else LOOK["panel"])
+    return dataclasses.replace(frame, stroke=LOOK["border"], fill=fill,
+                               label_color=LOOK["text"] if frame.label_color else None,
+                               sublabel_color=LOOK["muted"] if frame.sublabel_color else None)
+
+
+def _sober_circle(circle):
+    if _dark(circle.fill) and _dark(circle.stroke) and circle.fill == circle.stroke and circle.r < 8:
+        # A state machine's start dot stays solid, in the text colour.
+        return dataclasses.replace(circle, fill=LOOK["text"], stroke=LOOK["text"])
+    return dataclasses.replace(circle, fill=LOOK["panel"], stroke=LOOK["border"], stroke_width=1.0)
+
+
+# Types whose colours are the data (a heat map, unit counts): the book look leaves them alone.
+DOCUMENT_KEEP_COLOURS = ("capability-map", "units", "layered-view")
+
+
+def document_scene(scene, diagram_type: str = ""):
+    """A laid-out scene recoloured in the book look, for a printed document (DG-DEC-016).
+
+    Grey boxes with a thin border and dark text; blue only for the one key box (the figure's only
+    emphasised box, such as an attack tree's goal); red, amber and green only where they carry a
+    meaning (risk, status, an outcome, a trust boundary). Geometry and text are untouched, so the
+    same source prints in this look and shows in colour on the web. A type whose colours are its
+    data (:data:`DOCUMENT_KEEP_COLOURS`) is returned as it is.
+    """
+    if diagram_type in DOCUMENT_KEEP_COLOURS:
+        return scene
+    if diagram_type in LOOK["plain_types"]:
+        # The books' own figure types: the same treatment as a book figure (numbers, steps and
+        # levels drawn in sequence colours become grey; only the marked key box is blue).
+        _plain(scene)
+        scene.labels = [dataclasses.replace(label, text=tuple(
+            dataclasses.replace(t, color=LOOK["text"] if t.bold else LOOK["muted"]) if t.color else t
+            for t in label.text)) for label in scene.labels]
+        return scene
+    keys = _key_boxes(scene.boxes)
+    scene.boxes = [_sober_box(box, index in keys) for index, box in enumerate(scene.boxes)]
+    scene.lines = [_sober_line(line) for line in scene.lines]
+    scene.frames = [_sober_frame(frame) for frame in scene.frames]
+    scene.circles = [_sober_circle(circle) for circle in scene.circles]
+    scene.labels = [dataclasses.replace(label, stroke=LOOK["border"] if label.stroke else None,
+                                        text_color=LOOK["text"]) for label in scene.labels]
+    scene.pills = [dataclasses.replace(pill, stroke=LOOK["border"]) for pill in scene.pills]
+    if scene.legend is not None:
+        items = []
+        for item in scene.legend.items:
+            items.append(dataclasses.replace(
+                item,
+                swatch=_sober_box(item.swatch) if item.swatch is not None else None,
+                head=_sober_circle(item.head) if item.head is not None else None,
+                line=_sober_line(item.line) if item.line is not None else None,
+                frame=_sober_frame(item.frame) if item.frame is not None else None,
+            ))
+        scene.legend = dataclasses.replace(scene.legend, items=tuple(items))
+    return scene

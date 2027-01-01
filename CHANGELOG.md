@@ -5,6 +5,10 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- The book look for documents (`DG-DEC-016`): `bookfigure.document_scene(scene, type)` recolours any laid-out diagram in the books' sober look (grey boxes, one blue key box, red/amber/green only for meaning) without moving anything, so a forge can print a document's diagrams sober while its web page keeps the colours. No golden SVG changes.
+
 ## [0.13.0] - 2027-01-01
 
 ### Added
