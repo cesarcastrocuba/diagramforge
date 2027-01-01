@@ -220,7 +220,7 @@ def compose(source: str, style: str | dict = DEFAULT_STYLE) -> str:
 def _titled(label: str, values: dict) -> str:
     """A node marked ``class="titled"``: its first line is a bold title, the others a regular detail."""
 
-    lines = [escape(line) for line in label.strip('"').split("\\n")]
+    lines = [escape(line.replace('\\"', '"')) for line in label[1:-1].split("\\n")]
     detail = "<br/>".join(lines[1:])
     colour = values.get("edge_label_text", values["text"])
     body = f'<br/><font color="{colour}">{detail}</font>' if detail else ""
