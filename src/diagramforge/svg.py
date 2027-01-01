@@ -57,6 +57,9 @@ ARROW_HALF_WIDTH = 4.0
 # one page apart. The ``data-df-*`` attributes are what ``diagramforge.reveal`` reads.
 _ID_UNSAFE = re.compile(r"[^A-Za-z0-9_-]+")
 
+# Corner radius of a rounded box (a host look may round it more).
+ROUND_RADIUS = 6.0
+
 
 def _safe_id(value: str) -> str:
     """An XML-safe id fragment: anything but letters, digits, ``_`` and ``-`` becomes ``_``."""
@@ -283,7 +286,7 @@ def _shape(box: SceneBox) -> list[str]:
         ]
     return [
         f'<rect x="{_n(x)}" y="{_n(y)}" width="{_n(w)}" height="{_n(h)}" '
-        f'rx="6" ry="6" {style}/>'
+        f'rx="{ROUND_RADIUS:g}" ry="{ROUND_RADIUS:g}" {style}/>'
     ]
 
 

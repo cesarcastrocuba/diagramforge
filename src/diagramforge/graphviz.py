@@ -1,7 +1,8 @@
 """Graphviz figures for the books: one house style, rendered the same way in every book.
 
 A book keeps structure-only Graphviz sources in ``assets/diagrams/src/*.dot``: nodes, labels,
-edges, shapes, clusters and layout hints, with ``class="focal"`` on at most one node. Colour,
+edges, shapes, clusters and layout hints, with ``class="focal"`` on at most one node and
+``class="titled"`` on a node whose first line is a title over a detail. Colour,
 font, resolution, pen widths, margins and spacing live here, in :data:`STYLES`, so every figure of
 every book looks the same and a change of style is one edit.
 
@@ -94,7 +95,32 @@ _TRANSPARENT = {
     "edge_label_text": "#333333",
 }
 
-STYLES: dict[str, dict] = {"classic": _CLASSIC, "transparent": _TRANSPARENT}
+_BOOK = {
+    **_TRANSPARENT,
+    "name": "book",
+    # 9 pt text with margins to match, as the YAML figures print: a figure that fits the page needs no
+    # shrinking, so the text keeps one size across the book.
+    "fontsize": 9,
+    "margin": "0.11,0.08",
+    "node_min": [0.4, 0.3],
+    # The book look (DiagramForge 0.13.0), shared with the YAML figures (diagramforge.bookfigure):
+    # near-white nodes, slate lines and text, the focal node on a light accent panel.
+    "text": "#1f2933",
+    "node_fill": "#f5f7fa",
+    "node_border": "#7b8794",
+    "diamond_fill": "#ffffff",
+    "edge": "#7b8794",
+    "cluster_border": "#9aa5b1",
+    "cluster_fill": "#fbfcfd",
+    "focal_fill": "#e6f0fa",
+    # Graphviz sets a label beside its arrow, so it needs no panel: the page shows through.
+    # Graphviz sets a label's box beside its arrow; a wider margin keeps the text off the line.
+    "edge_label_pad": 5,
+    "edge_label_fill": "transparent",
+    "edge_label_text": "#3e4c59",
+}
+
+STYLES: dict[str, dict] = {"classic": _CLASSIC, "transparent": _TRANSPARENT, "book": _BOOK}
 """The house styles by name. ``classic`` must never change: books' manifests freeze it."""
 
 DEFAULT_STYLE = "transparent"
@@ -107,6 +133,9 @@ _EDGE_STATEMENT = re.compile(rf"({_NODE_ID}\s*(?:-[->]\s*{_NODE_ID}\s*)+)\[([^\]
 
 
 def _header(style: dict) -> str:
+    # A style may lower Graphviz's smallest node (0.75 x 0.5 in) so a box fits its text.
+    smallest = (f' node [width={style["node_min"][0]}, height={style["node_min"][1]}];\n'
+                if "node_min" in style else "")
     return (
         'graph [fontname="{font}", fontsize={fontsize}, fontcolor="{text}", '
         'bgcolor="{bg}", pad={pad}, nodesep={nodesep}, ranksep={ranksep}, dpi={dpi}];\n'
@@ -115,7 +144,7 @@ def _header(style: dict) -> str:
         'penwidth={penwidth}, margin="{margin}"];\n'
         ' edge [fontname="{font}", fontsize={fontsize}, color="{edge}", '
         'fontcolor="{edge}", arrowsize={arrowsize}, penwidth={penwidth}];\n'
-    ).format(bg=style.get("background", "white"), **style)
+    ).format(bg=style.get("background", "white"), **style) + smallest
 
 
 def _cluster_style(style: dict) -> str:
@@ -146,7 +175,7 @@ def _html_label(text: str, style: dict) -> str:
         else:
             out.append(escape(part.replace('\\"', '"').replace("\\\\", "\\"), quote=False))
     return (
-        f'<<table border="0" cellborder="0" cellspacing="0" cellpadding="2" '
+        f'<<table border="0" cellborder="0" cellspacing="0" cellpadding="{style.get("edge_label_pad", 2)}" '
         f'bgcolor="{style["edge_label_fill"]}"><tr><td>'
         f'<font color="{style["edge_label_text"]}">{"".join(out)}</font></td></tr></table>>'
     )
@@ -163,9 +192,12 @@ def compose(source: str, style: str | dict = DEFAULT_STYLE) -> str:
     def attributes(match: re.Match) -> str:
         raw = match.group(1)
         pairs = [(k, v) for k, v in _ATTR.findall(raw) if k != "class"]
-        if 'class="focal"' in raw:
+        roles = dict(_ATTR.findall(raw)).get("class", '""').strip('"').split()
+        if "titled" in roles:
+            pairs = [(k, _titled(v, values) if k == "label" else v) for k, v in pairs]
+        if "focal" in roles:
             pairs += [
-                ("fillcolor", "white"),
+                ("fillcolor", f'"{values["focal_fill"]}"' if "focal_fill" in values else "white"),
                 ("color", f'"{values["accent"]}"'),
                 ("penwidth", str(values["focal_penwidth"])),
             ]
@@ -185,20 +217,36 @@ def compose(source: str, style: str | dict = DEFAULT_STYLE) -> str:
     return head + "\n " + _header(values) + rest
 
 
+def _titled(label: str, values: dict) -> str:
+    """A node marked ``class="titled"``: its first line is a bold title, the others a regular detail."""
+
+    lines = [escape(line.replace('\\"', '"')) for line in label[1:-1].split("\\n")]
+    detail = "<br/>".join(lines[1:])
+    colour = values.get("edge_label_text", values["text"])
+    body = f'<br/><font color="{colour}">{detail}</font>' if detail else ""
+    return f"<<b>{lines[0]}</b>{body}>"
+
+
 def _png_width(path: Path) -> int:
     return struct.unpack(">I", path.read_bytes()[16:20])[0]
 
 
 def _add_phys(path: Path, dpi: int) -> None:
-    """Insert a pHYs chunk so the PNG declares its resolution (Graphviz writes none)."""
+    """Give the PNG a pHYs chunk that declares ``dpi`` (Graphviz writes none; pdftocairo writes its own).
+
+    The declared resolution sets the figure's printed size, so a chunk already there is replaced.
+    """
 
     data = path.read_bytes()
-    if b"pHYs" in data:
-        return
     ppm = round(dpi / 0.0254)
     payload = struct.pack(">IIB", ppm, ppm, 1)
     chunk = struct.pack(">I", len(payload)) + b"pHYs" + payload
     chunk += struct.pack(">I", zlib.crc32(chunk[4:]) & 0xFFFFFFFF)
+    at = data.find(b"pHYs")
+    if at >= 4:
+        # Length (4) + type (4) + payload (9) + CRC (4), starting 4 bytes before the type.
+        path.write_bytes(data[:at - 4] + chunk + data[at - 4 + 21:])
+        return
     # The signature (8) and IHDR chunk (25) precede the first ancillary chunk.
     path.write_bytes(data[:33] + chunk + data[33:])
 
@@ -217,7 +265,23 @@ class Book:
         self.manifest = self.root / "assets" / "diagrams" / "render-manifest.json"
 
     def sources(self) -> list[Path]:
-        return sorted(self.src.glob("*.dot"))
+        """The Graphviz (``.dot``) and DiagramForge (``.yaml``) sources, by name."""
+
+        paths = sorted([*self.src.glob("*.dot"), *self.src.glob("*.yaml")])
+        stems = [p.stem for p in paths]
+        twins = sorted({s for s in stems if stems.count(s) > 1})
+        if twins:
+            raise SystemExit(f"two sources share a name: {', '.join(twins)}")
+        return paths
+
+    def source(self, name: str) -> Path:
+        """The source file of the figure ``name``, ``.dot`` or ``.yaml``."""
+
+        for suffix in (".dot", ".yaml"):
+            path = self.src / f"{name}{suffix}"
+            if path.is_file():
+                return path
+        raise FileNotFoundError(f"no source {self.src / name}.dot or .yaml")
 
     def manifest_data(self) -> dict | None:
         try:
@@ -228,9 +292,11 @@ class Book:
     def svg(self, name: str) -> str:
         """The figure ``name`` (its source file without ``.dot``) as SVG, in the book's style."""
 
-        path = self.src / f"{name}.dot"
-        if not path.is_file():
-            raise FileNotFoundError(f"no source {path}")
+        path = self.source(name)
+        if path.suffix == ".yaml":
+            from diagramforge import bookfigure
+
+            return bookfigure.svg(path.read_text(encoding="utf-8"))
         return svg(path.read_text(encoding="utf-8"), self.style_name())
 
     def style_name(self) -> str:
@@ -253,12 +319,18 @@ def render(book: Book, path: Path, style: str) -> int:
     """Render one source to its PNG; return the PNG width in pixels."""
 
     values = STYLES[style]
-    text = compose(path.read_text(encoding="utf-8"), values)
     book.out.mkdir(parents=True, exist_ok=True)
     out = book.out / f"{path.stem}.png"
-    cap = values["target_width_px"] / values["dpi"]
-    subprocess.run(["dot", "-Tpng", f"-Gsize={cap:.2f},40", "-o", str(out)], input=text.encode(), check=True)
-    _add_phys(out, values["dpi"])
+    if path.suffix == ".yaml":
+        from diagramforge import bookfigure
+
+        used = bookfigure.render_png(path.read_text(encoding="utf-8"), out, values["dpi"], values["target_width_px"])
+        _add_phys(out, used)
+    else:
+        text = compose(path.read_text(encoding="utf-8"), values)
+        cap = values["target_width_px"] / values["dpi"]
+        subprocess.run(["dot", "-Tpng", f"-Gsize={cap:.2f},40", "-o", str(out)], input=text.encode(), check=True)
+        _add_phys(out, values["dpi"])
     width = _png_width(out)
     if width > values["max_width_px"]:
         raise SystemExit(f"{path.name}: {width} px is wider than {values['max_width_px']} px")
@@ -291,9 +363,16 @@ def _entry(book: Book, path: Path, style: str) -> dict:
     if not png.exists():
         raise SystemExit(f"missing render for {path.name}: {png}")
     source = path.read_text(encoding="utf-8")
+    if path.suffix == ".yaml":
+        from diagramforge import bookfigure
+
+        # A YAML figure's "composed source" is its text plus the book look and the house style.
+        styled = json.dumps([source, bookfigure.look_digest(), STYLES[style]], sort_keys=True)
+    else:
+        styled = compose(source, STYLES[style])
     return {
         "source_sha256": _sha256(path.read_bytes()),
-        "styled_source_sha256": _sha256(compose(source, STYLES[style]).encode()),
+        "styled_source_sha256": _sha256(styled.encode()),
         "png_sha256": _sha256(png.read_bytes()),
     }
 
@@ -323,10 +402,10 @@ def render_all(book: Book, names: Sequence[str] = (), style: str | None = None) 
 
     chosen = style or book.style_name()
     switching = chosen != book.style_name() and book.manifest.exists()
-    paths = book.sources() if (not names or switching) else [book.src / f"{n}.dot" for n in names]
-    for path in paths:
-        if not path.is_file():
-            raise SystemExit(f"no source {path}")
+    try:
+        paths = book.sources() if (not names or switching) else [book.source(n) for n in names]
+    except FileNotFoundError as error:
+        raise SystemExit(str(error)) from error
     widths = sorted((render(book, p, chosen), p.name) for p in paths)
     _write_manifest(book, paths, chosen)
     return widths
@@ -347,14 +426,14 @@ def check_manifest(book: Book) -> list[str]:
         return ["manifest/source/render file sets differ or are empty"]
     errors = []
     for stem in sorted(sources):
-        if data["diagrams"][stem] != _entry(book, book.src / f"{stem}.dot", style):
+        if data["diagrams"][stem] != _entry(book, book.source(stem), style):
             errors.append(f"{stem}: source, composed source or PNG hash differs; render it again")
     return errors
 
 
 def main(argv: Sequence[str] | None = None, prog: str = "python -m diagramforge.graphviz") -> int:
     parser = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n")[0])
-    parser.add_argument("names", nargs="*", help="source names without .dot (default: all)")
+    parser.add_argument("names", nargs="*", help="source names without .dot or .yaml (default: all)")
     parser.add_argument("--root", type=Path, default=Path("."), help="the book repository (default: .)")
     parser.add_argument("--check", action="store_true", help="verify the manifest; needs no Graphviz")
     parser.add_argument("--style", choices=sorted(STYLES), help="switch the book's style and render every figure")

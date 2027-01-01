@@ -76,18 +76,44 @@ PANELS = {
     "steps": ("signpost-split", "#6D28D9", "#4C1D95", None, 2),
     "note": ("info-circle", "#1D4ED8", "#1E3A8A", "arrow-right", 5),
     "routes": ("signpost-split", "#6D28D9", "#4C1D95", None, 2),
+    "key": ("bullseye", "#0065B3", "#0B3D6B", None, 5),
+    "decisions": ("signpost-split", "#52606D", "#323F4B", None, 5),
+    "pitfalls": ("exclamation-triangle", "#52606D", "#323F4B", None, 5),
+    "checklist": ("check2-square", "#52606D", "#323F4B", None, 5),
+    "results": ("graph-up-arrow", "#52606D", "#323F4B", None, 5),
+    "links": ("link-45deg", "#52606D", "#323F4B", None, 5),
 }
+PanelKind = Literal["info", "takeaways", "outcomes", "when", "steps", "note", "routes",
+                    "key", "decisions", "pitfalls", "checklist", "results", "links"]
+
+
+class CardEntry(BaseModel):
+    """One entry of a panel: a bold title, a sentence under it, short items (the options of a
+    decision) and a note beside it (the section it comes from)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(..., min_length=1, max_length=400)
+    text: Optional[str] = Field(None, min_length=1, max_length=600)
+    items: List[str] = Field(default_factory=list, max_length=6)
+    note: Optional[str] = Field(None, min_length=1, max_length=40)
+    link: Optional[str] = Field(None, min_length=1, max_length=2000)
 
 
 class CardPanel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    kind: Literal["info", "takeaways", "outcomes", "when", "steps", "note", "routes"] = "note"
+    kind: PanelKind = "note"
     title: str = Field(..., min_length=1, max_length=80)
     text: Optional[str] = Field(None, min_length=1, max_length=1200)
     items: List[str] = Field(default_factory=list, max_length=10)
     # Two-column rows (a reader and where to start): the first cell bold, the second beside it.
     rows: List[List[str]] = Field(default_factory=list, max_length=16)
+    entries: List[CardEntry] = Field(default_factory=list, max_length=12)
+    # The book look (a full-page sheet): two half panels in a row sit side by side; the items of a
+    # panel may run in two columns.
+    half: bool = False
+    columns: int = Field(1, ge=1, le=2)
     link: Optional[str] = Field(None, min_length=1, max_length=2000)
 
 
@@ -274,6 +300,9 @@ class CardDiagram(BaseModel):
     subtitle: Optional[str] = Field(None, max_length=400)
     icon: Optional[str] = Field(None, max_length=80)
     orientation: Literal["landscape", "portrait"] = "landscape"
+    # ``book``: the sober look of a book's figures (grey, one blue key box) and the panels as the
+    # sections of a full page (card_sheet); ``classic``: the coloured card.
+    look: Literal["classic", "book"] = "classic"
     # A wider page than the orientation's own, for a card that would otherwise be too tall to print
     # at the full text width (a book's process card): the layout stays the orientation's.
     width: Optional[float] = Field(None, ge=480, le=1200)
@@ -287,7 +316,7 @@ class CardDiagram(BaseModel):
     checklist: Optional[CardChecklist] = None
     case: Optional[CardCase] = None
     phases: List[ProcessPhase] = Field(default_factory=list, max_length=6)
-    panels: List[CardPanel] = Field(default_factory=list, max_length=4)
+    panels: List[CardPanel] = Field(default_factory=list, max_length=10)
     chips_label: Optional[str] = Field(None, max_length=40)
     chips: List[CardChip] = Field(default_factory=list, max_length=24)
     footer: Optional[str] = Field(None, max_length=300)
@@ -324,7 +353,7 @@ def check_card(card: CardDiagram) -> List[Tuple[str, str]]:
             if len(row.cells) != width:
                 problems.append(("error", f"table row {index} has {len(row.cells)} cells; the table has {width} columns"))
     links = [card.table and [r.link for r in card.table.rows] or [], [c.link for c in card.chips],
-             [p.link for p in card.panels], [s.link for ph in card.phases for s in ph.steps],
+             [p.link for p in card.panels], [e.link for p in card.panels for e in p.entries], [s.link for ph in card.phases for s in ph.steps],
              [s.link for s in (card.steps.items if card.steps else [])]]
     for link in (link for group in links for link in group if link):
         if not safe_link(link):
@@ -469,30 +498,59 @@ def _link(markup: str, link: Optional[str], title: str = "") -> str:
     return f'<a href="{escape(link, quote=True)}" target="_top">{tip}{markup}</a>'
 
 
+# The book look draws its shapes in the greys of a book's figures (DG-DEC-015), not in hues.
+BOOK_HUES = (("#52606D", "#9AA5B1"), ("#3E4C59", "#CBD2D9"))
+_BOOK: ContextVar[bool] = ContextVar("card_book_look", default=False)
+
+
+BOOK_FILL = {"light": ("#F5F7FA", "#7B8794"), "dark": ("#1F2933", "#9AA5B1")}  # a book figure's box
+
+
 def _hue(index: int, scheme: str) -> str:
-    return HUES[index % len(HUES)][1 if scheme == "dark" else 0]
+    hues = BOOK_HUES if _BOOK.get() else HUES
+    return hues[index % len(hues)][1 if scheme == "dark" else 0]
 
 
 def _tint(index: int, scheme: str) -> str:
+    if _BOOK.get():
+        return BOOK_FILL[scheme][0]
     return HUES[index % len(HUES)][0] + SCHEMES[scheme]["tint"]
+
+
+def _shape_paint(index: int, scheme: str) -> str:
+    """Fill (and edge) of a solid shape: a hue, or in the book look a near-white box with a thin
+    grey edge, as the book's figures draw them."""
+    if _BOOK.get():
+        fill, edge = BOOK_FILL[scheme]
+        return f'fill="{fill}" stroke="{edge}" stroke-width="1"'
+    return f'fill="{_hue(index, scheme)}"'
+
+
+def _on_shape(scheme: str, s) -> str:
+    """The colour of a number or a word on a solid shape."""
+    if _BOOK.get():
+        return s["ink"]
+    return s["bg"] if scheme == "dark" else "#FFFFFF"
 
 
 def _header(card: CardDiagram, width: float, s: Dict[str, str], y: float) -> Tuple[str, float]:
     inner = width - 2 * MARGIN
-    icon_size = 40.0 if card.icon else 0.0
+    # The book look's header is lower: the page below it is full.
+    eye_size, title_size, pad = (9.0, 20.0, 11.0) if card.look == "book" else (10.5, 24.0, 16.0)
+    icon_size = (30.0 if card.look == "book" else 40.0) if card.icon else 0.0
     left = MARGIN + 20 + (icon_size + 16 if card.icon else 0)
     text_w = MARGIN + inner - 20 - left
     parts: List[str] = []
-    cursor = y + 16
-    eyebrow = wrap(card.eyebrow.upper() if card.eyebrow else None, text_w, 10.5, "semibold")
-    title = wrap(card.title, text_w, 24.0, "bold")
+    cursor = y + pad
+    eyebrow = wrap(card.eyebrow.upper() if card.eyebrow else None, text_w, eye_size, "semibold")
+    title = wrap(card.title, text_w, title_size, "bold")
     subtitle = wrap(card.subtitle, text_w, 12.5)
     blocks = []
-    for lines, size, weight, gap in ((eyebrow, 10.5, "semibold", 4), (title, 24.0, "bold", 4), (subtitle, 12.5, "regular", 0)):
+    for lines, size, weight, gap in ((eyebrow, eye_size, "semibold", 4), (title, title_size, "bold", 4), (subtitle, 12.5, "regular", 0)):
         markup, used = _text(lines, left, cursor, size, s["head_ink"], weight)
         blocks.append(markup)
         cursor += used + (gap if lines else 0)
-    height = cursor - y + 14
+    height = cursor - y + pad - 2
     parts.append(_rect(MARGIN, y, inner, height, s["head"], radius=12))
     if card.icon:
         parts.append(_icon(_resolve(card.icon, card.title), MARGIN + 20, y + (height - icon_size) / 2, icon_size, s["head_ink"]))
@@ -517,7 +575,7 @@ def _panel(panel: CardPanel, x: float, y: float, w: float, s: Dict[str, str], sc
         markup, used = _text(wrap(panel.text, w - 2 * pad, size), x + pad, cursor, size, s["ink"])
         body.append(markup)
         cursor += used + (6 if panel.items else 0)
-    for item in panel.items:
+    for item in panel.items + [" · ".join([e.title] + e.items + ([e.text] if e.text else [])) for e in panel.entries]:
         indent = 20.0 if bullet else 0.0
         lines = wrap(item, w - 2 * pad - indent, size)
         if bullet:
@@ -756,8 +814,9 @@ def _levels(block: CardLevels, x: float, y: float, w: float, s, scheme) -> Tuple
         label = wrap(level.label, text_w, 11.0, "bold")
         text = wrap(level.text, text_w, size) if level.text else []
         note = wrap(level.note, text_w, size) if level.note else []
-        height = len(label) * 11.0 * LEADING + sum(len(t) * size * LEADING + 3 for t in (text, note) if t) + 14
-        rows.append((label, text, note, max(height, 40.0)))
+        compact = _BOOK.get()
+        height = len(label) * 11.0 * LEADING + sum(len(t) * size * LEADING + 3 for t in (text, note) if t) + (6 if compact else 14)
+        rows.append((label, text, note, max(height, 30.0 if compact else 40.0)))
     total = sum(row[-1] for row in rows) + 4 * (len(rows) - 1)
     top_w, base_w = pyramid * 0.16, pyramid
     centre = x + pyramid / 2
@@ -771,7 +830,7 @@ def _levels(block: CardLevels, x: float, y: float, w: float, s, scheme) -> Tuple
         y0, y1 = cursor + offset, cursor + offset + height
         hue = _hue(index, scheme)
         parts.append(f'<polygon points="{_n(centre - a / 2)},{_n(y0)} {_n(centre + a / 2)},{_n(y0)} '
-                     f'{_n(centre + b / 2)},{_n(y1)} {_n(centre - b / 2)},{_n(y1)}" fill="{hue}"/>')
+                     f'{_n(centre + b / 2)},{_n(y1)} {_n(centre - b / 2)},{_n(y1)}" {_shape_paint(index, scheme)}/>')
         parts.append(f'<line x1="{_n(centre + (a + b) / 4 + 4)}" y1="{_n(y0 + height / 2)}" x2="{_n(text_x - 4)}" '
                      f'y2="{_n(y0 + height / 2)}" stroke="{hue}" stroke-width="1.2" stroke-dasharray="2 3"/>')
         used_h = len(label) * 11.0 * LEADING + sum(len(t) * size * LEADING + 3 for t in (text, note) if t)
@@ -793,12 +852,15 @@ def _cycle(block: CardCycle, x: float, y: float, w: float, s, scheme) -> Tuple[s
     markup, used = _caption(block.caption, x, y, w, s)
     parts = [markup]
     top = y + used
-    ring = min(150.0 + 15 * len(block.items), w * 0.38)
-    radius = ring / 2 - 16
+    compact = _BOOK.get()  # the book look's sheet: a smaller ring and tighter statements
+    ring = min(110.0 + 8 * len(block.items), w * 0.3) if compact else min(150.0 + 15 * len(block.items), w * 0.38)
+    radius = ring / 2 - (12 if compact else 16)
+    stop = 11.0 if compact else 14.0
+    gap = 5.0 if compact else 10.0
     cx, cy = x + ring / 2, top + ring / 2
-    text_x, text_w, size = x + ring + 18, w - ring - 18, 10.5
+    text_x, text_w, size = x + ring + 18, w - ring - 18, (10.2 if compact else 10.5)
     parts.append(f'<circle cx="{_n(cx)}" cy="{_n(cy)}" r="{_n(radius)}" fill="none" stroke="{s["line"]}" '
-                 f'stroke-width="6"/>')
+                 f'stroke-width="{2 if compact else 6}"/>')
     count = len(block.items)
     for index in range(count):
         # An arrowhead halfway to the next stop shows the direction of the loop.
@@ -813,8 +875,8 @@ def _cycle(block: CardCycle, x: float, y: float, w: float, s, scheme) -> Tuple[s
     for index in range(count):
         angle = math.radians(-90 + 360 * index / count)
         px, py = cx + radius * math.cos(angle), cy + radius * math.sin(angle)
-        parts.append(f'<circle cx="{_n(px)}" cy="{_n(py)}" r="14" fill="{_hue(index, scheme)}"/>')
-        number, _ = _text([str(index + 1)], px, py - 6.5, 11.0, s["bg"] if scheme == "dark" else "#FFFFFF",
+        parts.append(f'<circle cx="{_n(px)}" cy="{_n(py)}" r="{_n(stop)}" {_shape_paint(index, scheme)}/>')
+        number, _ = _text([str(index + 1)], px, py - stop * 0.46, stop * 0.78, _on_shape(scheme, s),
                           "bold", "middle")
         parts.append(number)
     if block.centre:
@@ -822,17 +884,17 @@ def _cycle(block: CardCycle, x: float, y: float, w: float, s, scheme) -> Tuple[s
         centre, _ = _text(lines, cx, cy - len(lines) * 11.0 * LEADING / 2, 11.0, s["ink"], "bold", "middle")
         parts.append(centre)
     listed = [wrap(item, text_w - 26, size) for item in block.items]
-    list_h = sum(max(len(lines) * size * LEADING, 18) + 10 for lines in listed) - 10
+    list_h = sum(max(len(lines) * size * LEADING, 18) + gap for lines in listed) - gap
     # The numbered statements sit level with the ring's centre when they are shorter than it.
     cursor = top + max(0.0, (ring - list_h) / 2)
     for index, item in enumerate(block.items):
         lines = listed[index]
-        parts.append(f'<circle cx="{_n(text_x + 9)}" cy="{_n(cursor + 8)}" r="9" fill="{_hue(index, scheme)}"/>')
-        number, _ = _text([str(index + 1)], text_x + 9, cursor + 2, 9.0, s["bg"] if scheme == "dark" else "#FFFFFF",
+        parts.append(f'<circle cx="{_n(text_x + 9)}" cy="{_n(cursor + 8)}" r="9" {_shape_paint(index, scheme)}/>')
+        number, _ = _text([str(index + 1)], text_x + 9, cursor + 2, 9.0, _on_shape(scheme, s),
                           "bold", "middle")
         body, bh = _text(lines, text_x + 26, cursor, size, s["ink"])
         parts += [number, body]
-        cursor += max(bh, 18) + 10
+        cursor += max(bh, 18) + gap
     return "".join(parts), max(ring, list_h) + used
 
 
@@ -1031,8 +1093,10 @@ def _phases(card: CardDiagram, x: float, y: float, w: float, s, scheme, portrait
             tx = tiles_x + col * (tile_w + tile_gap)
             ty = tiles_top + row * (tile_h + tile_gap)
             tile = [_rect(tx, ty, tile_w, tile_h, s["panel"], s["line"], radius=8)]
-            tile.append(f'<circle cx="{_n(tx + 18)}" cy="{_n(ty + tile_h / 2)}" r="10.5" fill="{HUES[index % 6][0]}"/>')
-            markup, _ = _text([label_number], tx + 18, ty + tile_h / 2 - 6.2, 9.5, "#FFFFFF", "bold", "middle")
+            paint = _shape_paint(index, scheme) if _BOOK.get() else f'fill="{HUES[index % 6][0]}"'
+            tile.append(f'<circle cx="{_n(tx + 18)}" cy="{_n(ty + tile_h / 2)}" r="10.5" {paint}/>')
+            markup, _ = _text([label_number], tx + 18, ty + tile_h / 2 - 6.2, 9.5,
+                              _on_shape(scheme, s) if _BOOK.get() else "#FFFFFF", "bold", "middle")
             tile.append(markup)
             icon = _resolve(step.icon, step.label)
             tile.append(_icon(icon, tx + 34, ty + (tile_h - 15) / 2, 15, hue))
@@ -1103,8 +1167,10 @@ def describe(card: CardDiagram) -> str:
         main = f"a checklist of {len(card.checklist.items)} questions"
     elif card.case:
         main = f"a worked example in {len(card.case.items)} parts"
+    elif card.table:
+        main = f"a table of {len(card.table.rows)} rows"
     else:
-        main = f"a table of {len(card.table.rows) if card.table else 0} rows"
+        return f"{card.title}: a page of {len(card.panels)} sections."
     return f"{card.title}: {main} and {len(card.panels)} panels."
 
 
@@ -1117,21 +1183,38 @@ def render_card_svg(card: CardDiagram, scheme: str = "light", font_css: str = ""
     ``panel-<kind>`` (``panel-info``, ``panel-takeaways``, ``panel-when``...), ``sections`` (the
     chips) and ``footer``, so a video or a page can reveal them one by one. The drawing is the same."""
     token = _PART_PREFIX.set(id_prefix if parts else None)
+    look = _BOOK.set(card.look == "book")
     try:
         return _render_card_svg(card, scheme, font_css, id_prefix, background)
     finally:
         _PART_PREFIX.reset(token)
+        _BOOK.reset(look)
 
 
 def _render_card_svg(card: CardDiagram, scheme: str, font_css: str, id_prefix: str, background: bool) -> str:
     if scheme not in SCHEMES:
         raise DiagramError(f"unknown scheme '{scheme}'; use light or dark")
-    s = SCHEMES[scheme]
-    portrait = card.orientation == "portrait"
+    book = card.look == "book"
+    if book:
+        from diagramforge.card_sheet import SHEET
+
+        s = SHEET[scheme]
+    else:
+        s = SCHEMES[scheme]
+    portrait = card.orientation == "portrait" or book
     width = card.width or WIDTHS[card.orientation]
     inner = width - 2 * MARGIN
     header, header_h = _header(card, width, s, MARGIN)
-    y = MARGIN + header_h + 16
+    y = MARGIN + header_h + (12 if book else 16)
+    lead = ""
+    if book and card.panels and card.panels[0].kind == "key":
+        # The book look opens with its one blue box, the Key Takeaway, above the drawing.
+        from diagramforge.card_sheet import GAP as SHEET_GAP, sheet_panel
+
+        markup, used = sheet_panel(card.panels[0], MARGIN, y, inner, s)
+        lead = _part("panel-key", markup)
+        y += used + SHEET_GAP
+        card = card.model_copy(update={"panels": card.panels[1:]})
     side_w = 0.0 if portrait or not card.panels else (360.0 if card.type == "reference-card" else 300.0)
     main_w = inner - (side_w + 18 if side_w else 0)
     if card.type == "reference-card" and card.table:
@@ -1183,7 +1266,12 @@ def _render_card_svg(card: CardDiagram, scheme: str, font_css: str, id_prefix: s
     else:
         under_markup = ""
         y += main_h + (16 if main_h and card.panels else 0)
-        side, side_h = _panels(card, MARGIN, y, inner, s, scheme)
+        if book:
+            from diagramforge.card_sheet import sheet_panels
+
+            side, side_h = sheet_panels(card, MARGIN, y, inner, s)
+        else:
+            side, side_h = _panels(card, MARGIN, y, inner, s, scheme)
         y += side_h
     chips, chips_h = _chips(card, MARGIN, y + 16, inner, s)
     height = y + (16 + chips_h if chips_h else 0) + MARGIN
@@ -1194,7 +1282,7 @@ def _render_card_svg(card: CardDiagram, scheme: str, font_css: str, id_prefix: s
         f'height="{_n(height)}" font-family="{FONT_FAMILY}" role="img" aria-label="{title}">'
         f"<title>{title}</title>{style}"
         + (f'<rect width="{_n(width)}" height="{_n(height)}" fill="{s["bg"]}"/>' if background else "") +
-        f"{_part('header', header)}{_part('main', main)}{under_markup}{side}{chips}</svg>"
+        f"{_part('header', header)}{lead}{_part('main', main)}{under_markup}{side}{chips}</svg>"
     )
 
 
@@ -1230,6 +1318,7 @@ def card_visible_text(card: CardDiagram) -> List[str]:
     for panel in card.panels:
         texts += [panel.title] + ([panel.text] if panel.text else []) + panel.items
         texts += [cell for row in panel.rows for cell in row]
+        texts += [t for e in panel.entries for t in (e.title, e.text, e.note) if t] + [i for e in panel.entries for i in e.items]
     texts += [chip.text for chip in card.chips]
     return texts
 

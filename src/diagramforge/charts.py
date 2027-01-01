@@ -188,7 +188,10 @@ def _marker_lines(diagram, x_of, top, bottom, right, boxes, labels):
 
 
 def _bars(diagram: ChartDiagram):
-    label_w, span, row_h = 210.0, 420.0, 46.0
+    label_w, span = 210.0, 420.0
+    blocks = [kit.block(bar.label, bar.text, label_w, 2, 2) for bar in diagram.bars]
+    # A row is as tall as its label needs, so two labels never overlap.
+    row_h = max([46.0] + [len(texts) * kit.LINE_H + 10 for texts in blocks])
     gap_chart = all(bar.target is not None for bar in diagram.bars)
     values = [bar.value for bar in diagram.bars] + [bar.target for bar in diagram.bars if bar.target is not None]
     values += [marker.at for marker in diagram.markers]
@@ -206,7 +209,7 @@ def _bars(diagram: ChartDiagram):
     for index, bar in enumerate(diagram.bars):
         y = top + index * row_h
         colours = kit.tint(0) if (bar.highlight or gap_chart) else (kit.tint(2)[0], "#9AA5B1")
-        texts = kit.block(bar.label, bar.text, label_w, 2, 2)
+        texts = blocks[index]
         labels.append(kit.label(f"bar-{index + 1}-label", MARGIN, y + (row_h - len(texts) * kit.LINE_H) / 2 - 2,
                                 label_w, texts, align="right"))
         if gap_chart:
@@ -219,7 +222,7 @@ def _bars(diagram: ChartDiagram):
                                  shape="circle", link=bar.link, note=bar.note, kind="chart-mark"))
         else:
             x0, x1 = x_of(min(0.0, bar.value)), x_of(max(0.0, bar.value))
-            boxes.append(kit.box(f"bar-{index + 1}", x0, y + 8, max(2.0, x1 - x0), row_h - 16, colours, (),
+            boxes.append(kit.box(f"bar-{index + 1}", x0, y + row_h / 2 - 15, max(2.0, x1 - x0), 30.0, colours, (),
                                  shape="rect", stroke_width=2.0 if bar.highlight else 1.0, link=bar.link,
                                  note=bar.note))
             labels.append(kit.label(f"bar-{index + 1}-value", x1 + 6, y + row_h / 2 - 9, 120,
@@ -316,7 +319,10 @@ RACI_TINTS = {"R": 0, "A": 1, "C": 2, "I": 3}
 
 
 def _responsibility(diagram: ChartDiagram):
-    label_w, cell_w, row_h, head_h, group_h = 220.0, 118.0, 30.0, 34.0, 22.0
+    row_h, head_h, group_h = 30.0, 34.0, 22.0
+    # Columns widen to their longest name, so a row label or a role is never cut.
+    label_w = max([220.0] + [kit.text_width(row.label, kit.LABEL_SIZE) + 2 * kit.TEXT_PAD + 4 for row in diagram.rows])
+    cell_w = max([118.0] + [kit.text_width(role, kit.LABEL_SIZE + 1) + 2 * kit.TEXT_PAD + 12 for role in diagram.roles])
     left = MARGIN + label_w + 8
     codes: List[str] = []
     for row in diagram.rows:

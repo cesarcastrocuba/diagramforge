@@ -292,6 +292,10 @@ def _panel_rows(panel: CardPanel, columns: int, s) -> List[str]:
     for number, item in enumerate(panel.items, 1):
         mark = f"{number}. " if panel.kind == "outcomes" else "\u2022 "
         body.append(_p([_run(mark, 9.5, bold=True, colour=light), _run(item, 9.5, colour=s["ink"])], after=2))
+    for entry in panel.entries:
+        detail = " · ".join(entry.items) if entry.items else (entry.text or "")
+        body.append(_p([_run((f"{entry.note} " if entry.note else "") + entry.title + (" " if detail else ""), 9.5,
+                             bold=True, colour=s["ink"]), _run(detail, 9.5, colour=s["ink"])], after=2))
     for row in panel.rows:
         body.append(_p([_run(row[0] + ": ", 9.5, bold=True, colour=s["ink"])]
                        + [_run(" ".join(row[1:]), 9.5, colour=s["ink"])], after=2))

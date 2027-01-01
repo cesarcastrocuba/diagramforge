@@ -5,13 +5,21 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+## [0.13.0] - 2027-01-01
+
 ### Added
 
+- Cards in the book look (`DG-DEC-015`): `look: book` draws a card as a full page in the sober look of the book figures (slate header, greys, near-white shapes with a thin grey edge, blue only for the Key Takeaway box) through `diagramforge.card_sheet`. New panel kinds `key`, `decisions`, `pitfalls`, `checklist`, `results` and `links`; panels take `entries` (title, text, items, note, link), `half` and `columns`; a card takes up to ten panels. Pyramids, cycles, timelines and figures keep their layout in the book look with the figures' fills; the cycle is smaller. `classic` cards (the default) draw exactly as before, so no golden SVG changes.
 - `sitepages.image(source)` (an example drawn as an `<img>`) and `sitepages.draw_examples(markdown,
   render)`: a site chooses how it shows each drawing with its source (`DG-DEC-013`).
+- Book figures from DiagramForge types: a book may keep `assets/diagrams/src/<name>.yaml` beside its Graphviz sources. `diagramforge graphviz` (`handbookforge diagrams`) renders it to the same transparent PNG and manifest, and `--check` verifies it without a renderer (`diagramforge.bookfigure`, `DG-DEC-014`).
+- In the book look, text is drawn 25% larger and a figure prints at 60% of its canvas with text 30% larger (the PNG's declared resolution now replaces the one pdftocairo writes, so the printed size really changes), so its text and boxes match the Graphviz figures; steps and cycles have smaller boxes and longer arrows (`infographic.STEP_WIDTH`, `STEP_GAP`, `STEP_ROW_GAP`, `CYCLE_WIDTH`, `CYCLE_SPACING`, defaults unchanged); a text may take one more line before it is cut; a pyramid's side texts have no white panel; steps, cycles, bands, pyramids, funnels, timelines, before-after, compare, quadrant, stats and decision trees are drawn plain, as the Graphviz figures (near-white boxes, thin grey border, rounder corners via `svg.ROUND_RADIUS`, plain text, grey arrows), with colour only for decision outcomes and the one key box (`highlight` on an item, `across_highlight` on a bands diagram: new optional fields, drawn in the accent colour); a title over its detail is bold and dark, a title alone regular (`LOOK["titles"]`); boxes of steps, cycles, bands and decision trees fit their text (`FIT_TEXT`, off by default) and titles print at 9 pt; the Graphviz `book` style sets 9 pt text, smaller node minimums (`node_min`) and margins to match, and `class="titled"` on a node sets its first line as a bold title over a muted detail; a drawing's first box no longer loses its fill (only a canvas rectangle is made transparent); Graphviz arrow labels in the `book` style have no white panel and a wider margin, so the text stays off the line (`edge_label_pad`); a book-look label that sat on a line moves beside it; the pyramid is more compact (`infographic.PYRAMID_*`, defaults unchanged) and in the book look its top is cut flat at 16% of the base, as the chapter cards (`infographic.PYRAMID_APEX`, default 0: a real point); a before-after panel's heading is bold on the panel without a frame of its own, with room below it; in the book look no label has a white panel and white boxes take the node panel colour; each step may take its own height (`infographic.STEP_EQUAL_HEIGHT`, default unchanged).
+- The `book` house style: one look for the Graphviz and the YAML figures of the books (near-white nodes, slate lines and text, one blue accent, four light tints). `classic` and `transparent` compose exactly what they did, so no book changes until it switches with `--style book`.
 
 ### Changed
 
+- `bars`: a row is as tall as its label and text need, so two labels no longer overlap; rows that fitted before are unchanged (no golden SVG changes).
+- `responsibility`: the label column and the role columns widen to their longest name, so a row label or a role is no longer cut; matrices that fitted before are unchanged (no golden SVG changes).
 - Documentation site (`DG-DEC-013`): every drawing shows the YAML that draws it, in tabs *Diagram*
   and *YAML*, with *Copy* and full screen, which shows both side by side (DesignForge `figure_block`);
   Samples is a gallery that opens each drawing beside its YAML, with previous and next, and so does a

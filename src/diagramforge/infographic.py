@@ -33,6 +33,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from diagramforge.layout import (
     CAPTION_HEIGHT,
     MARGIN,
+    LINE_HEIGHT,
     TEXT_PAD,
     Scene,
     SceneBox,
@@ -40,6 +41,7 @@ from diagramforge.layout import (
     SceneLabel,
     SceneLine,
     SceneText,
+    text_width,
     wrap_text,
 )
 from diagramforge.mindmap import BRANCH_TINTS
@@ -70,6 +72,8 @@ class InfographicItem(BaseModel):
     value: Optional[str] = Field(None, min_length=1, max_length=24)
     link: Optional[str] = Field(None, min_length=1, max_length=2000)
     note: Optional[str] = Field(None, min_length=1, max_length=600)
+    # The one item the text singles out: drawn in the accent colour with a heavier border.
+    highlight: bool = False
 
 
 class InfographicPanel(BaseModel):
@@ -107,6 +111,7 @@ class InfographicDiagram(BaseModel):
     items: List[InfographicItem] = Field(default_factory=list)
     # bands: one band drawn across every layer (checks in the pipeline, an owner).
     across: Optional[str] = Field(None, min_length=1, max_length=200)
+    across_highlight: bool = False
     # before-after: the two panels, and an optional step between them.
     before: Optional[InfographicPanel] = None
     transition: Optional[InfographicPanel] = None
@@ -164,9 +169,12 @@ def _block_height(texts: Tuple[SceneText, ...], minimum: float = 34.0) -> float:
 
 def _box(box_id: str, x: float, y: float, w: float, h: float, tint: Tuple[str, str], texts, item: InfographicItem,
          shape: str = "round", fill: Optional[str] = None) -> SceneBox:
+    if item.highlight:
+        tint, fill = _tint(0), None
     return SceneBox(
         id=box_id, kind="infographic-item", x=x, y=y, w=w, h=h, fill=fill or tint[0], stroke=tint[1],
-        text=tuple(texts), shape=shape, stroke_width=1.5, text_color=TEXT_COLOUR, link=item.link, note=item.note,
+        text=tuple(texts), shape=shape, stroke_width=2.5 if item.highlight else 1.5, text_color=TEXT_COLOUR,
+        link=item.link, note=item.note,
     )
 
 
@@ -187,66 +195,142 @@ def _per_row(diagram: InfographicDiagram, default: int) -> int:
     return len(diagram.items) if diagram.orientation == "landscape" else default
 
 
+# Room between shapes: the arrows of steps and cycles are drawn in it (a host look may widen it).
+STEP_GAP = 34.0
+STEP_ROW_GAP = 40.0
+CYCLE_SPACING = 30.0
+STEP_WIDTH = 150.0
+CYCLE_WIDTH = 160.0
+# Steps share the tallest step's height; a host look may size each step to its own text instead.
+STEP_EQUAL_HEIGHT = True
+# A host look may fit each box of steps, cycles and bands to its text: as wide as its longest
+# line and as tall as its lines, plus these margins (the widths above are then the wrap limits).
+FIT_TEXT = False
+FIT_PAD_X = 13.0
+FIT_PAD_Y = 8.0
+
+
+def _fit_wrap(width: float) -> float:
+    """The width to wrap a fitted box's text at, so the text plus its margins stays within ``width``."""
+    return width - 2 * (FIT_PAD_X - TEXT_PAD)
+
+
+def _fit_size(texts) -> Tuple[float, float]:
+    width = max((text_width(t.text, t.size) * (1.0 if t.bold else 0.86) for t in texts), default=0.0) + 2 * FIT_PAD_X
+    return width, sum(t.size * LINE_HEIGHT for t in texts) + 2 * FIT_PAD_Y
+
+
 def _steps(diagram: InfographicDiagram):
-    width, gap, per_row = 150.0, 34.0, _per_row(diagram, 4)
+    width, gap, per_row = STEP_WIDTH, STEP_GAP, _per_row(diagram, 4)
+    row_gap = STEP_ROW_GAP
     if diagram.orientation == "landscape":
         width, gap = 130.0, 24.0  # one row of up to eight prints at text size on a landscape page
-    texts = [_text_block(item, width) for item in diagram.items]
+    texts = [_text_block(item, _fit_wrap(width) if FIT_TEXT else width) for item in diagram.items]
     height = max(_block_height(t, 48.0) for t in texts) + 10
+    own = [(_block_height(t, 48.0) + 10) if not STEP_EQUAL_HEIGHT else height for t in texts]
+    rows = math.ceil(len(diagram.items) / per_row)
+    columns = min(per_row, len(diagram.items))
+    col_w = [width] * columns
+    if FIT_TEXT:
+        fits = [_fit_size(t) for t in texts]
+        own = [h for _, h in fits]
+        col_w = [max(fits[i][0] for i in range(c, len(texts), per_row)) for c in range(columns)]
+    col_x = [MARGIN + sum(col_w[:c]) + c * gap for c in range(columns)]
+    # Each row is as tall as its tallest step, so a short last row leaves no empty band below.
+    row_h = [max(own[r * per_row:(r + 1) * per_row]) for r in range(rows)]
+    row_y = [MARGIN + 14 + sum(row_h[:r]) + r * row_gap for r in range(rows)]
     boxes, lines = [], []
     for index, item in enumerate(diagram.items):
         row, col = divmod(index, per_row)
-        x = MARGIN + col * (width + gap)
-        y = MARGIN + 14 + row * (height + 40)
+        x, width = col_x[col], col_w[col]
+        y, rh = row_y[row], row_h[row]
         tint = _tint(index)
-        boxes.append(_box(f"step-{index + 1}", x, y, width, height, tint, texts[index], item))
-        boxes.append(_badge(f"step-{index + 1}-n", x + 14, y, index + 1, tint))
+        top = y + (rh - own[index]) / 2
+        boxes.append(_box(f"step-{index + 1}", x, top, width, own[index], tint, texts[index], item))
+        boxes.append(_badge(f"step-{index + 1}-n", x + 14, top, index + 1, tint))
         if index + 1 < len(diagram.items):
             nrow, ncol = divmod(index + 1, per_row)
             if nrow == row:
-                lines.append(_line(x + width, y + height / 2, x + width + gap, y + height / 2))
+                lines.append(_line(x + width, y + rh / 2, x + width + gap, y + rh / 2))
             else:
-                nx = MARGIN + ncol * (width + gap) + width / 2
-                ny = MARGIN + 14 + nrow * (height + 40)
-                mid = y + height + 20
-                lines.append(_line(x + width / 2, y + height, nx, ny, points=((x + width / 2, mid), (nx, mid))))
-    columns = min(per_row, len(diagram.items))
-    rows = math.ceil(len(diagram.items) / per_row)
-    return boxes, lines, columns * width + (columns - 1) * gap + 2 * MARGIN, rows * height + (rows - 1) * 40 + 2 * MARGIN + 14
+                nx = col_x[ncol] + col_w[ncol] / 2
+                ny = row_y[nrow] + (row_h[nrow] - own[index + 1]) / 2
+                mid = y + rh + row_gap / 2
+                lines.append(_line(x + width / 2, top + own[index], nx, ny, points=((x + width / 2, mid), (nx, mid))))
+    return boxes, lines, sum(col_w) + (columns - 1) * gap + 2 * MARGIN, sum(row_h) + (rows - 1) * row_gap + 2 * MARGIN + 14
 
 
 def _cycle(diagram: InfographicDiagram):
     count = len(diagram.items)
-    width = 160.0
-    texts = [_text_block(item, width, 3, 5) for item in diagram.items]
+    width = CYCLE_WIDTH
+    texts = [_text_block(item, _fit_wrap(width) if FIT_TEXT else width, 3, 5) for item in diagram.items]
     height = max(_block_height(t, 44.0) for t in texts)
-    radius = max(120.0, (width + 30) * count / (2 * math.pi))
+    sizes = [_fit_size(t) if FIT_TEXT else (width, height) for t in texts]
+    if FIT_TEXT:
+        width, height = max(w for w, _ in sizes), max(h for _, h in sizes)
+    radius = max(120.0, (width + CYCLE_SPACING) * count / (2 * math.pi))
+
+    # The angle each pair of neighbours spans: even, or (fitted boxes) in proportion to the room
+    # the pair needs, so the arrows come out about the same length.
+    spans = [2 * math.pi / count] * count
+
+    def around(r):
+        angles = [-math.pi / 2 + sum(spans[:i]) for i in range(count)]
+        return [(r * math.cos(a), r * math.sin(a)) for a in angles]
+
+    def reach(size, ux, uy):
+        tx = (size[0] / 2) / abs(ux) if ux else math.inf
+        ty = (size[1] / 2) / abs(uy) if uy else math.inf
+        return min(tx, ty)
+
+    def shortest_gap(points):
+        gaps = []
+        for i, (x1, y1) in enumerate(points):
+            x2, y2 = points[(i + 1) % count]
+            length = math.hypot(x2 - x1, y2 - y1) or 1.0
+            ux, uy = (x2 - x1) / length, (y2 - y1) / length
+            gaps.append(length - reach(sizes[i], ux, uy) - reach(sizes[(i + 1) % count], ux, uy))
+        return min(gaps)
+
+    if FIT_TEXT:
+        for _ in range(8):
+            points = around(radius)
+            need = []
+            for i, (x1, y1) in enumerate(points):
+                x2, y2 = points[(i + 1) % count]
+                length = math.hypot(x2 - x1, y2 - y1) or 1.0
+                ux, uy = (x2 - x1) / length, (y2 - y1) / length
+                need.append(reach(sizes[i], ux, uy) + reach(sizes[(i + 1) % count], ux, uy) + CYCLE_SPACING)
+            spans = [2 * math.pi * n / sum(need) for n in need]
+        # Then widen the circle until every arrow has room (CYCLE_SPACING).
+        while shortest_gap(around(radius)) < CYCLE_SPACING:
+            radius += 4.0
     # Place the centres on the circle, then shift them so the drawing hugs its boxes.
-    raw = [(radius * math.cos(-math.pi / 2 + 2 * math.pi * i / count),
-            radius * math.sin(-math.pi / 2 + 2 * math.pi * i / count)) for i in range(count)]
-    left = min(x for x, _ in raw) - width / 2
-    top = min(y for _, y in raw) - height / 2
+    raw = around(radius)
+    left = min(x - w / 2 for (x, _), (w, _h) in zip(raw, sizes))
+    top = min(y - h / 2 for (_, y), (_w, h) in zip(raw, sizes))
     centres = [(x - left + MARGIN, y - top + MARGIN) for x, y in raw]
     boxes, lines = [], []
     for index, item in enumerate(diagram.items):
         x, y = centres[index]
-        boxes.append(_box(f"stage-{index + 1}", x - width / 2, y - height / 2, width, height, _tint(index), texts[index], item))
+        w, h = sizes[index]
+        boxes.append(_box(f"stage-{index + 1}", x - w / 2, y - h / 2, w, h, _tint(index), texts[index], item))
     for index, (x1, y1) in enumerate(centres):
         x2, y2 = centres[(index + 1) % count]
         dx, dy = x2 - x1, y2 - y1
         length = math.hypot(dx, dy) or 1.0
         # Leave each box at the edge facing the next one.
-        def edge(px, py, ux, uy):
-            tx = (width / 2) / abs(ux) if ux else math.inf
-            ty = (height / 2) / abs(uy) if uy else math.inf
+        def edge(px, py, ux, uy, size):
+            tx = (size[0] / 2) / abs(ux) if ux else math.inf
+            ty = (size[1] / 2) / abs(uy) if uy else math.inf
             t = min(tx, ty) + 4
             return px + ux * t, py + uy * t
         ux, uy = dx / length, dy / length
-        sx, sy = edge(x1, y1, ux, uy)
-        ex, ey = edge(x2, y2, -ux, -uy)
+        sx, sy = edge(x1, y1, ux, uy, sizes[index])
+        ex, ey = edge(x2, y2, -ux, -uy, sizes[(index + 1) % count])
         lines.append(_line(sx, sy, ex, ey, stroke=_tint(index)[1]))
-    right = max(x for x, _ in centres) + width / 2 + MARGIN
-    bottom = max(y for _, y in centres) + height / 2 + MARGIN
+    right = max(x + w / 2 for (x, _), (w, _h) in zip(centres, sizes)) + MARGIN
+    bottom = max(y + h / 2 for (_, y), (_w, h) in zip(centres, sizes)) + MARGIN
     return boxes, lines, right, bottom
 
 
@@ -331,20 +415,31 @@ def _side_height(item: InfographicItem, width: float) -> float:
     return lines * LINE_H + 2 * TEXT_PAD
 
 
+# A pyramid's proportions (a host look may make it more compact).
+PYRAMID_SIDE_W = 250.0
+PYRAMID_MIN_LEVEL = 66.0
+PYRAMID_BASE_RATIO = 1.2
+PYRAMID_MIN_BASE = 300.0
+PYRAMID_SIDE_GAP = 50.0
+# The apex as a share of the base: 0 is a real point; a host look may cut the top flat.
+PYRAMID_APEX = 0.0
+
+
 def _pyramid(diagram: InfographicDiagram):
     """Levels of one real triangle: the shape on the left, each level explained on the right."""
     count = len(diagram.items)
-    side_w, gap = 250.0, 6.0
-    heights = [max(66.0, _side_height(item, side_w) + 12) for item in diagram.items]
+    side_w, gap = PYRAMID_SIDE_W, 6.0
+    heights = [max(PYRAMID_MIN_LEVEL, _side_height(item, side_w) + 12) for item in diagram.items]
     total = sum(heights) + gap * (count - 1)
-    base = min(520.0, max(300.0, total * 1.2))
+    base = min(520.0, max(PYRAMID_MIN_BASE, total * PYRAMID_BASE_RATIO))
     centre = MARGIN + base / 2
     boxes, lines, labels = [], [], []
     y = MARGIN
-    side_x = MARGIN + base + 50
+    side_x = MARGIN + base + PYRAMID_SIDE_GAP
     for index, item in enumerate(diagram.items):
-        top_w = base * (y - MARGIN) / total
-        bottom_w = base * (y + heights[index] - MARGIN) / total
+        apex = base * PYRAMID_APEX
+        top_w = apex + (base - apex) * (y - MARGIN) / total
+        bottom_w = apex + (base - apex) * (y + heights[index] - MARGIN) / total
         mid_w = (top_w + bottom_w) / 2
         tint = _tint(index)
         # Every level follows one rule: its name and text sit on the right, joined by a line; inside it
@@ -394,9 +489,12 @@ def _bands(diagram: InfographicDiagram):
     width, gap = 460.0, 8.0
     boxes = []
     y = MARGIN
+    blocks = [_text_block(item, _fit_wrap(width) if FIT_TEXT else width, 2, 3) for item in diagram.items]
+    if FIT_TEXT:
+        width = max(_fit_size(t)[0] for t in blocks)
     for index, item in enumerate(diagram.items):
-        texts = _text_block(item, width, 2, 3)
-        height = _block_height(texts, 40.0) + 4
+        texts = blocks[index]
+        height = _fit_size(texts)[1] if FIT_TEXT else _block_height(texts, 40.0) + 4
         boxes.append(_box(f"band-{index + 1}", MARGIN, y, width, height, _tint(index), texts, item))
         y += height + gap
     bottom = y - gap
@@ -405,10 +503,13 @@ def _bands(diagram: InfographicDiagram):
         across_w = 150.0
         tint = _tint(len(diagram.items))
         texts = tuple(SceneText(line, LABEL_SIZE + 1, bold=True, color=tint[1])
-                      for line in _wrap(diagram.across, across_w, LABEL_SIZE + 1, 6))
+                      for line in _wrap(diagram.across, _fit_wrap(across_w) if FIT_TEXT else across_w, LABEL_SIZE + 1, 6))
+        if FIT_TEXT:
+            across_w = _fit_size(texts)[0]
         boxes.append(SceneBox(id="across", kind="infographic-item", x=right + 18, y=MARGIN, w=across_w,
-                              h=bottom - MARGIN, fill="#FFFFFF", stroke=tint[1], text=texts, shape="round",
-                              stroke_width=1.5, text_color=TEXT_COLOUR))
+                              h=bottom - MARGIN, fill=_tint(0)[0] if diagram.across_highlight else "#FFFFFF",
+                              stroke=_tint(0)[1] if diagram.across_highlight else tint[1], text=texts, shape="round",
+                              stroke_width=2.5 if diagram.across_highlight else 1.5, text_color=TEXT_COLOUR))
         right += 18 + across_w
     return boxes, [], right + MARGIN, bottom + MARGIN
 
@@ -424,6 +525,8 @@ def _before_after(diagram: InfographicDiagram):
         heads.append(tuple(SceneText(line, LABEL_SIZE + 2, bold=True) for line in _wrap(panel.label, width, LABEL_SIZE + 2, 3)))
         bodies.append([_text_block(item, item_w, 2, 3) for item in panel.items])
     head_h = max(len(h) for h in heads) * (LINE_H + 2) + 2 * TEXT_PAD
+    if FIT_TEXT:  # a host look with larger text keeps the heading off the first item
+        head_h += 6
     item_h = max(_block_height(t, 36.0) for body in bodies for t in body)
     rows = max(len(body) for body in bodies)
     panel_h = head_h + rows * (item_h + 10) + 14
@@ -616,7 +719,7 @@ def check_infographic(diagram: InfographicDiagram):
     if count > high and diagram.type != "before-after":
         problems.append(problem("diagram_infographic_rule",
                                 f"a {diagram.type} shows at most {high} items; it has {count}; split it"))
-    owners = {"across": ("bands",), "before": ("before-after",), "after": ("before-after",),
+    owners = {"across": ("bands",), "across_highlight": ("bands",), "before": ("before-after",), "after": ("before-after",),
               "transition": ("before-after",), "x_axis": ("quadrant",), "y_axis": ("quadrant",), "scale": ("radar",),
               "series": ("radar",), "arrows": ("rings",), "arrows_label": ("rings",)}
     for field, types in owners.items():

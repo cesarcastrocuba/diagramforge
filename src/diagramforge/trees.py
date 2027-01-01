@@ -19,7 +19,7 @@ from typing import Dict, List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from diagramforge import kit
-from diagramforge.layout import CAPTION_HEIGHT, MARGIN, Scene, SceneText, text_width
+from diagramforge.layout import CAPTION_HEIGHT, LINE_HEIGHT, MARGIN, Scene, SceneText, text_width
 from diagramforge.model import DiagramError, describe_validation_errors, diagram_caption
 from diagramforge.security_style import BAD, GOOD, MIDDLE, MUTED, NEUTRAL, problem
 
@@ -81,6 +81,11 @@ def _kind(diagram: TreeDiagram, node: TreeNode, children: Dict[str, List[TreeNod
     return "step" if children.get(node.id) else "outcome"
 
 
+# A host look may fit each box to its text (the widths below are then the wrap limits).
+FIT_TEXT = False
+FIT_PAD_X, FIT_PAD_Y = 13.0, 8.0
+
+
 def _size(kind: str) -> tuple:
     return {"question": (170.0, 74.0), "account": (104.0, 34.0)}.get(kind, (180.0, 0.0))
 
@@ -104,6 +109,10 @@ def build_tree_scene(diagram: TreeDiagram, caption: bool = True) -> Scene:
         else:
             texts[node.id] = kit.block(node.label, node.text, width, 2, 3)
         sizes[node.id] = (width, fixed or kit.block_height(texts[node.id], 44.0))
+        if FIT_TEXT and kind != "question":
+            lines = texts[node.id]
+            sizes[node.id] = (min(width, max(text_width(t.text, t.size) * (1.0 if t.bold else 0.86) for t in lines) + 2 * FIT_PAD_X),
+                              sum(t.size * LINE_HEIGHT for t in lines) + 2 * FIT_PAD_Y)
 
     span: Dict[str, float] = {}
 
