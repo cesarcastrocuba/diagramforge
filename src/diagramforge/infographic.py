@@ -269,9 +269,44 @@ def _cycle(diagram: InfographicDiagram):
     if FIT_TEXT:
         width, height = max(w for w, _ in sizes), max(h for _, h in sizes)
     radius = max(120.0, (width + CYCLE_SPACING) * count / (2 * math.pi))
+
+    # The angle each pair of neighbours spans: even, or (fitted boxes) in proportion to the room
+    # the pair needs, so the arrows come out about the same length.
+    spans = [2 * math.pi / count] * count
+
+    def around(r):
+        angles = [-math.pi / 2 + sum(spans[:i]) for i in range(count)]
+        return [(r * math.cos(a), r * math.sin(a)) for a in angles]
+
+    def reach(size, ux, uy):
+        tx = (size[0] / 2) / abs(ux) if ux else math.inf
+        ty = (size[1] / 2) / abs(uy) if uy else math.inf
+        return min(tx, ty)
+
+    def shortest_gap(points):
+        gaps = []
+        for i, (x1, y1) in enumerate(points):
+            x2, y2 = points[(i + 1) % count]
+            length = math.hypot(x2 - x1, y2 - y1) or 1.0
+            ux, uy = (x2 - x1) / length, (y2 - y1) / length
+            gaps.append(length - reach(sizes[i], ux, uy) - reach(sizes[(i + 1) % count], ux, uy))
+        return min(gaps)
+
+    if FIT_TEXT:
+        for _ in range(8):
+            points = around(radius)
+            need = []
+            for i, (x1, y1) in enumerate(points):
+                x2, y2 = points[(i + 1) % count]
+                length = math.hypot(x2 - x1, y2 - y1) or 1.0
+                ux, uy = (x2 - x1) / length, (y2 - y1) / length
+                need.append(reach(sizes[i], ux, uy) + reach(sizes[(i + 1) % count], ux, uy) + CYCLE_SPACING)
+            spans = [2 * math.pi * n / sum(need) for n in need]
+        # Then widen the circle until every arrow has room (CYCLE_SPACING).
+        while shortest_gap(around(radius)) < CYCLE_SPACING:
+            radius += 4.0
     # Place the centres on the circle, then shift them so the drawing hugs its boxes.
-    raw = [(radius * math.cos(-math.pi / 2 + 2 * math.pi * i / count),
-            radius * math.sin(-math.pi / 2 + 2 * math.pi * i / count)) for i in range(count)]
+    raw = around(radius)
     left = min(x - w / 2 for (x, _), (w, _h) in zip(raw, sizes))
     top = min(y - h / 2 for (_, y), (_w, h) in zip(raw, sizes))
     centres = [(x - left + MARGIN, y - top + MARGIN) for x, y in raw]

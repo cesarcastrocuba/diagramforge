@@ -54,7 +54,7 @@ LOOK = {
     "step_gap": 48.0,
     "step_row_gap": 48.0,
     "cycle_width": 200.0,
-    "cycle_spacing": 10.0,
+    "cycle_spacing": 20.0,
     # A compact pyramid: wider side texts (fewer lines), a steeper triangle, a shorter leader.
     "pyramid": {"PYRAMID_SIDE_W": 330.0, "PYRAMID_MIN_LEVEL": 44.0, "PYRAMID_BASE_RATIO": 0.9,
                 "PYRAMID_MIN_BASE": 200.0, "PYRAMID_SIDE_GAP": 28.0},
