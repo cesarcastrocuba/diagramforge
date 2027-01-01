@@ -525,6 +525,8 @@ def _before_after(diagram: InfographicDiagram):
         heads.append(tuple(SceneText(line, LABEL_SIZE + 2, bold=True) for line in _wrap(panel.label, width, LABEL_SIZE + 2, 3)))
         bodies.append([_text_block(item, item_w, 2, 3) for item in panel.items])
     head_h = max(len(h) for h in heads) * (LINE_H + 2) + 2 * TEXT_PAD
+    if FIT_TEXT:  # a host look with larger text keeps the heading off the first item
+        head_h += 6
     item_h = max(_block_height(t, 36.0) for body in bodies for t in body)
     rows = max(len(body) for body in bodies)
     panel_h = head_h + rows * (item_h + 10) + 14

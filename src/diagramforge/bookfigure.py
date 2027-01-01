@@ -32,7 +32,7 @@ from typing import Iterator
 __all__ = ["LOOK", "book_tokens", "look_digest", "render_png", "scene", "svg"]
 
 LOOK = {
-    "version": 9,
+    "version": 10,
     # One family with the Graphviz figures: these types draw near-white boxes with a thin grey
     # border, plain text and grey arrows; colour stays where it carries meaning (decision
     # outcomes, charts, mind map branches).
@@ -252,6 +252,10 @@ def _plain(drawn) -> None:
             texts = tuple(dataclasses.replace(t, bold=False, color=LOOK["text"]) for t in box.text)
             box = dataclasses.replace(box, fill=LOOK["panel"], stroke=LOOK["border"], stroke_width=1.0, text=texts,
                                       text_color=LOOK["text"])
+        elif box.kind == "infographic-cell" and box.stroke == "none":
+            # A panel's heading (before-after): bold dark text on the panel, no frame of its own.
+            texts = tuple(dataclasses.replace(t, bold=True, color=LOOK["text"]) for t in box.text)
+            box = dataclasses.replace(box, fill="none", text=texts, text_color=LOOK["text"])
         elif box.fill and box.fill.lower() not in _MEANING and box.fill != "none":
             key = box.stroke_width >= 2.5
             box = dataclasses.replace(
