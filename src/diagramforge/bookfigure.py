@@ -39,6 +39,8 @@ LOOK = {
     "plain_types": ["steps", "cycle", "bands", "pyramid", "funnel", "timeline", "before-after", "compare",
                     "quadrant", "stats", "decision-tree"],
     "round_radius": 14.0,
+    # Variant under review: the plain figures with their titles and number badges in the accent blue.
+    "accent_titles": False,
     # Book pages print figures narrower than DiagramForge's own canvas: text is drawn larger.
     "text_scale": 1.3,
     # Figures print at this share of their canvas, so their text matches the Graphviz figures.
@@ -229,17 +231,23 @@ def _plain(drawn) -> None:
     """The Graphviz figures' box: near-white, thin grey border, plain text; grey arrows."""
     boxes = []
     for box in drawn.boxes:
+        accent = LOOK.get("accent_titles")
         if box.kind == "infographic-badge":
-            box = dataclasses.replace(box, fill=LOOK["border"], stroke=LOOK["border"])
+            colour = LOOK["accent"] if accent else LOOK["border"]
+            box = dataclasses.replace(box, fill=colour, stroke=colour)
         elif box.fill and box.fill.lower() not in _MEANING and box.fill != "none" and box.shape != "diamond":
-            texts = tuple(dataclasses.replace(t, bold=False, color=None if t.color in (None, LOOK["muted"]) or
-                                              t.bold else t.color) for t in box.text)
+            if accent:
+                texts = tuple(dataclasses.replace(t, color=LOOK["accent"]) if t.bold else t for t in box.text)
+            else:
+                texts = tuple(dataclasses.replace(t, bold=False, color=None if t.color in (None, LOOK["muted"]) or
+                                                  t.bold else t.color) for t in box.text)
             box = dataclasses.replace(box, fill=LOOK["panel"], stroke=LOOK["border"], stroke_width=1.0,
                                       text=texts, text_color=LOOK["text"])
         boxes.append(box)
     drawn.boxes = boxes
     drawn.lines = [dataclasses.replace(line, stroke=LOOK["border"]) for line in drawn.lines]
-    drawn.labels = [dataclasses.replace(label, text=tuple(dataclasses.replace(t, color=LOOK["text"]) if t.bold
+    title = LOOK["accent"] if LOOK.get("accent_titles") else LOOK["text"]
+    drawn.labels = [dataclasses.replace(label, text=tuple(dataclasses.replace(t, color=title) if t.bold
                                                           else t for t in label.text)) for label in drawn.labels]
 
 
