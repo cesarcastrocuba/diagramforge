@@ -128,6 +128,11 @@ def test_titled_wrapped_title_ends_at_empty_line():
 def test_web_style_is_the_colour_copy(tmp_path):
     web = graphviz.STYLES["web"]
     assert web["node_fill"] != graphviz.STYLES["book"]["node_fill"]
+    # Every colour comes from the palette: the note pair for nodes, the accent for the focal node.
+    assert [web["node_fill"], web["node_border"]] == graphviz.WEB_PALETTE["note"]
+    other = graphviz.web_style({"note": ["#ffffff", "#123456"], "accent": "#000000"})
+    assert other["node_border"] == "#123456" and other["accent"] == "#000000"
+    assert other["palette"]["tip"] == graphviz.WEB_PALETTE["tip"]
     composed = graphviz.compose('digraph { a [class="titled", label="T\\nd"]; b [shape=diamond]; }', "web")
     assert web["title_text"] in composed and web["diamond_border"] in composed
     book = graphviz.Book(tmp_path, web=True)

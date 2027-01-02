@@ -120,27 +120,77 @@ _BOOK = {
     "edge_label_text": "#3e4c59",
 }
 
-_WEB = {
-    **_BOOK,
-    "name": "web",
-    # The web edition of a book figure: the book style's geometry (same text size, same boxes), in
-    # colour, in line with the reading site. Light tints carry dark text, so the dark theme's
-    # invert-and-rotate filter keeps every hue and the text light.
-    "node_fill": "#eff8ff",
-    "node_border": "#438dd5",
-    "title_text": "#0b4a8b",
-    "diamond_fill": "#fdf2e9",
-    "diamond_border": "#b54708",
-    "edge": "#5b6b7c",
-    "cluster_border": "#7a5af8",
-    "cluster_fill": "#f7f5ff",
-    "accent": "#0f766e",
-    "focal_fill": "#d5f0eb",
-    "edge_label_text": "#344454",
+WEB_PALETTE = {
+    # The reading site's colours, from the caller's design tokens (HandbookForge passes the book's
+    # with ``--palette``). These defaults are DesignForge's handbook theme (light scheme): the
+    # accent and the callouts' accent and tint pairs. DiagramForge imports no forge.
+    "text": "#1D2A2C", "muted": "#55666A", "surface": "#FFFDF8",
+    "accent": "#0B5D5F",
+    "note": ["#EFF6FC", "#0065B3"], "tip": ["#F1FAF1", "#107C10"], "warning": ["#FDF3F0", "#CE3901"],
+    "important": ["#F5F0FA", "#5C2D91"], "review": ["#F2F1ED", "#55666A"],
 }
+"""The web copy's palette by role; ``(tint, accent)`` pairs come from the design's callouts."""
+
+
+def _mix(colour: str, base: str, share: float) -> str:
+    """``share`` of ``colour`` over ``base`` (both #RRGGBB)."""
+
+    a = [int(colour[i:i + 2], 16) for i in (1, 3, 5)]
+    b = [int(base[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x * share + y * (1 - share)):02x}" for x, y in zip(a, b))
+
+
+def web_style(palette: dict | None = None) -> dict:
+    """The ``web`` style: the book style's geometry in the reading site's colours (``palette``).
+
+    Nodes take the note callout's pair, the focal node the accent, decisions the warning pair,
+    groups the important pair, lines and details the muted text. Light tints carry dark text, so
+    the dark theme's invert-and-rotate filter keeps every hue with light text.
+    """
+
+    p = {**WEB_PALETTE, **(palette or {})}
+    surface, accent = p["surface"], p["accent"]
+    return {
+        **_BOOK,
+        "name": "web",
+        "palette": p,
+        "text": p["text"],
+        "node_fill": p["note"][0],
+        "node_border": p["note"][1],
+        "title_text": p["note"][1],
+        "diamond_fill": p["warning"][0],
+        "diamond_border": p["warning"][1],
+        "edge": p["muted"],
+        "cluster_border": p["important"][1],
+        "cluster_fill": p["important"][0],
+        "accent": accent,
+        "focal_fill": _mix(accent, surface, 0.14),
+        "edge_label_text": p["muted"],
+        # YAML figures (diagramforge.bookfigure): the parts a type colours one by one, the outcome
+        # tones, the bars (the key bar in the accent), and a larger text for the types drawn wide
+        # with small text. The design has no amber (caution): until it has one, caution keeps
+        # DiagramForge's own, the one colour not taken from the palette.
+        "yaml_tints": [[_mix(accent, surface, 0.10), accent], p["warning"], p["important"], p["tip"], p["note"],
+                       p["review"]],
+        "yaml_tones": {"accent": [_mix(accent, surface, 0.10), accent], "critical": p["warning"],
+                       "caution": ["#FEF0C7", "#B54708"], "good": p["tip"], "grey": p["review"],
+                       "plain": [surface, p["muted"]]},
+        "yaml_bar_rest": [_mix(p["note"][1], surface, 0.22), p["note"][1]],
+        "yaml_bar_key": [_mix(accent, surface, 0.32), accent],
+        "yaml_text_scale": {"sequence": 1.6, "mindmap": 1.5},
+    }
+
+
+_WEB = web_style()
 
 STYLES: dict[str, dict] = {"classic": _CLASSIC, "transparent": _TRANSPARENT, "book": _BOOK, "web": _WEB}
 """The house styles by name. ``classic`` must never change: books' manifests freeze it."""
+
+
+def use_palette(palette: dict) -> None:
+    """Draw the ``web`` style in ``palette`` (the caller's design colours) from now on."""
+
+    STYLES["web"] = web_style(palette)
 
 DEFAULT_STYLE = "transparent"
 
@@ -296,6 +346,10 @@ class Book:
         self.out = self.root / "assets" / "diagrams" / ("rendered-web" if web else "rendered")
         self.manifest = self.root / "assets" / "diagrams" / (
             "render-manifest-web.json" if web else "render-manifest.json")
+        if web:
+            recorded = (self.manifest_data() or {}).get("style", {})
+            if recorded.get("name") == "web" and "palette" in recorded:
+                use_palette(recorded["palette"])
 
     def sources(self) -> list[Path]:
         """The Graphviz (``.dot``) and DiagramForge (``.yaml``) sources, by name."""
@@ -358,7 +412,7 @@ def render(book: Book, path: Path, style: str) -> int:
         from diagramforge import bookfigure
 
         used = bookfigure.render_png(path.read_text(encoding="utf-8"), out, values["dpi"], values["target_width_px"],
-                                     colour=style == "web")
+                                     colour=values if style == "web" else False)
         _add_phys(out, used)
     else:
         text = compose(path.read_text(encoding="utf-8"), values)
@@ -473,8 +527,14 @@ def main(argv: Sequence[str] | None = None, prog: str = "python -m diagramforge.
     parser.add_argument("--style", choices=sorted(STYLES), help="switch the book's style and render every figure")
     parser.add_argument("--web", action="store_true",
                         help="render the web edition's colour copies (style web) to assets/diagrams/rendered-web")
+    parser.add_argument("--palette", type=Path,
+                        help="JSON palette of the web copies (keys of WEB_PALETTE), from the caller's design tokens")
     args = parser.parse_args(argv)
     book = Book(args.root, web=args.web)
+    if args.palette:
+        if not args.web:
+            parser.error("--palette goes with --web")
+        use_palette(json.loads(args.palette.read_text(encoding="utf-8")))
     if args.web and args.style and args.style != "web":
         parser.error("--web always uses the web style")
     if args.check:

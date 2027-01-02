@@ -10,7 +10,12 @@ versions use semantic versioning.
 - Book figures get a colour copy for the reading site: the Graphviz style `web` and `--web`
   (`diagramforge.graphviz`) render every `.dot` and `.yaml` figure of a book to
   `assets/diagrams/rendered-web/` with its own manifest, from the same source as the sober print
-  figures. YAML figures keep the book geometry and take DiagramForge's default colours.
+  figures. Every colour comes from a palette the caller passes from its design tokens
+  (`--palette`, keys of `graphviz.WEB_PALETTE`; defaults: DesignForge's handbook theme): nodes the
+  note callout, the focal node and key bars the accent, decisions and critical outcomes the
+  warning callout, groups the important callout, good outcomes the tip callout, text and lines the
+  text and muted colours. The design has no amber, so a caution outcome keeps DiagramForge's own.
+  Sequence and mind map text is drawn larger in the web copy. The manifest records the palette.
 - A `class="titled"` node whose title takes two lines ends the title at an empty line
   (`"Title,\\nwrapped\\n\\ndetail"`); without one the title is still the first line. Golden SVGs
   are unchanged.

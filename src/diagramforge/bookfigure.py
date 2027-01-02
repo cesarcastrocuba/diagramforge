@@ -84,10 +84,10 @@ def look_digest() -> str:
     return hashlib.sha256(json.dumps(LOOK, sort_keys=True).encode()).hexdigest()
 
 
-def _patch(data: dict) -> dict:
-    """DiagramForge's token data with the book look applied to the diagram roles."""
+def _patch(data: dict, look: dict | None = None) -> dict:
+    """DiagramForge's token data with the book look (or ``look``) applied to the diagram roles."""
 
-    look = LOOK
+    look = look or LOOK
     diagram = data["diagram"]
     for name, role in diagram["classic"].items():
         if isinstance(role, dict) and "fill" in role and role["fill"] != "none":
@@ -133,8 +133,11 @@ def _one_more_line(wrap):
     return wrapped
 
 
+_ORIGINAL: dict = {}
+
+
 @contextmanager
-def _book_look(colour: bool = False) -> Iterator[None]:
+def _book_look(colour: bool | dict = False) -> Iterator[None]:
     """Draw with the book look, then put DiagramForge's own look back.
 
     DiagramForge reads its diagram tokens once, when a module is imported; the look is applied
@@ -144,7 +147,13 @@ def _book_look(colour: bool = False) -> Iterator[None]:
     from diagramforge import dataflow, host, infographic, kit, layout, mindmap, svg as svg_module, swimlane, trees
 
     # The colour copy (the web edition) keeps the look's geometry and DiagramForge's own colours.
-    tokens = host.default_host().load_tokens() if colour else book_tokens()
+    if isinstance(colour, dict):
+        p = colour["palette"]
+        web_look = {"accent": p["note"][1], "accent_light": p["note"][0], "text": p["text"], "border": p["muted"],
+                    "panel": p["surface"], "danger": p["warning"][1]}
+        tokens = host.Tokens(_patch(copy.deepcopy(host.default_host().load_tokens().data), web_look))
+    else:
+        tokens = host.default_host().load_tokens() if colour else book_tokens()
     diagram = tokens.data["diagram"]
     standalone = host.default_host()
     patched = host.Host(
@@ -155,13 +164,13 @@ def _book_look(colour: bool = False) -> Iterator[None]:
         finalize_pdf=standalone.finalize_pdf,
     )
     lanes = {k: {**v, "width": swimlane.SWIMLANE_STYLES[k].get("width", 1.0)} for k, v in diagram["swimlane"].items()}
-    dicts = [] if colour else [
+    dicts = [] if colour is True else [
         (layout.DIAGRAM_STYLES, diagram["classic"]),
         (dataflow.DATAFLOW_STYLES, diagram["dataflow"]),
         (swimlane.SWIMLANE_STYLES, lanes),
     ]
     tints = tuple(tuple(pair) for pair in LOOK["tints"])
-    values = [] if colour else [
+    values = [] if colour is True else [
         (mindmap, "BRANCH_TINTS", tints),
         (infographic, "BRANCH_TINTS", tints),
         (dataflow, "TRUST_STROKE", diagram["dataflow"]["trust"]["stroke"]),
@@ -185,6 +194,42 @@ def _book_look(colour: bool = False) -> Iterator[None]:
                                                                                        (infographic, "_wrap"))]
     defaults = kit.block.__defaults__
     values.append((kit.block, "__defaults__", defaults[:-1] + (defaults[-1] * scale,)))
+    if isinstance(colour, dict):
+        # The web copy's own settings (the graphviz ``web`` style): bar colours and a larger text
+        # for the types drawn wide. Taken from the untouched module values, so a nested look
+        # (svg() around scene()) does not scale twice.
+        from diagramforge import charts, sequence
+
+        from diagramforge import trees
+
+        values += [(charts, "KEY_BAR", tuple(colour["yaml_bar_key"])),
+                   (charts, "REST_BAR", tuple(colour["yaml_bar_rest"]))]
+        web_tints = tuple(tuple(pair) for pair in colour["yaml_tints"])
+        values += [(mindmap, "BRANCH_TINTS", web_tints), (infographic, "BRANCH_TINTS", web_tints)]
+        values.append((mindmap, "ROOT_TINT", tuple(colour["palette"]["note"])))
+        # Text and line greys from the palette too, wherever a module took them by name.
+        from diagramforge import security_style
+
+        ink = {"TEXT_COLOUR": colour["palette"]["text"], "MUTED": colour["palette"]["muted"],
+               "LINE_COLOUR": colour["palette"]["muted"]}
+        values += [(module, name, value) for module in (security_style, kit, charts, trees, infographic, mindmap)
+                   for name, value in ink.items() if hasattr(module, name)]
+        values.append((kit.line, "__kwdefaults__", {**kit.line.__kwdefaults__, "stroke": ink["LINE_COLOUR"]}))
+        tones = {k: tuple(v) for k, v in colour["yaml_tones"].items()}
+        values += [(kit, name.upper(), tones[name]) for name in ("accent", "plain", "critical", "caution", "good", "grey")]
+        values.append((charts, "BAD", tones["critical"]))
+        dicts += [(kit.TONES, tones),
+                  (trees.TONES, {"critical": tones["critical"], "caution": tones["caution"], "good": tones["good"],
+                                 "neutral": tones["grey"]})]
+        sizes = {"sequence": (sequence, ("MESSAGE_LABEL_SIZE", "PARTICIPANT_LABEL_SIZE", "PARTICIPANT_TYPE_SIZE",
+                                         "MESSAGE_GAP", "PARTICIPANT_H", "TAG_SIZE", "GUARD_SIZE")),
+                 "mindmap": (mindmap, ("ROOT_SIZE", "BRANCH_SIZE", "LEAF_SIZE", "LINE_H"))}
+        for kind, factor in colour.get("yaml_text_scale", {}).items():
+            module, names = sizes[kind]
+            for name in names:
+                base = _ORIGINAL.setdefault((kind, name), getattr(module, name))
+                # The book look already scales the mind map's line height.
+                values.append((module, name, base * factor * (scale if name == "LINE_H" else 1)))
     saved_dicts = [(target, copy.deepcopy(target)) for target, _ in dicts]
     saved_values = [(module, name, getattr(module, name)) for module, name, _ in values]
     try:

@@ -17,7 +17,7 @@ same drawing.
 
 from __future__ import annotations
 
-from typing import Dict, List, Literal, Optional, Union
+from typing import Dict, List, Literal, Optional, Tuple, Union
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -27,6 +27,10 @@ from diagramforge.model import DiagramError, describe_validation_errors, diagram
 from diagramforge.security_style import BAD, LINE_COLOUR, MUTED, TEXT_COLOUR, add_key, problem
 
 CHART_TYPES = ("bars", "durations", "responsibility", "fishbone")
+# (fill, stroke) of a bar chart's key bars and other bars; None keeps the branch tints. A host
+# look may set them (diagramforge.bookfigure's web copy does).
+KEY_BAR: Optional[Tuple[str, str]] = None
+REST_BAR: Optional[Tuple[str, str]] = None
 RACI = {"R": "Responsible", "A": "Accountable", "C": "Consulted", "I": "Informed"}
 MAX_BARS = 12
 MAX_TASKS = 20
@@ -208,7 +212,12 @@ def _bars(diagram: ChartDiagram):
 
     for index, bar in enumerate(diagram.bars):
         y = top + index * row_h
-        colours = kit.tint(0) if (bar.highlight or gap_chart) else (kit.tint(2)[0], "#9AA5B1")
+        if (bar.highlight or gap_chart) and KEY_BAR:
+            colours = KEY_BAR
+        elif not (bar.highlight or gap_chart) and REST_BAR:
+            colours = REST_BAR
+        else:
+            colours = kit.tint(0) if (bar.highlight or gap_chart) else (kit.tint(2)[0], "#9AA5B1")
         texts = blocks[index]
         labels.append(kit.label(f"bar-{index + 1}-label", MARGIN, y + (row_h - len(texts) * kit.LINE_H) / 2 - 2,
                                 label_w, texts, align="right"))
