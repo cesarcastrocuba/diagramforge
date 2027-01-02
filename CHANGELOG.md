@@ -10,7 +10,7 @@ versions use semantic versioning.
 - Book look v11 (`bookfigure.LOOK`): mind maps and sequences follow the plain rule in print
   (grey boxes and lines, no branch colours, participants grey), and both draw their text larger
   (`type_text_scale`: sequence messages x1.6, participant titles x1.3; mind map x1.5), so they read
-  at the printed size. **Every book's YAML figures get a new manifest hash**: run
+  at the printed size. Book look v12: a step box is 16 px taller, so its number badge clears the title of a narrow box. **Every book's YAML figures get a new manifest hash**: run
   `handbookforge diagrams` at the book's next edition; only mind map and sequence figures change.
 
 ### Added

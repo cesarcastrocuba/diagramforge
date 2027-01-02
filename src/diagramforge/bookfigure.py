@@ -32,7 +32,7 @@ from typing import Iterator
 __all__ = ["LOOK", "book_tokens", "look_digest", "render_png", "scene", "svg"]
 
 LOOK = {
-    "version": 11,
+    "version": 12,
     # One family with the Graphviz figures: these types draw near-white boxes with a thin grey
     # border, plain text and grey arrows; colour stays where it carries meaning (decision
     # outcomes, charts, mind map branches).
@@ -60,6 +60,8 @@ LOOK = {
     "step_width": 165.0,
     "step_gap": 48.0,
     "step_row_gap": 48.0,
+    # Room for the number badge on a step's top edge (half above the text), so it clears the title.
+    "step_badge_room": 16.0,
     "cycle_width": 200.0,
     "cycle_spacing": 20.0,
     # A compact pyramid: wider side texts (fewer lines), a steeper triangle, a shorter leader.
@@ -191,6 +193,7 @@ def _book_look(colour: bool | dict = False) -> Iterator[None]:
     values += [(infographic, "STEP_GAP", LOOK["step_gap"]), (infographic, "STEP_ROW_GAP", LOOK["step_row_gap"]),
                (infographic, "CYCLE_SPACING", LOOK["cycle_spacing"]), (infographic, "STEP_WIDTH", LOOK["step_width"]),
                (infographic, "CYCLE_WIDTH", LOOK["cycle_width"]),
+               (infographic, "STEP_BADGE_ROOM", LOOK["step_badge_room"]),
                (infographic, "STEP_EQUAL_HEIGHT", False), (infographic, "FIT_TEXT", True), (trees, "FIT_TEXT", True)]
     values += [(module, name, LOOK["fit_pad"][i]) for module in (infographic, trees)
                for i, name in enumerate(("FIT_PAD_X", "FIT_PAD_Y"))]

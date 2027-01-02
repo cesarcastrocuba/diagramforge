@@ -208,6 +208,9 @@ STEP_EQUAL_HEIGHT = True
 FIT_TEXT = False
 FIT_PAD_X = 13.0
 FIT_PAD_Y = 8.0
+# Extra height of a fitted step box, half above its text, so the number badge on its top edge
+# never touches the title of a narrow box.
+STEP_BADGE_ROOM = 0.0
 
 
 def _fit_wrap(width: float) -> float:
@@ -233,7 +236,7 @@ def _steps(diagram: InfographicDiagram):
     col_w = [width] * columns
     if FIT_TEXT:
         fits = [_fit_size(t) for t in texts]
-        own = [h for _, h in fits]
+        own = [h + STEP_BADGE_ROOM for _, h in fits]
         col_w = [max(fits[i][0] for i in range(c, len(texts), per_row)) for c in range(columns)]
     col_x = [MARGIN + sum(col_w[:c]) + c * gap for c in range(columns)]
     # Each row is as tall as its tallest step, so a short last row leaves no empty band below.
