@@ -66,7 +66,9 @@ def test_sequence_participants_follow_the_look():
         "  - {id: b, kind: system, label: B}\nmessages:\n  - {from: a, to: b, label: call}\n"
     )
     drawing = bookfigure.svg(source)
-    assert bookfigure.LOOK["accent_light"] in drawing
+    # Plain in print since LOOK v11: grey participants, no blue.
+    assert bookfigure.LOOK["panel"] in drawing
+    assert bookfigure.LOOK["accent_light"] not in drawing
     assert layout.DIAGRAM_STYLES["system"]["fill"] not in drawing
 
 
