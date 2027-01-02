@@ -32,12 +32,19 @@ from typing import Iterator
 __all__ = ["LOOK", "book_tokens", "look_digest", "render_png", "scene", "svg"]
 
 LOOK = {
-    "version": 10,
+    "version": 11,
     # One family with the Graphviz figures: these types draw near-white boxes with a thin grey
     # border, plain text and grey arrows; colour stays where it carries meaning (decision
     # outcomes, charts, mind map branches).
     "plain_types": ["steps", "cycle", "bands", "pyramid", "funnel", "timeline", "before-after", "compare",
-                    "quadrant", "stats", "decision-tree"],
+                    "quadrant", "stats", "decision-tree", "mindmap", "sequence"],
+    # Types drawn wide with small text get a larger text (factor per module constant); the boxes
+    # and gaps that hold the text grow with it, the participant titles a little less.
+    "type_text_scale": {
+        "sequence": {"MESSAGE_LABEL_SIZE": 1.6, "MESSAGE_GAP": 1.6, "TAG_SIZE": 1.6, "GUARD_SIZE": 1.6,
+                     "PARTICIPANT_LABEL_SIZE": 1.3, "PARTICIPANT_TYPE_SIZE": 1.3, "PARTICIPANT_H": 1.4},
+        "mindmap": {"ROOT_SIZE": 1.5, "BRANCH_SIZE": 1.5, "LEAF_SIZE": 1.5, "LINE_H": 1.5},
+    },
     "round_radius": 14.0,
     # Titles in the plain types: "bold" (dark, over a grey detail), "plain" (all regular) or "accent" (blue).
     "titles": "bold",
@@ -195,12 +202,8 @@ def _book_look(colour: bool | dict = False) -> Iterator[None]:
     defaults = kit.block.__defaults__
     values.append((kit.block, "__defaults__", defaults[:-1] + (defaults[-1] * scale,)))
     if isinstance(colour, dict):
-        # The web copy's own settings (the graphviz ``web`` style): bar colours and a larger text
-        # for the types drawn wide. Taken from the untouched module values, so a nested look
-        # (svg() around scene()) does not scale twice.
-        from diagramforge import charts, sequence
-
-        from diagramforge import trees
+        # The web copy's own colours (the graphviz ``web`` style), all from the caller's palette.
+        from diagramforge import charts, trees
 
         values += [(charts, "KEY_BAR", tuple(colour["yaml_bar_key"])),
                    (charts, "REST_BAR", tuple(colour["yaml_bar_rest"]))]
@@ -221,15 +224,18 @@ def _book_look(colour: bool | dict = False) -> Iterator[None]:
         dicts += [(kit.TONES, tones),
                   (trees.TONES, {"critical": tones["critical"], "caution": tones["caution"], "good": tones["good"],
                                  "neutral": tones["grey"]})]
-        sizes = {"sequence": (sequence, ("MESSAGE_LABEL_SIZE", "PARTICIPANT_LABEL_SIZE", "PARTICIPANT_TYPE_SIZE",
-                                         "MESSAGE_GAP", "PARTICIPANT_H", "TAG_SIZE", "GUARD_SIZE")),
-                 "mindmap": (mindmap, ("ROOT_SIZE", "BRANCH_SIZE", "LEAF_SIZE", "LINE_H"))}
-        for kind, factor in colour.get("yaml_text_scale", {}).items():
-            module, names = sizes[kind]
-            for name in names:
-                base = _ORIGINAL.setdefault((kind, name), getattr(module, name))
-                # The book look already scales the mind map's line height.
-                values.append((module, name, base * factor * (scale if name == "LINE_H" else 1)))
+    # A larger text for the types drawn wide (LOOK, or the web style's own), from the untouched
+    # module values, so a nested look (svg() around scene()) does not scale twice.
+    from diagramforge import sequence
+
+    modules = {"sequence": sequence, "mindmap": mindmap}
+    factors = colour.get("yaml_text_scale", LOOK["type_text_scale"]) if isinstance(colour, dict) \
+        else LOOK["type_text_scale"]
+    for kind, names in factors.items():
+        for name, factor in names.items():
+            base = _ORIGINAL.setdefault((kind, name), getattr(modules[kind], name))
+            # The book look already scales the mind map's line height.
+            values.append((modules[kind], name, base * factor * (scale if (kind, name) == ("mindmap", "LINE_H") else 1)))
     saved_dicts = [(target, copy.deepcopy(target)) for target, _ in dicts]
     saved_values = [(module, name, getattr(module, name)) for module, name, _ in values]
     try:

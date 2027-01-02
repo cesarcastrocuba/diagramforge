@@ -5,6 +5,14 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- Book look v11 (`bookfigure.LOOK`): mind maps and sequences follow the plain rule in print
+  (grey boxes and lines, no branch colours, participants grey), and both draw their text larger
+  (`type_text_scale`: sequence messages x1.6, participant titles x1.3; mind map x1.5), so they read
+  at the printed size. **Every book's YAML figures get a new manifest hash**: run
+  `handbookforge diagrams` at the book's next edition; only mind map and sequence figures change.
+
 ### Added
 
 - Book figures get a colour copy for the reading site: the Graphviz style `web` and `--web`

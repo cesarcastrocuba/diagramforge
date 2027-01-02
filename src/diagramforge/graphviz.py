@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import copy
 import json
 import re
 import struct
@@ -141,6 +142,12 @@ def _mix(colour: str, base: str, share: float) -> str:
     return "#" + "".join(f"{round(x * share + y * (1 - share)):02x}" for x, y in zip(a, b))
 
 
+def bookfigure_text_scale() -> dict:
+    from diagramforge import bookfigure
+
+    return copy.deepcopy(bookfigure.LOOK["type_text_scale"])
+
+
 def web_style(palette: dict | None = None) -> dict:
     """The ``web`` style: the book style's geometry in the reading site's colours (``palette``).
 
@@ -177,7 +184,7 @@ def web_style(palette: dict | None = None) -> dict:
                        "plain": [surface, p["muted"]]},
         "yaml_bar_rest": [_mix(p["note"][1], surface, 0.22), p["note"][1]],
         "yaml_bar_key": [_mix(accent, surface, 0.32), accent],
-        "yaml_text_scale": {"sequence": 1.6, "mindmap": 1.5},
+        "yaml_text_scale": bookfigure_text_scale(),
     }
 
 
