@@ -120,7 +120,26 @@ _BOOK = {
     "edge_label_text": "#3e4c59",
 }
 
-STYLES: dict[str, dict] = {"classic": _CLASSIC, "transparent": _TRANSPARENT, "book": _BOOK}
+_WEB = {
+    **_BOOK,
+    "name": "web",
+    # The web edition of a book figure: the book style's geometry (same text size, same boxes), in
+    # colour, in line with the reading site. Light tints carry dark text, so the dark theme's
+    # invert-and-rotate filter keeps every hue and the text light.
+    "node_fill": "#eff8ff",
+    "node_border": "#438dd5",
+    "title_text": "#0b4a8b",
+    "diamond_fill": "#fdf2e9",
+    "diamond_border": "#b54708",
+    "edge": "#5b6b7c",
+    "cluster_border": "#7a5af8",
+    "cluster_fill": "#f7f5ff",
+    "accent": "#0f766e",
+    "focal_fill": "#d5f0eb",
+    "edge_label_text": "#344454",
+}
+
+STYLES: dict[str, dict] = {"classic": _CLASSIC, "transparent": _TRANSPARENT, "book": _BOOK, "web": _WEB}
 """The house styles by name. ``classic`` must never change: books' manifests freeze it."""
 
 DEFAULT_STYLE = "transparent"
@@ -203,6 +222,8 @@ def compose(source: str, style: str | dict = DEFAULT_STYLE) -> str:
             ]
         if any(k == "shape" and "diamond" in v for k, v in pairs):
             pairs.append(("fillcolor", f'"{values["diamond_fill"]}"'))
+            if "diamond_border" in values:
+                pairs.append(("color", f'"{values["diamond_border"]}"'))
         return "[" + ", ".join(f"{k}={v}" for k, v in pairs) + "]"
 
     rest = re.sub(r"\[([^\]]*)\]", attributes, rest)
@@ -218,13 +239,22 @@ def compose(source: str, style: str | dict = DEFAULT_STYLE) -> str:
 
 
 def _titled(label: str, values: dict) -> str:
-    """A node marked ``class="titled"``: its first line is a bold title, the others a regular detail."""
+    """A node marked ``class="titled"``: its first line is a bold title, the others a regular detail.
+
+    A title that takes more than one line ends at an empty line (``"Title,\\nwrapped\\n\\ndetail"``).
+    """
 
     lines = [escape(line.replace('\\"', '"')) for line in label[1:-1].split("\\n")]
+    # A title that wraps ends at the first empty line; without one, the title is the first line.
+    cut = lines.index("") if "" in lines else 1
+    head, lines = "<br/>".join(lines[:cut]), [""] + [line for line in lines[cut:] if line]
     detail = "<br/>".join(lines[1:])
     colour = values.get("edge_label_text", values["text"])
     body = f'<br/><font color="{colour}">{detail}</font>' if detail else ""
-    return f"<<b>{lines[0]}</b>{body}>"
+    title = f"<b>{head}</b>"
+    if "title_text" in values and detail:
+        title = f'<font color="{values["title_text"]}">{title}</font>'
+    return f"<{title}{body}>"
 
 
 def _png_width(path: Path) -> int:
@@ -258,11 +288,14 @@ def _sha256(data: bytes) -> str:
 class Book:
     """The diagram folders of one book (``root`` is the book repository)."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, web: bool = False) -> None:
         self.root = Path(root)
+        self.web = web
         self.src = self.root / "assets" / "diagrams" / "src"
-        self.out = self.root / "assets" / "diagrams" / "rendered"
-        self.manifest = self.root / "assets" / "diagrams" / "render-manifest.json"
+        # The web edition's colour copies sit beside the print renders, with their own manifest.
+        self.out = self.root / "assets" / "diagrams" / ("rendered-web" if web else "rendered")
+        self.manifest = self.root / "assets" / "diagrams" / (
+            "render-manifest-web.json" if web else "render-manifest.json")
 
     def sources(self) -> list[Path]:
         """The Graphviz (``.dot``) and DiagramForge (``.yaml``) sources, by name."""
@@ -324,7 +357,8 @@ def render(book: Book, path: Path, style: str) -> int:
     if path.suffix == ".yaml":
         from diagramforge import bookfigure
 
-        used = bookfigure.render_png(path.read_text(encoding="utf-8"), out, values["dpi"], values["target_width_px"])
+        used = bookfigure.render_png(path.read_text(encoding="utf-8"), out, values["dpi"], values["target_width_px"],
+                                     colour=style == "web")
         _add_phys(out, used)
     else:
         text = compose(path.read_text(encoding="utf-8"), values)
@@ -437,8 +471,12 @@ def main(argv: Sequence[str] | None = None, prog: str = "python -m diagramforge.
     parser.add_argument("--root", type=Path, default=Path("."), help="the book repository (default: .)")
     parser.add_argument("--check", action="store_true", help="verify the manifest; needs no Graphviz")
     parser.add_argument("--style", choices=sorted(STYLES), help="switch the book's style and render every figure")
+    parser.add_argument("--web", action="store_true",
+                        help="render the web edition's colour copies (style web) to assets/diagrams/rendered-web")
     args = parser.parse_args(argv)
-    book = Book(args.root)
+    book = Book(args.root, web=args.web)
+    if args.web and args.style and args.style != "web":
+        parser.error("--web always uses the web style")
     if args.check:
         if args.names or args.style:
             parser.error("--check takes no names and no --style")
@@ -450,10 +488,17 @@ def main(argv: Sequence[str] | None = None, prog: str = "python -m diagramforge.
             print("\n".join(errors), file=sys.stderr)
             return 1
         print(f"DIAGRAMS_OK: {len(book.sources())} source/render pairs ({book.style_name()}); hashes match")
+        web = Book(args.root, web=True)
+        if not args.web and web.manifest.exists():
+            errors = check_manifest(web)
+            if errors:
+                print("\n".join(f"web: {e}" for e in errors), file=sys.stderr)
+                return 1
+            print(f"DIAGRAMS_OK: {len(web.sources())} web colour copies; hashes match")
         return 0
     if not book.sources():
         parser.error(f"no sources in {book.src}")
-    widths = render_all(book, args.names, args.style)
+    widths = render_all(book, args.names, "web" if args.web else args.style)
     print(f"RENDER: {len(widths)} diagrams ({book.style_name()}), width min {widths[0][0]} max {widths[-1][0]} px")
     return 0
 

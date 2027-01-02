@@ -123,3 +123,9 @@ def test_book_boxes_fit_their_text():
     widths = sorted(box.w for box in drawn.boxes if box.kind == "infographic-item")
     assert widths[0] < widths[-1]
     assert infographic.FIT_TEXT is False
+
+
+def test_colour_svg_keeps_the_default_palette():
+    source = "type: steps\ntitle: T\nitems:\n  - label: One\n  - label: Two\n"
+    plain, colour = bookfigure.svg(source), bookfigure.svg(source, colour=True)
+    assert plain != colour

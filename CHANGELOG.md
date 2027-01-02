@@ -5,6 +5,16 @@ versions use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Book figures get a colour copy for the reading site: the Graphviz style `web` and `--web`
+  (`diagramforge.graphviz`) render every `.dot` and `.yaml` figure of a book to
+  `assets/diagrams/rendered-web/` with its own manifest, from the same source as the sober print
+  figures. YAML figures keep the book geometry and take DiagramForge's default colours.
+- A `class="titled"` node whose title takes two lines ends the title at an empty line
+  (`"Title,\\nwrapped\\n\\ndetail"`); without one the title is still the first line. Golden SVGs
+  are unchanged.
+
 ## [0.14.0] - 2027-01-01
 
 ### Changed

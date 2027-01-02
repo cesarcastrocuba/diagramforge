@@ -29,6 +29,8 @@ diagramforge graphviz NAME...
 diagramforge graphviz --check
 # switch style; renders every figure
 diagramforge graphviz --style transparent
+# colour copies for the reading site, in assets/diagrams/rendered-web
+diagramforge graphviz --web
 # a book elsewhere (default: .)
 diagramforge graphviz --root path/to/book
 ```
@@ -43,9 +45,14 @@ fonts. Books run it through HandbookForge: `handbookforge diagrams`, and `--chec
 | --- | --- |
 | `book` | The look of the books from 0.13.0, shared by the Graphviz and the YAML figures (`diagramforge.bookfigure.LOOK`): no background, near-white nodes, slate lines and text, one blue accent for the focal node and four light tints for the types that colour their parts. A change of the look renders every YAML figure again. |
 | `transparent` | The default for a new book. No background: the PNG has an alpha channel, so a figure sits on the page colour of any edition and on both web themes. Everything that carries text is opaque and light, and lines are a middle grey with at least 3:1 contrast on white and on the dark theme. |
+| `web` | The colour copy of a `book` figure for the reading site, rendered with `--web` to `assets/diagrams/rendered-web/` and its own `render-manifest-web.json`: light blue nodes with dark blue titles, a teal focal node, orange decisions, violet groups; YAML figures keep the book geometry and take DiagramForge's default colours. The print figures stay in `rendered/`; HandbookForge shows the colour copy only on the reading site. |
 | `classic` | The white-background style the architecture trilogy shipped with, identical to the books' former `scripts/render_diagrams.py`, so their manifests stay valid without a new render. |
 
 A book keeps the style its manifest records; `--style` switches it and renders every figure again.
+
+In a node marked `class="titled"` the first line is a bold title and the rest a lighter detail.
+When the title itself takes two lines, end it with an empty line:
+`label="Supporting assets in scope,\nyear one: 412\n\ntraced in the enterprise repository"`.
 
 ## As SVG
 

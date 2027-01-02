@@ -134,7 +134,7 @@ def _one_more_line(wrap):
 
 
 @contextmanager
-def _book_look() -> Iterator[None]:
+def _book_look(colour: bool = False) -> Iterator[None]:
     """Draw with the book look, then put DiagramForge's own look back.
 
     DiagramForge reads its diagram tokens once, when a module is imported; the look is applied
@@ -143,7 +143,8 @@ def _book_look() -> Iterator[None]:
 
     from diagramforge import dataflow, host, infographic, kit, layout, mindmap, svg as svg_module, swimlane, trees
 
-    tokens = book_tokens()
+    # The colour copy (the web edition) keeps the look's geometry and DiagramForge's own colours.
+    tokens = host.default_host().load_tokens() if colour else book_tokens()
     diagram = tokens.data["diagram"]
     standalone = host.default_host()
     patched = host.Host(
@@ -154,13 +155,13 @@ def _book_look() -> Iterator[None]:
         finalize_pdf=standalone.finalize_pdf,
     )
     lanes = {k: {**v, "width": swimlane.SWIMLANE_STYLES[k].get("width", 1.0)} for k, v in diagram["swimlane"].items()}
-    dicts = [
+    dicts = [] if colour else [
         (layout.DIAGRAM_STYLES, diagram["classic"]),
         (dataflow.DATAFLOW_STYLES, diagram["dataflow"]),
         (swimlane.SWIMLANE_STYLES, lanes),
     ]
     tints = tuple(tuple(pair) for pair in LOOK["tints"])
-    values = [
+    values = [] if colour else [
         (mindmap, "BRANCH_TINTS", tints),
         (infographic, "BRANCH_TINTS", tints),
         (dataflow, "TRUST_STROKE", diagram["dataflow"]["trust"]["stroke"]),
@@ -200,25 +201,30 @@ def _book_look() -> Iterator[None]:
             setattr(module, name, value)
 
 
-def scene(source: str):
-    """Lay out one DiagramForge YAML source in the book look (no caption: the book has one)."""
+def scene(source: str, colour: bool = False):
+    """Lay out one DiagramForge YAML source in the book look (no caption: the book has one).
+
+    ``colour`` keeps DiagramForge's own colours (the web edition) with the same geometry.
+    """
 
     from diagramforge.layout import build_scene
     from diagramforge.model import DiagramError, parse_diagram
 
-    with _book_look():
+    with _book_look(colour):
         try:
             drawn = build_scene(parse_diagram(source), caption=False)
         except DiagramError as error:
             raise SystemExit(f"invalid DiagramForge source: {error}") from error
     # No white panels on the book's tinted page: labels show the page, and white boxes take the
     # panel colour of the Graphviz figures' nodes.
-    if _type(source) in LOOK["plain_types"]:
+    if _type(source) in LOOK["plain_types"] and not colour:
         _plain(drawn)
     segments = [segment for line in drawn.lines for segment in _segments(line)]
     drawn.labels = [_beside(dataclasses.replace(label, fill="none"), segments) if _white(label.fill) else label
                     for label in drawn.labels]
-    drawn.boxes = [dataclasses.replace(box, fill=LOOK["panel"]) if _white(box.fill) else box for box in drawn.boxes]
+    if not colour:
+        drawn.boxes = [dataclasses.replace(box, fill=LOOK["panel"]) if _white(box.fill) else box
+                       for box in drawn.boxes]
     return drawn
 
 
@@ -305,13 +311,13 @@ def _white(fill) -> bool:
     return isinstance(fill, str) and fill.lower() in ("#ffffff", "#fff", "white")
 
 
-def svg(source: str) -> str:
-    """One YAML source as SVG in the book look, without a background."""
+def svg(source: str, colour: bool = False) -> str:
+    """One YAML source as SVG in the book look, without a background (``colour``: the web copy)."""
 
     from diagramforge.svg import scene_to_svg
 
-    with _book_look():
-        return _transparent(scene_to_svg(scene(source)))
+    with _book_look(colour):
+        return _transparent(scene_to_svg(scene(source, colour)))
 
 
 def _transparent(text: str) -> str:
@@ -336,7 +342,7 @@ def _transparent(text: str) -> str:
 _SIZE = re.compile(r'width="([\d.]+)(?:pt)?"[^>]*?height="([\d.]+)(?:pt)?"')
 
 
-def render_png(source: str, out: Path, dpi: int, target_width_px: int) -> int:
+def render_png(source: str, out: Path, dpi: int, target_width_px: int, colour: bool = False) -> int:
     """Draw ``source`` to ``out`` as a transparent PNG; return the resolution to declare in it.
 
     The resolution is ``dpi`` unless the figure would be wider than ``target_width_px``; then it
@@ -349,7 +355,7 @@ def render_png(source: str, out: Path, dpi: int, target_width_px: int) -> int:
         raise SystemExit("drawing a YAML figure needs WeasyPrint: pip install 'diagramforge[pdf]'") from error
     if shutil.which("pdftocairo") is None:  # pragma: no cover - depends on the machine
         raise SystemExit("drawing a YAML figure needs Poppler's pdftocairo")
-    drawing = svg(source)
+    drawing = svg(source, colour)
     match = _SIZE.search(drawing)
     if match is None:
         raise SystemExit("the drawing has no size")

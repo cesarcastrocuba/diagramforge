@@ -112,3 +112,23 @@ def test_real_render_has_alpha(tmp_path):
     assert png[25] == 6  # colour type 6: RGBA
     assert b"pHYs" in png
     assert graphviz.check_manifest(book) == []
+
+
+def test_titled_wrapped_title_ends_at_empty_line():
+    values = graphviz.STYLES["book"]
+    one = graphviz._titled('"Title\\ndetail one\\ndetail two"', values)
+    assert "<b>Title</b>" in one and "detail one<br/>detail two" in one
+    two = graphviz._titled('"Confidentiality, integrity,\\navailability\\n\\nrated high"', values)
+    assert "<b>Confidentiality, integrity,<br/>availability</b>" in two
+    assert ">rated high</font>" in two
+    only = graphviz._titled('"Authenticity,\\nprivacy\\n"', values)
+    assert only == "<<b>Authenticity,<br/>privacy</b>>"
+
+
+def test_web_style_is_the_colour_copy(tmp_path):
+    web = graphviz.STYLES["web"]
+    assert web["node_fill"] != graphviz.STYLES["book"]["node_fill"]
+    composed = graphviz.compose('digraph { a [class="titled", label="T\\nd"]; b [shape=diamond]; }', "web")
+    assert web["title_text"] in composed and web["diamond_border"] in composed
+    book = graphviz.Book(tmp_path, web=True)
+    assert book.out == tmp_path / "assets/diagrams/rendered-web"
