@@ -128,6 +128,7 @@ WEB_PALETTE = {
     "accent": "#0B5D5F",
     "note": ["#EFF6FC", "#0065B3"], "tip": ["#F1FAF1", "#107C10"], "warning": ["#FDF3F0", "#CE3901"],
     "important": ["#F5F0FA", "#5C2D91"], "review": ["#F2F1ED", "#55666A"],
+    "caution": ["#FEF5DC", "#8F5F00"],
 }
 """The web copy's palette by role; ``(tint, accent)`` pairs come from the design's callouts."""
 
@@ -168,12 +169,11 @@ def web_style(palette: dict | None = None) -> dict:
         "edge_label_text": p["muted"],
         # YAML figures (diagramforge.bookfigure): the parts a type colours one by one, the outcome
         # tones, the bars (the key bar in the accent), and a larger text for the types drawn wide
-        # with small text. The design has no amber (caution): until it has one, caution keeps
-        # DiagramForge's own, the one colour not taken from the palette.
+        # with small text.
         "yaml_tints": [[_mix(accent, surface, 0.10), accent], p["warning"], p["important"], p["tip"], p["note"],
                        p["review"]],
         "yaml_tones": {"accent": [_mix(accent, surface, 0.10), accent], "critical": p["warning"],
-                       "caution": ["#FEF0C7", "#B54708"], "good": p["tip"], "grey": p["review"],
+                       "caution": p["caution"], "good": p["tip"], "grey": p["review"],
                        "plain": [surface, p["muted"]]},
         "yaml_bar_rest": [_mix(p["note"][1], surface, 0.22), p["note"][1]],
         "yaml_bar_key": [_mix(accent, surface, 0.32), accent],

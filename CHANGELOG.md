@@ -14,7 +14,7 @@ versions use semantic versioning.
   (`--palette`, keys of `graphviz.WEB_PALETTE`; defaults: DesignForge's handbook theme): nodes the
   note callout, the focal node and key bars the accent, decisions and critical outcomes the
   warning callout, groups the important callout, good outcomes the tip callout, text and lines the
-  text and muted colours. The design has no amber, so a caution outcome keeps DiagramForge's own.
+  text and muted colours, caution outcomes the caution (amber) callout.
   Sequence and mind map text is drawn larger in the web copy. The manifest records the palette.
 - A `class="titled"` node whose title takes two lines ends the title at an empty line
   (`"Title,\\nwrapped\\n\\ndetail"`); without one the title is still the first line. Golden SVGs
